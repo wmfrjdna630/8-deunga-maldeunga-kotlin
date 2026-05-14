@@ -1,42 +1,12 @@
 package com.team8.backend.domain.order.facade;
 
-import com.team8.backend.domain.auction.entity.Auction;
-import com.team8.backend.domain.auction.entity.AuctionStatus;
-import com.team8.backend.domain.auction.repository.AuctionRepository;
-import com.team8.backend.domain.bid.repository.BidRepository;
-import com.team8.backend.domain.order.dto.request.OrderAddressRequest;
-import com.team8.backend.domain.order.dto.request.OrderTrackingRequest;
-import com.team8.backend.domain.order.entity.Order;
-import com.team8.backend.domain.order.entity.OrderStatus;
-import com.team8.backend.domain.order.repository.OrderRepository;
-import com.team8.backend.domain.order.service.OrderService;
-import com.team8.backend.domain.user.entity.User;
-import com.team8.backend.domain.user.entity.UserPermission;
-import com.team8.backend.domain.user.repository.UserRepository;
-import com.team8.backend.global.exception.CustomException;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 @SpringBootTest
 @ActiveProfiles("test")
-class OrderConcurrencyTest2 {
+// 
+class OrderConcurrency2IntegrationTest {
 
 //    @Autowired OrderFacade orderFacade;
 //    @Autowired OrderService orderService;

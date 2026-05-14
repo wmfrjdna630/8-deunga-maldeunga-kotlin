@@ -41,3 +41,9 @@ management:
   health:
     redis:
       enabled: false
+
+
+portone:
+  api-key: ${PORTONE_API_KEY}
+  api-secret: ${PORTONE_API_SECRET}
+  imp-uid-prefix: "imp_"

@@ -6,9 +6,7 @@ export type OrderHistoryRole = "BUYER" | "SELLER";
 export type OrderHistoryFilter = "ONGOING" | "COMPLETED";
 
 export async function getOrder(orderId: number): Promise<OrderResponse> {
-  const res = await apiFetch.get<ApiResponse<OrderResponse>>(
-    `/api/orders/${orderId}`,
-  );
+  const res = await apiFetch.get<ApiResponse<OrderResponse>>(`/api/orders/${orderId}`);
   return res.result;
 }
 
@@ -26,8 +24,9 @@ export async function getMyOrders(
   return res.result;
 }
 
-export async function payOrder(orderId: number): Promise<void> {
-  await apiFetch.post(`/api/orders/${orderId}/pay`);
+// 결제 검증 API 호출 - 백엔드의 POST /{orderId}/pay와 연결
+export async function payOrder(orderId: number, paymentId: string): Promise<void> {
+  await apiFetch.post(`/api/orders/${orderId}/pay`, { paymentId });
 }
 
 export async function updateShipping(
@@ -35,9 +34,9 @@ export async function updateShipping(
   shippingAddress: string,
   saveAsDefault: boolean,
 ): Promise<void> {
-  await apiFetch.post(`/api/orders/${orderId}/shipping`, { 
-    shippingAddress, 
-    saveAsDefault 
+  await apiFetch.post(`/api/orders/${orderId}/shipping`, {
+    shippingAddress,
+    saveAsDefault
   });
 }
 

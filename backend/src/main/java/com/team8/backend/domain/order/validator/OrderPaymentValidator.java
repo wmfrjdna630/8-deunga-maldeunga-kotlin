@@ -8,16 +8,16 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// [구매자] 결제 가능 여부 
+// [구매자] 권한 체크 및 결제 가능 여부 
 @Component
 @RequiredArgsConstructor
 public class OrderPaymentValidator {
     private final List<PaymentValidationStrategy> strategies;
     private final BuyerAuthorityValidator buyerAuthorityValidator;
-    
+
     public void validate(Order order, Long userId) {
         buyerAuthorityValidator.validate(order, userId);
         strategies.forEach(strategy -> strategy.validate(order)); // 세부 전략 실행
-        
+
     }
 }

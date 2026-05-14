@@ -28,10 +28,14 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 @Transactional
 public class OrderFacadeIntegrationTest {
 
-    @Autowired private OrderFacade orderFacade;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private AuctionRepository auctionRepository;
+    @Autowired
+    private OrderFacade orderFacade;
+    @Autowired
+    private OrderRepository orderRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
 
     private Long orderId;
     private Long unauthorizedUserId;
@@ -58,10 +62,11 @@ public class OrderFacadeIntegrationTest {
     @Test
     @DisplayName("구매자가 아닌 유저가 결제를 시도하면 ACCESS_DENIED(403-1)가 발생한다")
     void payOrder_Unauthorized_Error() {
-        assertThatThrownBy(() -> orderFacade.payOrder(orderId, unauthorizedUserId))
+        assertThatThrownBy(() -> orderFacade.payOrder(orderId, "imp_unauthorized_test", unauthorizedUserId))
                 .isInstanceOf(CustomException.class)
                 .hasMessage(ErrorCode.ACCESS_DENIED.getMessage());
     }
+
     @Test
     @DisplayName("배송 정보 입력 시 '기본 배송지로 저장' 옵션이 true이면 유저 정보도 업데이트된다")
     void updateAddress_WithSaveAsDefault() {

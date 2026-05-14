@@ -177,10 +177,10 @@ public class DataInitializer implements ApplicationRunner {
         // 1. 정상 결제 + 배송 완료
         Order order1 = new Order(
                 auction2, buyer2, seller1,
-                1300000L,buyer2.getAddress(),
+                1300000L, buyer2.getAddress(),
                 LocalDateTime.of(2026, 3, 6, 10, 0)
         );
-        order1.pay(LocalDateTime.of(2026, 3, 5, 11, 0));
+        order1.pay(LocalDateTime.of(2026, 3, 5, 11, 0), "imp_dummy_12345678");
         order1.updateShippingAddress("대구 수성구");
         order1.startDelivery("TRACK1234");
         order1.completeDelivery();

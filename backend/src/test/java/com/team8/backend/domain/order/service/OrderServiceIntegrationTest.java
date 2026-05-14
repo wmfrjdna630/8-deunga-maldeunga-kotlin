@@ -27,10 +27,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 public class OrderServiceIntegrationTest {
 
-    @Autowired private OrderService orderService;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private AuctionRepository auctionRepository;
+    @Autowired
+    private OrderService orderService;
+    @Autowired
+    private OrderRepository orderRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
 
     private User seller;
     private User bidder;
@@ -65,12 +69,15 @@ public class OrderServiceIntegrationTest {
     @Test
     @DisplayName("결제부터 배송 시작까지 전체 흐름을 검증한다")
     void fullOrderFlow() {
+        // 1. 주문 생성
         orderService.createOrder(auction, bidder, 10000L);
         Order order = orderRepository.findAll().get(0);
 
-        orderService.processPayment(order);
+        orderService.processPayment(order, "imp_test_full_flow");
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(order.getPaymentId()).isEqualTo("imp_test_full_flow"); // 저장 여부까지 검증하면 더 좋습니다.
 
+        // 2. 배송 처리
         orderService.processShipping(order, "TRK123");
         assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERING);
         assertThat(order.getTrackingNumber()).isEqualTo("TRK123");

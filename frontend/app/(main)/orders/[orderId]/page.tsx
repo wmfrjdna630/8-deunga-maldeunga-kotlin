@@ -1,20 +1,19 @@
 "use client";
 
-import { use } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import {use} from "react";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
-import { Truck, MapPin } from "lucide-react"; 
+import {MapPin, Truck} from "lucide-react";
 
-import { OrderDetailCard } from "@/components/order/OrderDetailCard";
-import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { ErrorMessage } from "@/components/common/ErrorMessage";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { useOrder, usePayOrder } from "@/lib/hooks/useOrder";
-import { useAuction } from "@/lib/hooks/useAuction";
-import { useMe } from "@/lib/hooks/useMe";
-import { ApiError } from "@/types/api";
-import { cn } from "@/lib/utils";
+import {OrderDetailCard} from "@/components/order/OrderDetailCard";
+import {LoadingSpinner} from "@/components/common/LoadingSpinner";
+import {ErrorMessage} from "@/components/common/ErrorMessage";
+import {Button, buttonVariants} from "@/components/ui/button";
+import {useOrder} from "@/lib/hooks/useOrder";
+import {useAuction} from "@/lib/hooks/useAuction";
+import {useMe} from "@/lib/hooks/useMe";
+import {usePayment} from "@/lib/hooks/usePayment";
+import {cn} from "@/lib/utils";
 
 interface OrderDetailPageProps {
   params: Promise<{ orderId: string }>;
@@ -28,7 +27,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
   const { data: me, isLoading: isMeLoading } = useMe();
   const { data: order, isLoading: isOrderLoading, isError } = useOrder(id);
   const { data: auction } = useAuction(order?.auctionId ?? 0);
-  const payOrder = usePayOrder(id);
+  const { handlePayment, isProcessing: isPaymentProcessing } = usePayment();
 
   if (isOrderLoading || isMeLoading) return <div className="flex justify-center py-16"><LoadingSpinner /></div>;
   if (isError || !order || !me) return <ErrorMessage message="정보를 불러오는 데 실패했습니다." />;
@@ -36,15 +35,15 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
   const isBuyer = Number(me.userId) === Number(order.bidderId);
   const isSeller = Number(me.userId) === Number(order.sellerId);
 
-  const handlePay = async () => {
-    try {
-      await payOrder.mutateAsync();
-      toast.success("결제가 완료되었습니다.");
-      router.refresh();
-    } catch (err) {
-      if (err instanceof ApiError) toast.error(err.message);
-      else toast.error("결제 중 오류가 발생했습니다.");
-    }
+  const handlePay = () => {
+    if (!order || !auction || !me) return;
+    
+    handlePayment({
+      orderId: id,
+      amount: order.finalPrice,
+      productName: auction.title,
+      buyerEmail: me.email,
+    });
   };
 
   return (
@@ -77,8 +76,8 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
         )}
 
         {isBuyer && order.status === "AWAITING_PAYMENT" && (
-          <Button size="lg" onClick={handlePay} disabled={payOrder.isPending || !order.shippingAddress} className="h-14 text-lg">
-            {payOrder.isPending ? "결제 중..." : "결제하기"}
+          <Button size="lg" onClick={handlePay} disabled={isPaymentProcessing || !order.shippingAddress} className="h-14 text-lg">
+            {isPaymentProcessing ? "결제 중..." : "결제하기"}
           </Button>
         )}
 

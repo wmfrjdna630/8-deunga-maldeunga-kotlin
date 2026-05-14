@@ -57,8 +57,8 @@ public class OrderService {
 
     // [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID) 
     @Transactional
-    public void processPayment(Order order) {
-        order.pay(LocalDateTime.now());
+    public void processPayment(Order order, String paymentId) {
+        order.pay(LocalDateTime.now(), paymentId);
     }
 
     // [판매자] 송장 번호 등록 및 배송 시작  (PAID-> DELIVERING)
@@ -66,32 +66,6 @@ public class OrderService {
     public void processShipping(Order order, String trackingNumber) {
         order.startDelivery(trackingNumber);
     }
-
-  /*  // [스케줄러] 미결제 처리 (AWAITING_PAYMENT -> NOT_PAID)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void notPaidOrder(Long orderId) {
-        // 낙관성 락을 적용한 조회
-        Order order = getOrderOrThrow(orderId);
-        
-        // 이미 상태가 변했다면 즉시 종료
-        if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
-            return;
-        }
-        order.markNotPaid();
-    }
-
-    // [스케줄러] 미출고 처리 (PAID -> NOT_DELIVERED)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void notDeliveredOrder(Long orderId) {
-        // 낙관성 락을 적용한 조회
-        Order order = getOrderOrThrow(orderId);
-        
-        //이미 상태가 변했다면 즉시 종료
-        if (order.getStatus() != OrderStatus.PAID) {
-            return;
-        }
-        order.markNotDelivered();
-    }*/
 
     // [참여자] 내 거래 내역 조회
     public List<OrderResponse> getMyOrders(Long userId, OrderHistoryRole role, OrderFilter filter) {

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-//  [판매자] 송장 등록 가능 여부
+//  [판매자] 권한 체크 및 송장 등록 가능 여부 
 @Component
 @RequiredArgsConstructor
 public class OrderShippingValidator {

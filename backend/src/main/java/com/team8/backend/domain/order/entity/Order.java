@@ -63,8 +63,12 @@ public class Order {
     @Version // 낙관적 락을 위한 필드 추가
     @Column(name = "version", nullable = false)
     private Long version;
-    
-    
+
+    // 포트원 결제 고유 번호 필드 추가
+    @Column(name = "payment_id", unique = true)
+    private String paymentId;
+
+
     @Builder
     public Order(Auction auction, User bidder, User seller, Long finalPrice, String shippingAddress, LocalDateTime createdAt) {
         this.auction = auction;
@@ -78,9 +82,10 @@ public class Order {
         this.version = 0L;
     }
 
-    public void pay(LocalDateTime paidAt) {
+    public void pay(LocalDateTime paidAt, String paymentId) {
         this.status = OrderStatus.PAID;
         this.paidAt = paidAt;
+        this.paymentId = paymentId; // 넘겨받은 고유 번호 저장
         this.deliveryDeadline = paidAt.plusHours(72);
     }
 
@@ -118,7 +123,7 @@ public class Order {
     public boolean isAddressUpdateEligible() {
         return this.status == OrderStatus.AWAITING_PAYMENT || this.status == OrderStatus.PAID;
     }
-    
+
     // [구매자] 권한 체크
     public boolean isBuyer(Long userId) {
         return this.bidder.getUserId().equals(userId);
@@ -133,7 +138,7 @@ public class Order {
     public boolean isParticipant(Long userId) {
         return isBuyer(userId) || isSeller(userId);
     }
-    
+
     // [구매자] 결제가 완료된 상태인지
     public boolean isAlreadyPaid() {
         return EnumSet.of(

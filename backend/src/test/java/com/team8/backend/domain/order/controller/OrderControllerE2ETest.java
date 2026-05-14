@@ -6,8 +6,10 @@ import com.team8.backend.domain.auction.entity.Auction;
 import com.team8.backend.domain.auction.entity.AuctionStatus;
 import com.team8.backend.domain.auction.repository.AuctionRepository;
 import com.team8.backend.domain.order.dto.request.OrderAddressRequest;
+import com.team8.backend.domain.order.dto.request.PaymentRequest;
 import com.team8.backend.domain.order.entity.Order;
 import com.team8.backend.domain.order.repository.OrderRepository;
+import com.team8.backend.domain.order.service.PortOneService;
 import com.team8.backend.domain.user.entity.User;
 import com.team8.backend.domain.user.entity.UserRole;
 import com.team8.backend.domain.user.repository.UserRepository;
@@ -20,27 +22,40 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class OrderControllerTest {
+class OrderControllerE2ETest {
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private UserRepository userRepository;
-    @Autowired private AuctionRepository auctionRepository;
-    @Autowired private OrderRepository orderRepository;
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @MockitoBean
+    private PortOneService portOneService;
 
     // ObjectMapper는 빈 주입 대신 직접 생성하여 의존성 문제를 해결합니다.
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
@@ -91,9 +106,20 @@ class OrderControllerTest {
     @Test
     @DisplayName("결제 API 테스트")
     void payOrder_ApiTest() throws Exception {
+        // PortOne Mock Setup
+        given(portOneService.getAccessToken()).willReturn("mock-token");
+        given(portOneService.getPaymentInfo(anyString(), anyString()))
+                .willReturn(Map.of("transactions", List.of(
+                        Map.of("is_primary", true, "status", "PAID", "amount", Map.of("total", 1000))
+                )));
+
+        PaymentRequest request = new PaymentRequest("payment_id_test");
+
         mockMvc.perform(post("/api/orders/" + orderId + "/pay")
                         .with(user(testUser))
-                        .with(csrf()))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -105,5 +131,35 @@ class OrderControllerTest {
                         .param("filter", "ONGOING")
                         .with(user(testUser)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("[시스템] 모바일 결제 성공 시 주문 완료 페이지로 리다이렉트되어야 한다")
+    void handleMobileRedirect_Success_ApiTest() throws Exception {
+        // given
+        given(portOneService.getAccessToken()).willReturn("mock-token");
+        given(portOneService.getPaymentInfo(anyString(), anyString()))
+                .willReturn(Map.of("transactions", List.of(
+                        Map.of("is_primary", true, "status", "PAID", "amount", Map.of("total", 1000))
+                )));
+
+        // when & then
+        mockMvc.perform(get("/api/orders/payment/mobile-result")
+                        .param("payment_id", "pay_mobile_123")
+                        .param("merchant_uid", "order_" + orderId)
+                        .param("imp_success", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("http://localhost:3000/orders/" + orderId + "/success"));
+    }
+
+    @Test
+    @DisplayName("[시스템] 모바일 결제 실패 시 주문 실패 페이지로 리다이렉트되어야 한다")
+    void handleMobileRedirect_Fail_ApiTest() throws Exception {
+        // when & then: imp_success를 false로 보냈을 때
+        mockMvc.perform(get("/api/orders/payment/mobile-result")
+                        .param("merchant_uid", "order_" + orderId)
+                        .param("imp_success", "false"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("http://localhost:3000/orders/" + orderId + "/failure"));
     }
 }

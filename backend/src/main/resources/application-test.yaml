@@ -15,7 +15,7 @@ logging:
 
 file:
   upload-dir: test-uploads # 테스트용 폴더 분리
-
+  
 cloud:
   aws:
     credentials:
@@ -25,3 +25,9 @@ cloud:
       static: ap-northeast-2
     s3:
       bucket: dummy-bucket
+
+portone:
+  api-key: ${PORTONE_API_KEY:test-api-key}
+  api-secret: ${PORTONE_API_SECRET:test-api-secret}
+  imp-uid-prefix: "imp_"
+

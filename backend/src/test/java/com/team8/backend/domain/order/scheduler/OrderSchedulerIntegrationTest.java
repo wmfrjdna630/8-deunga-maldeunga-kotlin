@@ -27,12 +27,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("test")
 class OrderSchedulerIntegrationTest {
 
-    @Autowired private OrderScheduler orderScheduler;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private AuctionRepository auctionRepository;
-    @Autowired private PlatformTransactionManager tm;
-    @Autowired private EntityManager em;
+    @Autowired
+    private OrderScheduler orderScheduler;
+    @Autowired
+    private OrderRepository orderRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
+    @Autowired
+    private PlatformTransactionManager tm;
+    @Autowired
+    private EntityManager em;
 
     private User seller;
     private User bidder;
@@ -69,7 +75,7 @@ class OrderSchedulerIntegrationTest {
         Order o2 = Order.builder()
                 .auction(a2).bidder(bidder).seller(seller).finalPrice(1000L).shippingAddress("서울")
                 .createdAt(LocalDateTime.now().minusHours(100)).build();
-        o2.pay(LocalDateTime.now().minusHours(73)); // 결제 시점 설정
+        o2.pay(LocalDateTime.now().minusHours(73), "imp_timeout_test_73");
         o2 = orderRepository.save(o2);
 
         // (3) 정상 주문 케이스: 현재 시점에 생성된 주문

@@ -2,6 +2,7 @@ package com.team8.backend.domain.order.controller;
 
 import com.team8.backend.domain.order.dto.request.OrderAddressRequest;
 import com.team8.backend.domain.order.dto.request.OrderTrackingRequest;
+import com.team8.backend.domain.order.dto.request.PaymentRequest;
 import com.team8.backend.domain.order.dto.response.OrderResponse;
 import com.team8.backend.domain.order.entity.OrderFilter;
 import com.team8.backend.domain.order.entity.OrderHistoryRole;
@@ -11,13 +12,18 @@ import com.team8.backend.global.response.ApiResponse;
 import com.team8.backend.global.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
@@ -51,8 +57,9 @@ public class OrderController {
     @PostMapping("/{orderId}/pay")
     public ApiResponse<Void> payOrder(
             @PathVariable Long orderId,
+            @Valid @RequestBody PaymentRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        orderFacade.payOrder(orderId, userDetails.getUserId());
+        orderFacade.payOrder(orderId, request.paymentId(), userDetails.getUserId());
         return ApiResponse.success(null);
     }
 
@@ -65,6 +72,66 @@ public class OrderController {
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         orderFacade.registerTracking(orderId, request, userDetails.getUserId());
         return ApiResponse.success(null);
+    }
+
+    // [시스템] 모바일 리다이렉트 처리 (m_redirect_url 대응)
+    @GetMapping("/payment/mobile-result")
+    public void handleMobileRedirect(
+            @RequestParam(value = "payment_id", required = false) String paymentId,
+            @RequestParam("merchant_uid") String merchantUid,
+            @RequestParam("imp_success") boolean success,
+            HttpServletResponse response) throws IOException {
+
+        // 1. 주문 ID 추출 (merchantUid 예: order_2_1714...)
+        String[] parts = merchantUid.split("_");
+        Long orderId = Long.parseLong(parts[1]);
+
+        // 2. 결제 성공 시 로직 처리
+        if (success && paymentId != null) {
+            try {
+                orderFacade.handleExternalPaymentNotification(orderId, paymentId);
+                // [성공] 프론트엔드 성공 페이지로 이동
+                response.sendRedirect("http://localhost:3000/orders/" + orderId + "/success");
+                return;
+            } catch (Exception e) {
+                log.error("[Mobile-Redirect-Error] 처리 중 오류 발생: {}", e.getMessage());
+            }
+        }
+
+        // [실패] 프론트엔드 실패 페이지로 이동
+        log.warn("[Mobile-Redirect-Fail] 결제 실패 혹은 처리 중단 - Order: {}", orderId);
+        response.sendRedirect("http://localhost:3000/orders/" + orderId + "/failure");
+    }
+
+
+    // [시스템] 포트원 V2 웹훅 처리 (상태 동기화 및 재시도 대응)
+    @PostMapping("/webhook")
+    public ApiResponse<Void> portoneWebhook(@RequestBody Map<String, Object> payload) {
+        // 1. 페이로드 추출 (V2 paymentId 우선 확인)
+        String paymentId = (String) payload.get("paymentId");
+        if (paymentId == null) {
+            paymentId = (String) payload.get("payment_id");
+        }
+        String merchantUid = (String) payload.get("merchant_uid");
+
+        log.info("[PortOne-Webhook] 알림 수신 - paymentId: {}, merchantUid: {}", paymentId, merchantUid);
+
+        // 2. 필수 데이터 검증
+        if (paymentId == null || merchantUid == null) {
+            return ApiResponse.success(null);
+        }
+
+        try {
+            // 3. 비즈니스 로직 실행
+            Long orderId = Long.parseLong(merchantUid.split("_")[1]);
+            orderFacade.handleExternalPaymentNotification(orderId, paymentId);
+            return ApiResponse.success(null);
+
+        } catch (Exception e) {
+            // 4. [재시도] 서버 에러 발생 시 예외를 던져 포트원 재시도 유도
+            log.error("[PortOne-Webhook-Error] 처리 실패: {}", e.getMessage());
+            throw new RuntimeException("Webhook retry requested");
+        }
     }
 
     // [참여자] 내 거래 내역 조회 /api/orders/me

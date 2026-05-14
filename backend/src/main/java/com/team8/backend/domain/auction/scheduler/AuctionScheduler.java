@@ -4,7 +4,6 @@ import com.team8.backend.domain.auction.entity.Auction;
 import com.team8.backend.domain.auction.entity.AuctionStatus;
 import com.team8.backend.domain.auction.facade.AuctionFacade;
 import com.team8.backend.domain.auction.repository.AuctionRepository;
-import com.team8.backend.domain.auction.service.AuctionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -21,20 +20,17 @@ import java.time.LocalDateTime;
 public class AuctionScheduler {
 
     private final AuctionRepository auctionRepository;
-    private final AuctionService auctionService;
     private final AuctionFacade auctionFacade;
 
-    // 매 초마다 실행
+    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행) 
     @Scheduled(fixedDelay = 1000)
-    // 매 분 0초에 실행 (서울 시간 기준)
-//    @Scheduled(cron = "0 * * * * *", zone = "Asia/Seoul")
     public void processExpiredAuctions() {
         LocalDateTime now = LocalDateTime.now();
         int pageSize = 100; // 청크 단위
         int totalProcessed = 0; // 처리된 경매 수
 
         while (true) {
-            // Slice를 사용하여 0페이지부터 데이터를 100개씩 가져옴
+            // Slice를 사용하여 0페이지부터 데이터를 100개씩 가져옴 (대용량 데이터 처리 최적화)
             Slice<Auction> expiredSlice = auctionRepository.findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
                     AuctionStatus.ONGOING, now, PageRequest.of(0, pageSize)
             );

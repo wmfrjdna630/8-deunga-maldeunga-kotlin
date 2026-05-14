@@ -29,10 +29,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 public class OrderQueryIntegrationTest {
 
-    @Autowired private OrderService orderService;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private AuctionRepository auctionRepository;
+    @Autowired
+    private OrderService orderService;
+    @Autowired
+    private OrderRepository orderRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
 
     private User buyer;
     private User seller;
@@ -73,7 +77,9 @@ public class OrderQueryIntegrationTest {
                 .bidUnit(10).status(AuctionStatus.WON).startedAt(LocalDateTime.now()).endedAt(LocalDateTime.now()).build());
         Order o = Order.builder().auction(a).bidder(buyer).seller(seller).finalPrice(1000L)
                 .shippingAddress("Add").createdAt(LocalDateTime.now().minusHours(hoursAgo)).build();
-        if (status == OrderStatus.PAID) o.pay(LocalDateTime.now());
+        if (status == OrderStatus.PAID) {
+            o.pay(LocalDateTime.now(), "imp_query_test_uid");
+        }
         return orderRepository.save(o);
     }
 }
