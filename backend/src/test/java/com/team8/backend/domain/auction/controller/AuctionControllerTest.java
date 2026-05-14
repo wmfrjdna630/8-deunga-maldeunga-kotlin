@@ -202,12 +202,85 @@ class AuctionControllerTest {
     }
 
     @Test
+    @DisplayName("statuses=WON,UNSOLD 이면 낙찰/유찰 경매를 함께 반환")
+    void getAuctions_multipleStatuses_returnsWonAndUnsold() throws Exception {
+        User seller = userRepository.save(User.create("s5@test.com", "pw", "판매자5", null));
+        auctionRepository.save(auctionWithStatus("낙찰 상품", 500000L, seller, AuctionStatus.WON));
+        auctionRepository.save(auctionWithStatus("유찰 상품", 200000L, seller, AuctionStatus.UNSOLD));
+
+        mockMvc.perform(get("/api/auctions")
+                .param("statuses", "WON", "UNSOLD")
+                .param("sort", "currentPrice,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements", is(2)))
+                .andExpect(jsonPath("$.result.content[*].status", containsInAnyOrder("WON", "UNSOLD")))
+                .andExpect(jsonPath("$.result.content[0].title", is("낙찰 상품")));
+    }
+
+    @Test
     @DisplayName("statuses=CANCELED 전달 시 CANCELED는 무시되어 ONGOING만 반환")
     void getAuctions_statusCanceled_ignoredAndReturnsOngoing() throws Exception {
         mockMvc.perform(get("/api/auctions").param("statuses", "CANCELED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.totalElements", is(4)))
                 .andExpect(jsonPath("$.result.content[*].status", everyItem(is("ONGOING"))));
+    }
+
+    @Test
+    @DisplayName("statuses에 CANCELED와 허용 상태가 함께 있으면 CANCELED만 제외")
+    void getAuctions_statusCanceledWithWon_ignoresCanceledOnly() throws Exception {
+        User seller = userRepository.save(User.create("s6@test.com", "pw", "판매자6", null));
+        auctionRepository.save(auctionWithStatus("낙찰 상품", 500000L, seller, AuctionStatus.WON));
+        auctionRepository.save(auctionWithStatus("취소 상품", 200000L, seller, AuctionStatus.CANCELED));
+
+        mockMvc.perform(get("/api/auctions").param("statuses", "CANCELED", "WON"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements", is(1)))
+                .andExpect(jsonPath("$.result.content[0].status", is("WON")))
+                .andExpect(jsonPath("$.result.content[0].title", is("낙찰 상품")));
+    }
+
+    @Test
+    @DisplayName("키워드, 가격 범위, 상태 복합 필터")
+    void getAuctions_combinedFilters_returnsMatchingAuctions() throws Exception {
+        User seller = userRepository.save(User.create("s7@test.com", "pw", "판매자7", null));
+        auctionRepository.save(auctionWithStatus("프리미엄 맥북", 1800000L, seller, AuctionStatus.WON));
+        auctionRepository.save(auctionWithStatus("저가 맥북", 900000L, seller, AuctionStatus.WON));
+        auctionRepository.save(auctionWithStatus("프리미엄 맥북 케이스", 100000L, seller, AuctionStatus.WON));
+        auctionRepository.save(auctionWithStatus("프리미엄 맥북 진행중", 1800000L, seller, AuctionStatus.ONGOING));
+
+        mockMvc.perform(get("/api/auctions")
+                .param("keyword", "맥북")
+                .param("minPrice", "1000000")
+                .param("maxPrice", "2000000")
+                .param("statuses", "WON"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements", is(1)))
+                .andExpect(jsonPath("$.result.content[0].title", is("프리미엄 맥북")))
+                .andExpect(jsonPath("$.result.content[0].status", is("WON")));
+    }
+
+    @Test
+    @DisplayName("페이징 파라미터로 요청한 페이지 크기만 반환")
+    void getAuctions_paging_returnsRequestedPage() throws Exception {
+        mockMvc.perform(get("/api/auctions")
+                .param("page", "1")
+                .param("size", "2")
+                .param("sort", "currentPrice,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements", is(4)))
+                .andExpect(jsonPath("$.result.number", is(1)))
+                .andExpect(jsonPath("$.result.size", is(2)))
+                .andExpect(jsonPath("$.result.content", hasSize(2)))
+                .andExpect(jsonPath("$.result.content[0].title", is("아이폰 14")))
+                .andExpect(jsonPath("$.result.content[1].title", is("맥북 프로")));
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 status 값이면 400")
+    void getAuctions_invalidStatus_returnsBadRequest() throws Exception {
+        mockMvc.perform(get("/api/auctions").param("statuses", "INVALID"))
+                .andExpect(status().isBadRequest());
     }
 
     private Auction auctionWithStatus(String title, Long price, User seller, AuctionStatus status) {

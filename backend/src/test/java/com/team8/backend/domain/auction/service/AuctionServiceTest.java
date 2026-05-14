@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDateTime;
@@ -53,7 +54,7 @@ class AuctionServiceTest {
     }
 
     @Test
-    @DisplayName("1. 검색 파라미터 없으면 전체 목록 반환")
+    @DisplayName("검색 파라미터 없으면 전체 목록 반환")
     void getAuctions_noParams_returnsAll() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Auction> page = new PageImpl<>(List.of(stubAuction("아이폰", 500000L)));
@@ -66,7 +67,7 @@ class AuctionServiceTest {
     }
 
     @Test
-    @DisplayName("2. 검색 파라미터가 있어도 findAll(Specification, Pageable)을 호출")
+    @DisplayName("검색 파라미터가 있어도 findAll(Specification, Pageable)을 호출")
     void getAuctions_withParams_callsFindAllWithSpec() {
         Pageable pageable = PageRequest.of(0, 10);
         given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
@@ -81,7 +82,7 @@ class AuctionServiceTest {
     }
 
     @Test
-    @DisplayName("3. 결과를 AuctionResponse로 변환하여 반환")
+    @DisplayName("결과를 AuctionResponse로 변환하여 반환")
     void getAuctions_mapsToDto() {
         Pageable pageable = PageRequest.of(0, 10);
         Auction auction = stubAuction("갤럭시", 300000L);
@@ -95,7 +96,42 @@ class AuctionServiceTest {
     }
 
     @Test
-    @DisplayName("4. statuses가 null이면 ONGOING 기본값으로 필터링 로직이 작동한다")
+    @DisplayName("요청한 Pageable을 그대로 Repository에 전달한다")
+    void getAuctions_passesPageableToRepository() {
+        Pageable pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "currentPrice"));
+        given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .willReturn(Page.empty(pageable));
+
+        auctionService.getAuctions(pageable, "맥북", 100000L, 2000000L, List.of(AuctionStatus.WON));
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(auctionRepository).findAll(any(Specification.class), pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue()).isEqualTo(pageable);
+    }
+
+    @Test
+    @DisplayName("Repository 페이지 메타데이터를 응답 Page에 유지한다")
+    void getAuctions_preservesPageMetadata() {
+        Pageable pageable = PageRequest.of(1, 2);
+        List<Auction> auctions = List.of(
+                stubAuction("아이폰", 500000L),
+                stubAuction("맥북", 1200000L)
+        );
+        given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .willReturn(new PageImpl<>(auctions, pageable, 7));
+
+        Page<AuctionResponse> result = auctionService.getAuctions(pageable, null, null, null, null);
+
+        assertThat(result.getNumber()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(2);
+        assertThat(result.getTotalElements()).isEqualTo(7);
+        assertThat(result.getTotalPages()).isEqualTo(4);
+        assertThat(result.getContent()).extracting(AuctionResponse::title)
+                .containsExactly("아이폰", "맥북");
+    }
+
+    @Test
+    @DisplayName("statuses가 null이면 ONGOING 기본값으로 필터링 로직이 작동한다")
     void getAuctions_nullStatuses_defaultsToOngoing() {
         // 💡 AuctionService 119-122 라인의 로직을 검증합니다.
         Pageable pageable = PageRequest.of(0, 10);
@@ -108,7 +144,19 @@ class AuctionServiceTest {
     }
 
     @Test
-    @DisplayName("5. CANCELED 상태가 전달되면 필터링에서 제외하고 ONGOING을 기본으로 사용한다")
+    @DisplayName("statuses가 빈 리스트면 ONGOING 기본값으로 필터링 로직이 작동한다")
+    void getAuctions_emptyStatuses_defaultsToOngoing() {
+        Pageable pageable = PageRequest.of(0, 10);
+        given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .willReturn(Page.empty());
+
+        auctionService.getAuctions(pageable, null, null, null, List.of());
+
+        verify(auctionRepository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("CANCELED 상태가 전달되면 필터링에서 제외하고 ONGOING을 기본으로 사용한다")
     void getAuctions_onlyCanceledStatus_defaultsToOngoing() {
         // 💡 AuctionService 120 라인의 filter 로직을 검증합니다. [cite: 120]
         Pageable pageable = PageRequest.of(0, 10);
