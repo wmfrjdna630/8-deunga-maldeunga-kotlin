@@ -3,6 +3,7 @@ package com.team8.backend.domain.user.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.team8.backend.domain.user.dto.request.LoginRequest;
 import com.team8.backend.domain.user.dto.request.SignupRequest;
+import com.team8.backend.domain.user.dto.request.UserMeUpdateRequest;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,8 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -124,6 +124,25 @@ class UserControllerTest {
     }
 
     @Test
+    @DisplayName("로그인 요청 검증 실패")
+    void login_invalidRequest_fail() throws Exception {
+        mockMvc.perform(post("/api/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new LoginRequest("", PASSWORD))))
+                .andExpect(status().is4xxClientError());
+
+        mockMvc.perform(post("/api/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new LoginRequest(EMAIL, ""))))
+                .andExpect(status().is4xxClientError());
+
+        mockMvc.perform(post("/api/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new LoginRequest("not-an-email", PASSWORD))))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
     @DisplayName("잘못된 비밀번호로 로그인 실패")
     void login_wrongPassword_fail() throws Exception {
         signup(EMAIL, PASSWORD, NICKNAME);
@@ -151,6 +170,14 @@ class UserControllerTest {
     void refresh_noCookie_fail() throws Exception {
         mockMvc.perform(post("/api/users/refresh"))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 RefreshToken 쿠키로 재발급 시 401")
+    void refresh_invalidCookie_unauthorized() throws Exception {
+        mockMvc.perform(post("/api/users/refresh")
+                .cookie(new Cookie("refreshToken", "invalid-refresh-token")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -198,5 +225,89 @@ class UserControllerTest {
         mockMvc.perform(get("/api/users/me")
                 .header("Authorization", "Bearer invalid.token.value"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("내 정보 수정 성공")
+    void updateMyInfo_success() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(put("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("수정닉네임", "부산"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.email").value(EMAIL))
+                .andExpect(jsonPath("$.result.nickname").value("수정닉네임"))
+                .andExpect(jsonPath("$.result.address").value("부산"));
+    }
+
+    @Test
+    @DisplayName("내 정보 수정 후 조회 시 변경된 정보 반환")
+    void updateMyInfo_thenGetMe_returnsUpdatedProfile() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(put("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("수정닉네임", "부산"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/me")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.email").value(EMAIL))
+                .andExpect(jsonPath("$.result.nickname").value("수정닉네임"))
+                .andExpect(jsonPath("$.result.address").value("부산"));
+    }
+
+    @Test
+    @DisplayName("토큰 없이 내 정보 수정 시 401")
+    void updateMyInfo_noToken_unauthorized() throws Exception {
+        mockMvc.perform(put("/api/users/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("수정닉네임", "부산"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("빈 닉네임으로 내 정보 수정 실패")
+    void updateMyInfo_blankNickname_fail() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(put("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("", "부산"))))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @DisplayName("50자를 초과한 닉네임으로 내 정보 수정 실패")
+    void updateMyInfo_tooLongNickname_fail() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(put("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("가".repeat(51), "부산"))))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @DisplayName("255자를 초과한 주소로 내 정보 수정 실패")
+    void updateMyInfo_tooLongAddress_fail() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(put("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UserMeUpdateRequest("수정닉네임", "가".repeat(256)))))
+                .andExpect(status().is4xxClientError());
     }
 }

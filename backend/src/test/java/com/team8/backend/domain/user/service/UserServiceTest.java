@@ -1,6 +1,8 @@
 package com.team8.backend.domain.user.service;
 
+import com.team8.backend.domain.user.dto.request.UserMeUpdateRequest;
 import com.team8.backend.domain.user.dto.response.TokenPair;
+import com.team8.backend.domain.user.dto.response.UserMeResponse;
 import com.team8.backend.domain.user.entity.User;
 import com.team8.backend.domain.user.repository.UserRepository;
 import com.team8.backend.global.exception.CustomException;
@@ -10,6 +12,7 @@ import com.team8.backend.global.security.JwtProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,6 +53,21 @@ class UserServiceTest {
         userService.join("test@example.com", "password", "테스터", null);
 
         verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("회원가입 시 비밀번호를 암호화해서 저장한다")
+    void join_encodesPasswordBeforeSave() {
+        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(passwordEncoder.encode("password")).willReturn("encodedPassword");
+        given(userRepository.save(any(User.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+        userService.join("test@example.com", "password", "테스터", "서울");
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getPassword()).isEqualTo("encodedPassword");
+        assertThat(userCaptor.getValue().getPassword()).isNotEqualTo("password");
     }
 
     @Test
@@ -138,6 +156,63 @@ class UserServiceTest {
         given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.getMe(userDetails))
+                .isInstanceOf(CustomException.class)
+                .extracting(e -> ((CustomException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("내 정보 수정 성공")
+    void updateMyInfo_success() {
+        User user = User.create("test@example.com", "pw", "테스터", "서울");
+        CustomUserDetails userDetails = new CustomUserDetails(user);
+        UserMeUpdateRequest request = new UserMeUpdateRequest("수정닉네임", "부산");
+        given(userRepository.findByEmail("test@example.com")).willReturn(Optional.of(user));
+
+        UserMeResponse result = userService.updateMyInfo(userDetails, request);
+
+        assertThat(result.email()).isEqualTo("test@example.com");
+        assertThat(result.nickname()).isEqualTo("수정닉네임");
+        assertThat(result.address()).isEqualTo("부산");
+        assertThat(user.getNickname()).isEqualTo("수정닉네임");
+        assertThat(user.getAddress()).isEqualTo("부산");
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자 정보 수정 시 예외 발생")
+    void updateMyInfo_userNotFound_throwsException() {
+        CustomUserDetails userDetails = new CustomUserDetails(
+                User.create("ghost@example.com", "pw", "ghost", null)
+        );
+        given(userRepository.findByEmail("ghost@example.com")).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.updateMyInfo(
+                userDetails,
+                new UserMeUpdateRequest("수정닉네임", "부산")
+        ))
+                .isInstanceOf(CustomException.class)
+                .extracting(e -> ((CustomException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("기본 배송지 업데이트 성공")
+    void updateDefaultAddress_success() {
+        User user = User.create("test@example.com", "pw", "테스터", "서울");
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        userService.updateDefaultAddress(1L, "부산");
+
+        assertThat(user.getNickname()).isEqualTo("테스터");
+        assertThat(user.getAddress()).isEqualTo("부산");
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자의 기본 배송지 업데이트 시 예외 발생")
+    void updateDefaultAddress_userNotFound_throwsException() {
+        given(userRepository.findById(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.updateDefaultAddress(1L, "부산"))
                 .isInstanceOf(CustomException.class)
                 .extracting(e -> ((CustomException) e).getErrorCode())
                 .isEqualTo(ErrorCode.USER_NOT_FOUND);
