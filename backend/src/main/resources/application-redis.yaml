@@ -1,0 +1,15 @@
+spring:
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+custom:
+  refresh-token:
+    redis:
+      enabled: true
+
+management:
+  health:
+    redis:
+      enabled: true

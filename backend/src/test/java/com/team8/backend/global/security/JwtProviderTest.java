@@ -16,7 +16,7 @@ class JwtProviderTest {
 
     @BeforeEach
     void setUp() {
-        jwtProvider = new JwtProvider(SECRET, 1800);
+        jwtProvider = new JwtProvider(SECRET, 1800, 1209600);
     }
 
     private Authentication createAuthentication() {
@@ -49,7 +49,7 @@ class JwtProviderTest {
     @Test
     @DisplayName("만료된 토큰 검증 실패")
     void validateToken_expiredToken() throws InterruptedException {
-        JwtProvider shortLivedProvider = new JwtProvider(SECRET, 1);
+        JwtProvider shortLivedProvider = new JwtProvider(SECRET, 1, 1209600);
         String token = shortLivedProvider.generateToken(createAuthentication());
 
         Thread.sleep(1100);
@@ -63,17 +63,19 @@ class JwtProviderTest {
         String token = jwtProvider.generateRefreshToken(createAuthentication());
 
         assertThat(token).isNotBlank();
+        assertThat(jwtProvider.getTokenId(token)).isNotBlank();
+        assertThat(jwtProvider.getExpiration(token)).isNotNull();
     }
 
     @Test
-    @DisplayName("리프레시 토큰은 만료되지 않음")
-    void generateRefreshToken_doesNotExpire() throws InterruptedException {
-        JwtProvider shortLivedProvider = new JwtProvider(SECRET, 1);
+    @DisplayName("리프레시 토큰 만료 시간이 지나면 검증 실패")
+    void generateRefreshToken_expires() throws InterruptedException {
+        JwtProvider shortLivedProvider = new JwtProvider(SECRET, 1800, 1);
         String refreshToken = shortLivedProvider.generateRefreshToken(createAuthentication());
 
         Thread.sleep(1100);
 
-        assertThat(shortLivedProvider.validateToken(refreshToken)).isTrue();
+        assertThat(shortLivedProvider.validateToken(refreshToken)).isFalse();
     }
 
     @Test

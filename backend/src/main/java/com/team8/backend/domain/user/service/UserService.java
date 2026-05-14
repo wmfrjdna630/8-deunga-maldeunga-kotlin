@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -26,6 +28,8 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtProvider jwtProvider;
+    private final RefreshTokenStore refreshTokenStore;
+    private final RefreshTokenHasher refreshTokenHasher;
 
     @Transactional
     public User join(String email, String password, String nickname, String address) {
@@ -37,8 +41,8 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    @Transactional(readOnly = true)
-    public TokenPair login(String email, String password) {
+    @Transactional
+    public TokenPair login(String email, String password, RefreshTokenMetadata metadata) {
         UsernamePasswordAuthenticationToken authToken =
                 new UsernamePasswordAuthenticationToken(email, password);
         Authentication authentication;
@@ -49,15 +53,47 @@ public class UserService {
         }
         String accessToken = jwtProvider.generateToken(authentication);
         String refreshToken = jwtProvider.generateRefreshToken(authentication);
+        saveRefreshToken(authentication, refreshToken, metadata);
         return new TokenPair(accessToken, refreshToken);
     }
 
-    public String refresh(String refreshToken) {
+    @Transactional
+    public TokenPair refresh(String refreshToken, RefreshTokenMetadata metadata) {
         if (!jwtProvider.validateToken(refreshToken)) {
-            throw new CustomException(ErrorCode.UNAUTHORIZED);
+            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
+
+        String currentJti = jwtProvider.getTokenId(refreshToken);
+        String currentTokenHash = refreshTokenHasher.hash(refreshToken);
+        Instant now = Instant.now();
+        RefreshTokenRecord currentSession = refreshTokenStore.findByJti(currentJti)
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_REFRESH_TOKEN));
+
+        if (!currentSession.isActive(currentTokenHash, now)) {
+            if (currentSession.isReusedOrRevoked()) {
+                refreshTokenStore.revokeTokenFamily(currentJti, now);
+                throw new CustomException(ErrorCode.REUSED_REFRESH_TOKEN);
+            }
+            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+
         Authentication authentication = jwtProvider.getAuthentication(refreshToken);
-        return jwtProvider.generateToken(authentication);
+        String newAccessToken = jwtProvider.generateToken(authentication);
+        String newRefreshToken = jwtProvider.generateRefreshToken(authentication);
+        String newJti = saveRefreshToken(authentication, newRefreshToken, metadata);
+
+        refreshTokenStore.replace(currentJti, newJti, now);
+        refreshTokenStore.markUsed(currentJti, now);
+
+        return new TokenPair(newAccessToken, newRefreshToken);
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null || !jwtProvider.validateToken(refreshToken)) {
+            return;
+        }
+        refreshTokenStore.revoke(jwtProvider.getTokenId(refreshToken), Instant.now());
     }
 
     @Transactional(readOnly = true)
@@ -81,5 +117,18 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         user.updateProfile(user.getNickname(), newAddress);
+    }
+
+    private String saveRefreshToken(Authentication authentication, String refreshToken, RefreshTokenMetadata metadata) {
+        CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
+        String jti = jwtProvider.getTokenId(refreshToken);
+        refreshTokenStore.save(
+                principal.getUserId(),
+                jti,
+                refreshTokenHasher.hash(refreshToken),
+                jwtProvider.getExpiration(refreshToken),
+                metadata
+        );
+        return jti;
     }
 }

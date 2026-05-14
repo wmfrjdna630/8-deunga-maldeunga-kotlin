@@ -22,6 +22,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +40,8 @@ class UserServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private JwtProvider jwtProvider;
+    @Mock private RefreshTokenStore refreshTokenStore;
+    @Mock private RefreshTokenHasher refreshTokenHasher;
 
     @InjectMocks private UserService userService;
 
@@ -87,15 +90,27 @@ class UserServiceTest {
     @Test
     @DisplayName("로그인 성공 시 AccessToken, RefreshToken 반환")
     void login_success() {
-        Authentication authentication = new UsernamePasswordAuthenticationToken("test@example.com", "password");
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "test@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "테스터");
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, "password", userDetails.getAuthorities());
+        Instant expiresAt = Instant.now().plusSeconds(1209600);
         given(authenticationManager.authenticate(any())).willReturn(authentication);
         given(jwtProvider.generateToken(authentication)).willReturn("access-token");
         given(jwtProvider.generateRefreshToken(authentication)).willReturn("refresh-token");
+        given(jwtProvider.getTokenId("refresh-token")).willReturn("refresh-jti");
+        given(jwtProvider.getExpiration("refresh-token")).willReturn(expiresAt);
+        given(refreshTokenHasher.hash("refresh-token")).willReturn("refresh-token-hash");
 
-        TokenPair tokens = userService.login("test@example.com", "password");
+        TokenPair tokens = userService.login("test@example.com", "password", new RefreshTokenMetadata(null, null));
 
         assertThat(tokens.accessToken()).isEqualTo("access-token");
         assertThat(tokens.refreshToken()).isEqualTo("refresh-token");
+        verify(refreshTokenStore).save(
+                org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.eq("refresh-jti"),
+                org.mockito.ArgumentMatchers.eq("refresh-token-hash"),
+                org.mockito.ArgumentMatchers.eq(expiresAt),
+                any(RefreshTokenMetadata.class)
+        );
     }
 
     @Test
@@ -104,7 +119,7 @@ class UserServiceTest {
         given(authenticationManager.authenticate(any()))
                 .willThrow(new BadCredentialsException("잘못된 인증 정보"));
 
-        assertThatThrownBy(() -> userService.login("test@example.com", "wrongPassword"))
+        assertThatThrownBy(() -> userService.login("test@example.com", "wrongPassword", new RefreshTokenMetadata(null, null)))
                 .isInstanceOf(CustomException.class)
                 .extracting(e -> ((CustomException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_CREDENTIAL);
@@ -113,14 +128,33 @@ class UserServiceTest {
     @Test
     @DisplayName("유효한 리프레시 토큰으로 새 액세스 토큰 발급")
     void refresh_success() {
-        Authentication authentication = new UsernamePasswordAuthenticationToken("test@example.com", null);
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "test@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "테스터");
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        Instant expiresAt = Instant.now().plusSeconds(1209600);
         given(jwtProvider.validateToken("valid-refresh-token")).willReturn(true);
+        given(jwtProvider.getTokenId("valid-refresh-token")).willReturn("old-jti");
+        given(refreshTokenHasher.hash("valid-refresh-token")).willReturn("valid-refresh-token-hash");
+        given(refreshTokenStore.findByJti("old-jti"))
+                .willReturn(Optional.of(new RefreshTokenRecord(
+                        1L,
+                        "old-jti",
+                        "valid-refresh-token-hash",
+                        expiresAt,
+                        null,
+                        null
+                )));
         given(jwtProvider.getAuthentication("valid-refresh-token")).willReturn(authentication);
         given(jwtProvider.generateToken(authentication)).willReturn("new-access-token");
+        given(jwtProvider.generateRefreshToken(authentication)).willReturn("new-refresh-token");
+        given(jwtProvider.getTokenId("new-refresh-token")).willReturn("new-jti");
+        given(jwtProvider.getExpiration("new-refresh-token")).willReturn(expiresAt);
+        given(refreshTokenHasher.hash("new-refresh-token")).willReturn("new-refresh-token-hash");
 
-        String newAccessToken = userService.refresh("valid-refresh-token");
+        TokenPair tokens = userService.refresh("valid-refresh-token", new RefreshTokenMetadata(null, null));
 
-        assertThat(newAccessToken).isEqualTo("new-access-token");
+        assertThat(tokens.accessToken()).isEqualTo("new-access-token");
+        assertThat(tokens.refreshToken()).isEqualTo("new-refresh-token");
+        verify(refreshTokenStore).replace(org.mockito.ArgumentMatchers.eq("old-jti"), org.mockito.ArgumentMatchers.eq("new-jti"), any(Instant.class));
     }
 
     @Test
@@ -128,10 +162,35 @@ class UserServiceTest {
     void refresh_invalidToken_throwsException() {
         given(jwtProvider.validateToken("invalid-token")).willReturn(false);
 
-        assertThatThrownBy(() -> userService.refresh("invalid-token"))
+        assertThatThrownBy(() -> userService.refresh("invalid-token", new RefreshTokenMetadata(null, null)))
                 .isInstanceOf(CustomException.class)
                 .extracting(e -> ((CustomException) e).getErrorCode())
-                .isEqualTo(ErrorCode.UNAUTHORIZED);
+                .isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN);
+    }
+
+    @Test
+    @DisplayName("이미 교체된 리프레시 토큰 재사용 시 세션 체인 폐기")
+    void refresh_reusedToken_revokesTokenFamily() {
+        Instant expiresAt = Instant.now().plusSeconds(1209600);
+        given(jwtProvider.validateToken("reused-refresh-token")).willReturn(true);
+        given(jwtProvider.getTokenId("reused-refresh-token")).willReturn("old-jti");
+        given(refreshTokenHasher.hash("reused-refresh-token")).willReturn("reused-refresh-token-hash");
+        given(refreshTokenStore.findByJti("old-jti"))
+                .willReturn(Optional.of(new RefreshTokenRecord(
+                        1L,
+                        "old-jti",
+                        "reused-refresh-token-hash",
+                        expiresAt,
+                        null,
+                        "new-jti"
+                )));
+
+        assertThatThrownBy(() -> userService.refresh("reused-refresh-token", new RefreshTokenMetadata(null, null)))
+                .isInstanceOf(CustomException.class)
+                .extracting(e -> ((CustomException) e).getErrorCode())
+                .isEqualTo(ErrorCode.REUSED_REFRESH_TOKEN);
+
+        verify(refreshTokenStore).revokeTokenFamily(org.mockito.ArgumentMatchers.eq("old-jti"), any(Instant.class));
     }
 
     @Test

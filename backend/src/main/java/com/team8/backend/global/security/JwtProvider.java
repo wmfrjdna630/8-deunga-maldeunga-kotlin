@@ -12,19 +12,24 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtProvider {
 
     private final SecretKey secretKey;
     private final long expireMillis;
+    private final long refreshExpireMillis;
 
     public JwtProvider(
             @Value("${custom.jwt.secretPattern}") String secretPattern,
-            @Value("${custom.jwt.expireSeconds}") long expireSeconds) {
+            @Value("${custom.jwt.expireSeconds}") long expireSeconds,
+            @Value("${custom.jwt.refreshExpireSeconds}") long refreshExpireSeconds) {
         this.secretKey = Keys.hmacShaKeyFor(secretPattern.getBytes(StandardCharsets.UTF_8));
         this.expireMillis = expireSeconds * 1000L;
+        this.refreshExpireMillis = refreshExpireSeconds * 1000L;
     }
 
     public String generateToken(Authentication authentication) {
@@ -46,10 +51,12 @@ public class JwtProvider {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .subject(String.valueOf(principal.getUserId()))
+                .id(UUID.randomUUID().toString())
                 .claim("email", principal.getUsername())
                 .claim("role", principal.getAuthorities().iterator().next().getAuthority())
                 .claim("nickname", principal.getNickname())
                 .issuedAt(new Date(now))
+                .expiration(new Date(now + refreshExpireMillis))
                 .signWith(secretKey)
                 .compact();
     }
@@ -77,5 +84,22 @@ public class JwtProvider {
 
         CustomUserDetails userDetails = new CustomUserDetails(userId, email, role, nickname);
         return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+    }
+
+    public String getTokenId(String token) {
+        return getClaims(token).getId();
+    }
+
+    public Instant getExpiration(String token) {
+        Date expiration = getClaims(token).getExpiration();
+        return expiration.toInstant();
+    }
+
+    private Claims getClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }

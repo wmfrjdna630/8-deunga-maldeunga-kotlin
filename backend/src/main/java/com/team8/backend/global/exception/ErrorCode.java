@@ -26,6 +26,8 @@ public enum ErrorCode {
     DUPLICATE_EMAIL(HttpStatus.BAD_REQUEST, "400-5", "이미 사용 중인 이메일입니다."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "404-2", "사용자를 찾을 수 없습니다."),
     INVALID_CREDENTIAL(HttpStatus.UNAUTHORIZED, "401-2", "이메일 또는 비밀번호를 확인해주세요."),
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "401-3", "리프레시 토큰이 유효하지 않습니다."),
+    REUSED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "401-4", "이미 사용된 리프레시 토큰입니다."),
 
     // ORDER
     INVALID_ORDER_STATE(HttpStatus.BAD_REQUEST, "400-6", "주문 상태가 올바르지 않습니다."),

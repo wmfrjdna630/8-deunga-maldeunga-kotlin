@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.team8.backend.domain.user.dto.request.LoginRequest;
 import com.team8.backend.domain.user.dto.request.SignupRequest;
 import com.team8.backend.domain.user.dto.request.UserMeUpdateRequest;
+import com.team8.backend.domain.user.repository.RefreshTokenSessionRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -28,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserControllerTest {
 
     @Autowired private WebApplicationContext wac;
+    @Autowired private RefreshTokenSessionRepository refreshTokenSessionRepository;
 
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -121,6 +124,8 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.result.refreshToken").doesNotExist())
                 .andExpect(cookie().exists("refreshToken"))
                 .andExpect(cookie().httpOnly("refreshToken", true));
+
+        assertThat(refreshTokenSessionRepository.count()).isEqualTo(1);
     }
 
     @Test
@@ -159,10 +164,33 @@ class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME);
         Cookie refreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD);
 
-        mockMvc.perform(post("/api/users/refresh")
+        MvcResult result = mockMvc.perform(post("/api/users/refresh")
                 .cookie(refreshTokenCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.accessToken").isNotEmpty());
+                .andExpect(jsonPath("$.result.accessToken").isNotEmpty())
+                .andExpect(cookie().exists("refreshToken"))
+                .andReturn();
+
+        Cookie rotatedRefreshTokenCookie = result.getResponse().getCookie("refreshToken");
+        assertThat(rotatedRefreshTokenCookie).isNotNull();
+        assertThat(rotatedRefreshTokenCookie.getValue())
+                .isNotEqualTo(refreshTokenCookie.getValue());
+        assertThat(refreshTokenSessionRepository.count()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("교체된 RefreshToken 재사용 시 401")
+    void refresh_reusedCookie_unauthorized() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        Cookie oldRefreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD);
+
+        mockMvc.perform(post("/api/users/refresh")
+                .cookie(oldRefreshTokenCookie))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/users/refresh")
+                .cookie(oldRefreshTokenCookie))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -190,6 +218,23 @@ class UserControllerTest {
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(cookie().maxAge("refreshToken", 0));
+    }
+
+    @Test
+    @DisplayName("로그아웃 후 기존 RefreshToken으로 재발급 시 401")
+    void logout_thenRefresh_unauthorized() throws Exception {
+        signup(EMAIL, PASSWORD, NICKNAME);
+        Cookie refreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD);
+        String token = login(EMAIL, PASSWORD);
+
+        mockMvc.perform(post("/api/users/logout")
+                .header("Authorization", "Bearer " + token)
+                .cookie(refreshTokenCookie))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/users/refresh")
+                .cookie(refreshTokenCookie))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
