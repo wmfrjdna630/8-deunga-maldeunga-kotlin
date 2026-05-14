@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:db_dev;MODE=MySQL
+
+springdoc:
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    org.hibernate.sql: debug
+    org.hibernate.orm.jdbc.bind: trace
+    org.hibernate.orm.jdbc.extract: trace
+    org.springframework.transaction.interceptor: trace
+
+file:
+  upload-dir: test-uploads # 테스트용 폴더 분리
