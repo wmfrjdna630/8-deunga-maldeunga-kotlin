@@ -15,3 +15,13 @@ logging:
 
 file:
   upload-dir: test-uploads # 테스트용 폴더 분리
+
+cloud:
+  aws:
+    credentials:
+      access-key: dummy-access-key
+      secret-key: dummy-secret-key
+    region:
+      static: ap-northeast-2
+    s3:
+      bucket: dummy-bucket

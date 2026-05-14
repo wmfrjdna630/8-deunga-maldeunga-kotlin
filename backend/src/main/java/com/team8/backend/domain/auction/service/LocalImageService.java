@@ -4,7 +4,6 @@ import com.team8.backend.domain.auction.dto.ImageFile;
 import com.team8.backend.global.exception.CustomException;
 import com.team8.backend.global.exception.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -15,7 +14,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Service
-@Primary // 나중에 S3 구현체가 나오면 이 어노테이션만 옮기면 됩니다.
 public class LocalImageService implements ImageService {
 
     @Value("${file.upload-dir:uploads}") // application.yml에 설정이 없으면 uploads 폴더 사용
