@@ -33,10 +33,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 public class OrderMyPageQueryIntegrationTest {
 
-    @Autowired private OrderService orderService;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private AuctionRepository auctionRepository;
-    @Autowired private UserRepository userRepository;
+    @Autowired
+    private OrderService orderService;
+    @Autowired
+    private OrderRepository orderRepository;
+    @Autowired
+    private AuctionRepository auctionRepository;
+    @Autowired
+    private UserRepository userRepository;
 
     private User currentUser;
 
@@ -95,8 +99,8 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(6);
         assertThat(result.getContent()).allSatisfy(order ->
-                assertThat(order.bidderId().equals(currentUser.getUserId())
-                        || order.sellerId().equals(currentUser.getUserId())).isTrue());
+                assertThat(order.bidderId() == (currentUser.getUserId())
+                        || order.sellerId() == (currentUser.getUserId())).isTrue());
     }
 
     @Test
