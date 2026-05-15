@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,17 +36,28 @@ public class BidService {
 
     private final ApplicationEventPublisher eventPublisher; //event->listender 전용 퍼블리셔
     private static final Logger log = LoggerFactory.getLogger(BidService.class);
+    private static final int MAX_PAGE_SIZE = 100;
 
-    public List<MyBidResponse> getMyBids(Long userId) {
-        return bidRepository.findLatestByBidderUserId(userId).stream()
-                .map(MyBidResponse::from)
-                .toList();
+    public Page<MyBidResponse> getMyBids(Long userId, int page, int size) {
+        validatePageRequest(page, size);
+
+        // 마이페이지 목록은 필요한 페이지 구간만 조회하고, 같은 경매의 중복 입찰은 최신 1건만 남깁니다.
+        PageRequest pageRequest = PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE));
+
+        return bidRepository.findLatestByBidderUserId(userId, pageRequest)
+                .map(MyBidResponse::from);
     }
 
     public List<MyBidResponse> getMyBidHistory(Long userId, Long auctionId) {
         return bidRepository.findAllByBidderUserIdAndAuctionIdOrderByBidedAtDesc(userId, auctionId).stream()
                 .map(MyBidResponse::from)
                 .toList();
+    }
+
+    private void validatePageRequest(int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
     }
 
     @Transactional

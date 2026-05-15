@@ -22,6 +22,10 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import software.amazon.awssdk.services.s3.S3Client;
 
@@ -36,6 +40,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest
+// S3Config가 테스트용 dummy AWS 설정을 읽도록 test profile을 사용합니다.
+@ActiveProfiles("test")
 class BidServiceTest {
 
     @MockitoBean
@@ -314,12 +320,14 @@ class BidServiceTest {
         @Test
         void success() {
             Bid bid = new Bid(bidder, auction, 2000L, FIXED_TIME);
-            given(bidRepository.findLatestByBidderUserId(USER_ID)).willReturn(List.of(bid));
+            given(bidRepository.findLatestByBidderUserId(eq(USER_ID), any(Pageable.class)))
+                    .willReturn(new PageImpl<>(List.of(bid)));
 
-            List<MyBidResponse> result = bidService.getMyBids(USER_ID);
+            Page<MyBidResponse> result = bidService.getMyBids(USER_ID, 0, 10);
 
-            assertThat(result).hasSize(1);
-            assertThat(result.getFirst().myBidPrice()).isEqualTo(2000L);
+            // 내 입찰 목록은 경매별 최신 입찰 조회 결과를 MyBidResponse Page로 변환합니다.
+            assertThat(result.getContent()).hasSize(1);
+            assertThat(result.getContent().getFirst().myBidPrice()).isEqualTo(2000L);
         }
     }
 
