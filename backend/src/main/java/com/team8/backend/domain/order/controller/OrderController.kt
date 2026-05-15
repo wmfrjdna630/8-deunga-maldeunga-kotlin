@@ -1,0 +1,158 @@
+package com.team8.backend.domain.order.controller
+
+import com.team8.backend.domain.order.dto.request.OrderAddressRequest
+import com.team8.backend.domain.order.dto.request.OrderTrackingRequest
+import com.team8.backend.domain.order.dto.request.PaymentRequest
+import com.team8.backend.domain.order.dto.response.OrderResponse
+import com.team8.backend.domain.order.entity.OrderFilter
+import com.team8.backend.domain.order.entity.OrderHistoryRole
+import com.team8.backend.domain.order.facade.OrderFacade
+import com.team8.backend.domain.order.service.OrderService
+import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.global.response.PageResponse
+import com.team8.backend.global.security.CustomUserDetails
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import jakarta.servlet.http.HttpServletResponse
+import jakarta.validation.Valid
+import org.slf4j.LoggerFactory
+import org.springframework.data.domain.Page
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.*
+import java.io.IOException
+
+@RestController
+@RequestMapping("/api/orders")
+class OrderController(
+    private val orderService: OrderService,
+    private val orderFacade: OrderFacade
+) {
+    // Todo 패턴 적용한 뒤 제거
+    companion object {
+        private val log = LoggerFactory.getLogger(OrderController::class.java)
+    }
+
+    // [참여자] 주문 상세 조회 /api/orders/{orderId}
+    @Operation(security = [SecurityRequirement(name = "bearerAuth")])
+    @GetMapping("/{orderId}")
+    fun getOrder(
+        @PathVariable orderId: Long,
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ApiResponse<OrderResponse> {
+        return ApiResponse.success(orderFacade.getOrder(orderId, userDetails.userId))
+    }
+
+    // [구매자] 배송 정보 입력 /api/orders/{orderId}/shipping
+    @Operation(security = [SecurityRequirement(name = "bearerAuth")])
+    @PostMapping("/{orderId}/shipping")
+    fun updateAddress(
+        @PathVariable orderId: Long,
+        @Valid @RequestBody request: OrderAddressRequest,
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ApiResponse<Unit> {
+        orderFacade.updateAddress(orderId, request, userDetails.userId)
+        return ApiResponse.success(Unit)
+    }
+
+    // [구매자] 결제 /api/orders/{orderId}/pay
+    @Operation(security = [SecurityRequirement(name = "bearerAuth")])
+    @PostMapping("/{orderId}/pay")
+    fun payOrder(
+        @PathVariable orderId: Long,
+        @Valid @RequestBody request: PaymentRequest,
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ApiResponse<Unit> {
+        orderFacade.payOrder(orderId, request.paymentId, userDetails.userId)
+        return ApiResponse.success(Unit)
+    }
+
+    // [판매자] 송장 번호 등록 /api/orders/{orderId}/tracking
+    @Operation(security = [SecurityRequirement(name = "bearerAuth")])
+    @PostMapping("/{orderId}/tracking")
+    fun registerTracking(
+        @PathVariable orderId: Long,
+        @Valid @RequestBody request: OrderTrackingRequest,
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ApiResponse<Unit> {
+        orderFacade.registerTracking(orderId, request, userDetails.userId)
+        return ApiResponse.success(Unit)
+    }
+
+    //Todo 패턴 적용
+
+    // [시스템] 모바일 리다이렉트 처리 (m_redirect_url 대응)
+    @GetMapping("/payment/mobile-result")
+    @Throws(IOException::class)
+    fun handleMobileRedirect(
+        @RequestParam(value = "payment_id", required = false) paymentId: String?,
+        @RequestParam("merchant_uid") merchantUid: String,
+        @RequestParam("imp_success") success: Boolean,
+        response: HttpServletResponse
+    ) {
+        // 1. 주문 ID 추출 (merchantUid 예: order_2_1714...)
+        val orderId = merchantUid.split("_")[1].toLong()
+
+        // 2. 결제 성공 시 로직 처리
+        if (success && paymentId != null) {
+            try {
+                orderFacade.handleExternalPaymentNotification(orderId, paymentId)
+                // [성공] 프론트엔드 성공 페이지로 이동
+                response.sendRedirect("http://localhost:3000/orders/$orderId/success")
+                return
+            } catch (e: Exception) {
+                log.error("[Mobile-Redirect-Error] 처리 중 오류 발생: {}", e.message)
+            }
+        }
+
+        // [실패] 프론트엔드 실패 페이지로 이동
+        log.warn("[Mobile-Redirect-Fail] 결제 실패 혹은 처리 중단 - Order: $orderId")
+        response.sendRedirect("http://localhost:3000/orders/$orderId/failure")
+    }
+
+    //Todo 패턴 적용
+    
+    // [시스템] 포트원 V2 웹훅 처리 (상태 동기화 및 재시도 대응)
+    @PostMapping("/webhook")
+    fun portoneWebhook(@RequestBody payload: Map<String, Any>): ApiResponse<Unit> {
+        // 1. 페이로드 추출 (V2 paymentId 우선 확인)
+        val paymentId = (payload["paymentId"] ?: payload["payment_id"]) as? String
+        val merchantUid = payload["merchant_uid"] as? String
+
+        log.info("[PortOne-Webhook] 알림 수신 - paymentId: $paymentId, merchantUid: $merchantUid")
+
+        // 2. 필수 데이터 검증
+        if (paymentId == null || merchantUid == null) {
+            return ApiResponse.success(Unit)
+        }
+
+        return try {
+            // 3. 비즈니스 로직 실행
+            val orderId = merchantUid.split("_")[1].toLong()
+            orderFacade.handleExternalPaymentNotification(orderId, paymentId)
+            ApiResponse.success(Unit)
+        } catch (e: Exception) {
+            // 4. [재시도] 서버 에러 발생 시 예외를 던져 포트원 재시도 유도
+            log.error("[PortOne-Webhook-Error] 처리 실패: ${e.message}")
+            throw RuntimeException("Webhook retry requested")
+        }
+    }
+
+    // [참여자] 내 거래 내역 조회 /api/orders/me
+    @Operation(security = [SecurityRequirement(name = "bearerAuth")])
+    @GetMapping("/me")
+    fun getMyOrders(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @RequestParam(required = false) role: OrderHistoryRole?,
+        @RequestParam(required = false) filter: OrderFilter?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ApiResponse<PageResponse<OrderResponse>> {
+        // page/size와 role/filter 조건을 Service에 넘겨 Repository 조회 조건으로 사용합니다.
+        // Controller는 API 파라미터를 수집하고, 실제 BUYER/SELLER/status 조건 해석은 Service/Repository 계층에 위임합니다.
+
+        val myOrders: Page<OrderResponse> =
+            orderService.getMyOrders(userDetails.userId, role, filter, page, size)
+
+        return ApiResponse.success(PageResponse.from(myOrders))
+    }
+}
