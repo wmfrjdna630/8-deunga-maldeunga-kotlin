@@ -92,7 +92,7 @@ class AuctionServiceTest {
         Page<AuctionResponse> result = auctionService.getAuctions(pageable, null, null, null, null);
 
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().get(0).title()).isEqualTo("갤럭시");
+        assertThat(result.getContent().get(0).title).isEqualTo("갤럭시");
     }
 
     @Test
@@ -126,7 +126,7 @@ class AuctionServiceTest {
         assertThat(result.getSize()).isEqualTo(2);
         assertThat(result.getTotalElements()).isEqualTo(7);
         assertThat(result.getTotalPages()).isEqualTo(4);
-        assertThat(result.getContent()).extracting(AuctionResponse::title)
+        assertThat(result.getContent()).extracting("title")
                 .containsExactly("아이폰", "맥북");
     }
 

@@ -22,10 +22,10 @@ public class LocalImageService implements ImageService {
 
     @Override
     public String upload(ImageFile file, String domain) {
-        if (file == null || file.inputStream() == null) return null;
+        if (file == null || file.inputStream == null) return null;
 
         try {
-            String fileName = UUID.randomUUID() + "_" + file.originalFilename();
+            String fileName = UUID.randomUUID() + "_" + file.originalFilename;
             Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
 
             if (!Files.exists(uploadPath)) {
@@ -33,7 +33,7 @@ public class LocalImageService implements ImageService {
             }
 
             // 💡 MultipartFile.getInputStream() 대신 DTO의 inputStream() 사용
-            Files.copy(file.inputStream(), uploadPath.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(file.inputStream, uploadPath.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
 
             return "/images/" + fileName;
         } catch (IOException e) {

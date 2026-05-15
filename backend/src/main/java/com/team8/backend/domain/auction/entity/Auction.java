@@ -75,17 +75,17 @@ public class Auction {
     }
 
     public void update(AuctionUpdateRequest request) {
-        this.title = request.title();
-        this.description = request.description();
-        this.imageUrl = request.imageUrl(); // 이제 DTO 내부의 URL을 사용합니다.
-        this.startPrice = request.startPrice();
-        this.bidUnit = request.bidUnit();
+        this.title = request.title;
+        this.description = request.description;
+        this.imageUrl = request.imageUrl; // 이제 DTO 내부의 URL을 사용합니다.
+        this.startPrice = request.startPrice;
+        this.bidUnit = request.bidUnit;
 
         // 현재 경매 가격은 시작가로 초기화
-        this.currentPrice = request.startPrice();
+        this.currentPrice = request.startPrice;
 
-        if (request.durationInDays() != null) {
-            this.endedAt = this.startedAt.plusDays(request.durationInDays());
+        if (request.durationInDays != null) {
+            this.endedAt = this.startedAt.plusDays(request.durationInDays);
         }
     }
 

@@ -67,7 +67,7 @@ class AuctionServiceIntegrationTest {
 
         // Then
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().get(0).title()).isEqualTo("아이폰 15");
+        assertThat(result.getContent().get(0).title).isEqualTo("아이폰 15");
     }
 
     @Test
@@ -90,7 +90,7 @@ class AuctionServiceIntegrationTest {
 
         // Then: 삭제된 물건을 제외한 아이폰, 맥북만 나와야 함 (총 2개)
         assertThat(result.getContent()).hasSize(2);
-        assertThat(result.getContent()).noneMatch(a -> a.title().equals("삭제된 물건"));
+        assertThat(result.getContent()).noneMatch(a -> a.title.equals("삭제된 물건"));
     }
 
     @Test

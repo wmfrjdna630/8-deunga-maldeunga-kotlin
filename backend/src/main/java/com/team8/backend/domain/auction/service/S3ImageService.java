@@ -31,20 +31,20 @@ public class S3ImageService implements ImageService {
 
     @Override
     public String upload(ImageFile file, String domain) {
-        if (file == null || file.inputStream() == null) return null;
+        if (file == null || file.inputStream == null) return null;
 
         String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
-        String fileName = String.format("%s/%s/%s_%s", domain, datePath, UUID.randomUUID(), file.originalFilename());
+        String fileName = String.format("%s/%s/%s_%s", domain, datePath, UUID.randomUUID(), file.originalFilename);
 
         try {
             PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(fileName)
-                    .contentType(file.contentType())
+                    .contentType(file.contentType)
                     .build();
 
             s3Client.putObject(putObjectRequest,
-                    RequestBody.fromInputStream(file.inputStream(), file.size()));
+                    RequestBody.fromInputStream(file.inputStream, file.size));
 
             // S3에 저장된 파일의 전체 URL 반환
             return s3Client.utilities().getUrl(builder -> builder.bucket(bucket).key(fileName)).toString();

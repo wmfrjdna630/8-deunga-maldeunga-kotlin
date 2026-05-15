@@ -70,7 +70,7 @@ class AuctionFacadeTest {
 
         AuctionResponse response = auctionFacade.createAuction(seller.getUserId(), request, mockImage);
 
-        Auction saved = auctionRepository.findById(response.auctionId()).orElseThrow();
+        Auction saved = auctionRepository.findById(response.auctionId).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("테스트 경매");
         assertThat(saved.getImageUrl()).isEqualTo("http://s3.url/test.jpg");
     }

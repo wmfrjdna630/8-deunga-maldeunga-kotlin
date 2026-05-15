@@ -66,17 +66,17 @@ public class AuctionMyPageIntegrationTest {
         // startedAt이 같은 데이터에서는 auctionId desc 보조 정렬로 페이지 순서가 안정적으로 유지되어야 합니다.
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent())
-                .extracting(AuctionResponse::auctionId)
+                .extracting("auctionId")
                 .containsExactly(
                         sellerAuction3.getAuctionId(),
                         sellerAuction2.getAuctionId(),
                         sellerAuction1.getAuctionId()
                 );
         assertThat(result.getContent())
-                .extracting(AuctionResponse::title)
+                .extracting("title")
                 .doesNotContain("other seller auction", "deleted seller auction");
         assertThat(result.getContent())
-                .extracting(AuctionResponse::deletedAt)
+                .extracting("deletedAt")
                 .containsOnlyNulls();
     }
 
@@ -86,10 +86,10 @@ public class AuctionMyPageIntegrationTest {
         Page<AuctionResponse> result = auctionService.getMyAuctions(seller.getUserId(), 0, 10);
 
         assertThat(result.getContent())
-                .extracting(AuctionResponse::sellerId)
+                .extracting("sellerId")
                 .containsOnly(seller.getUserId());
         assertThat(result.getContent())
-                .extracting(AuctionResponse::title)
+                .extracting("title")
                 .doesNotContain("other seller auction");
     }
 
@@ -104,7 +104,7 @@ public class AuctionMyPageIntegrationTest {
         assertThat(result.getTotalPages()).isEqualTo(2);
         assertThat(result.hasNext()).isTrue();
         assertThat(result.getContent())
-                .extracting(AuctionResponse::auctionId)
+                .extracting("auctionId")
                 .containsExactly(sellerAuction3.getAuctionId(), sellerAuction2.getAuctionId());
     }
 
@@ -114,7 +114,7 @@ public class AuctionMyPageIntegrationTest {
         Page<AuctionResponse> result = auctionService.getMyAuctions(seller.getUserId(), 1, 2);
 
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().getFirst().auctionId()).isEqualTo(sellerAuction1.getAuctionId());
+        assertThat(result.getContent().getFirst().auctionId).isEqualTo(sellerAuction1.getAuctionId());
     }
 
     @Test

@@ -112,8 +112,8 @@ class AuctionMyPageServiceUnitTest {
 
         // 기존 AuctionResponse DTO 구조는 유지하고 Page 컨테이너만 적용되는지 확인합니다.
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().getFirst().sellerId()).isEqualTo(sellerId);
-        assertThat(result.getContent().getFirst().title()).isEqualTo("내 경매");
+        assertThat(result.getContent().getFirst().sellerId).isEqualTo(sellerId);
+        assertThat(result.getContent().getFirst().title).isEqualTo("내 경매");
     }
 
     private Auction mockAuction(Long sellerId, String title) {

@@ -112,12 +112,12 @@ public class AuctionFacadeImpl implements AuctionFacade {
         if (request != null) {
             // 💡 데이터가 들어온 경우에도, 개별 필드가 null이면 기존 값을 가져다 씁니다.
             updatedRequest = new AuctionUpdateRequest(
-                    request.title() != null ? request.title() : auction.getTitle(),
-                    request.description() != null ? request.description() : auction.getDescription(),
+                    request.title != null ? request.title : auction.getTitle(),
+                    request.description != null ? request.description : auction.getDescription(),
                     imageUrl,
-                    request.startPrice() != null ? request.startPrice() : auction.getStartPrice(),
-                    request.bidUnit() != null ? request.bidUnit() : auction.getBidUnit(),
-                    request.durationInDays()
+                    request.startPrice != null ? request.startPrice : auction.getStartPrice(),
+                    request.bidUnit != null ? request.bidUnit : auction.getBidUnit(),
+                    request.durationInDays
             );
         } else {
             // 이미지만 바꾼 경우 (기존 로직 유지)
