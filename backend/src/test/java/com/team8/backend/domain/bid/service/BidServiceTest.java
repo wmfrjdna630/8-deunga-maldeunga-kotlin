@@ -222,7 +222,7 @@ class BidServiceTest {
             BidResponse result = bidService.createBidAtomic(USER_ID, new BidRequest(AUCTION_ID, 2000L));
 
             assertThat(result).isNotNull();
-            assertThat(result.bidPrice()).isEqualTo(2000L);
+            assertThat(result.bidPrice).isEqualTo(2000L);
             verify(bidRepository).save(any(Bid.class));
         }
 
@@ -306,8 +306,8 @@ class BidServiceTest {
             List<BidResponse> result = bidService.getAuctionBids(AUCTION_ID);
 
             assertThat(result).hasSize(2);
-            assertThat(result.getFirst().bidPrice()).isEqualTo(2000L);
-            assertThat(result.get(1).bidPrice()).isEqualTo(1500L);
+            assertThat(result.getFirst().bidPrice).isEqualTo(2000L);
+            assertThat(result.get(1).bidPrice).isEqualTo(1500L);
         }
     }
 

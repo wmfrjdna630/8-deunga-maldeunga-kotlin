@@ -45,14 +45,14 @@ class OAuthServiceTest {
     void callback_existingOAuthAccount_logsIn() {
         OAuthUserInfo userInfo = new OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "google@example.com");
         User user = User.create("google@example.com", "pw", "구글유저", null);
-        OAuthAccount account = OAuthAccount.link(OAuthProvider.GOOGLE, "google-id", userInfo.email(), user);
+        OAuthAccount account = OAuthAccount.link(OAuthProvider.GOOGLE, "google-id", userInfo.email, user);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.GOOGLE, "google-id"))
                 .willReturn(Optional.of(account));
         given(userService.issueTokens(user, metadata)).willReturn(new TokenPair("access", "refresh"));
 
         TokenPair result = oauthService.loginOrCreate(userInfo, metadata);
 
-        assertThat(result.accessToken()).isEqualTo("access");
+        assertThat(result.accessToken).isEqualTo("access");
     }
 
     @Test
@@ -83,7 +83,7 @@ class OAuthServiceTest {
 
         TokenPair result = oauthService.loginOrCreate(userInfo, metadata);
 
-        assertThat(result.accessToken()).isEqualTo("access");
+        assertThat(result.accessToken).isEqualTo("access");
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getNickname()).startsWith("사용자_");
@@ -113,7 +113,7 @@ class OAuthServiceTest {
     void callback_linkMode_alreadyLinked_throwsException() {
         OAuthUserInfo userInfo = new OAuthUserInfo(OAuthProvider.NAVER, "naver-id", "naver@example.com");
         User otherUser = User.create("other@example.com", "pw", "다른유저", null);
-        OAuthAccount account = OAuthAccount.link(OAuthProvider.NAVER, "naver-id", userInfo.email(), otherUser);
+        OAuthAccount account = OAuthAccount.link(OAuthProvider.NAVER, "naver-id", userInfo.email, otherUser);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.NAVER, "naver-id"))
                 .willReturn(Optional.of(account));
 

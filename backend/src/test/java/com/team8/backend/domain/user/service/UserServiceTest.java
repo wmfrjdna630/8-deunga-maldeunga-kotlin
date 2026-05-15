@@ -21,8 +21,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,8 +104,8 @@ class UserServiceTest {
 
         TokenPair tokens = userService.login("test@example.com", "password", new RefreshTokenMetadata(null, null));
 
-        assertThat(tokens.accessToken()).isEqualTo("access-token");
-        assertThat(tokens.refreshToken()).isEqualTo("refresh-token");
+        assertThat(tokens.accessToken).isEqualTo("access-token");
+        assertThat(tokens.refreshToken).isEqualTo("refresh-token");
         verify(refreshTokenStore).save(
                 org.mockito.ArgumentMatchers.eq(1L),
                 org.mockito.ArgumentMatchers.eq("refresh-jti"),
@@ -152,8 +154,8 @@ class UserServiceTest {
 
         TokenPair tokens = userService.refresh("valid-refresh-token", new RefreshTokenMetadata(null, null));
 
-        assertThat(tokens.accessToken()).isEqualTo("new-access-token");
-        assertThat(tokens.refreshToken()).isEqualTo("new-refresh-token");
+        assertThat(tokens.accessToken).isEqualTo("new-access-token");
+        assertThat(tokens.refreshToken).isEqualTo("new-refresh-token");
         verify(refreshTokenStore).replace(org.mockito.ArgumentMatchers.eq("old-jti"), org.mockito.ArgumentMatchers.eq("new-jti"), any(Instant.class));
     }
 
@@ -222,15 +224,17 @@ class UserServiceTest {
     @DisplayName("내 정보 수정 성공")
     void updateMyInfo_success() {
         User user = User.create("test@example.com", "pw", "테스터", "서울");
+        ReflectionTestUtils.setField(user, "userId", 1L);
+        ReflectionTestUtils.setField(user, "createdAt", LocalDateTime.now());
         CustomUserDetails userDetails = new CustomUserDetails(1L, "test@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "테스터");
         UserMeUpdateRequest request = new UserMeUpdateRequest("수정닉네임", "부산");
         given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
         UserMeResponse result = userService.updateMyInfo(userDetails, request);
 
-        assertThat(result.email()).isEqualTo("test@example.com");
-        assertThat(result.nickname()).isEqualTo("수정닉네임");
-        assertThat(result.address()).isEqualTo("부산");
+        assertThat(result.email).isEqualTo("test@example.com");
+        assertThat(result.nickname).isEqualTo("수정닉네임");
+        assertThat(result.address).isEqualTo("부산");
         assertThat(user.getNickname()).isEqualTo("수정닉네임");
         assertThat(user.getAddress()).isEqualTo("부산");
     }

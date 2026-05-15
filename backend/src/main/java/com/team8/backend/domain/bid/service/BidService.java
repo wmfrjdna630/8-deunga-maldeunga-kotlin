@@ -62,7 +62,7 @@ public class BidService {
 
     @Transactional
     public BidResponse createBid(Long userId,BidRequest request) {
-        Auction auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(request.auctionId())
+        Auction auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(request.auctionId)
                 .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         //생성때마다 일일이 User를 쿼리하면 비효율적인데, 이왕 탈퇴나 id 변경기능 없으니 lazy 적용
@@ -77,7 +77,7 @@ public class BidService {
         validateBid(auction, request,bidder);
 
         //2. 경매 상태변경
-        auction.placeBid(bidder, request.bidPrice());
+        auction.placeBid(bidder, request.bidPrice);
         try {
 
             //3.5분 자동연장 로직
@@ -85,7 +85,7 @@ public class BidService {
             //나중에 페이지 리로드 시켜야 될거 같음
 
             //4. 입찰 로그 저장
-            bid = new Bid(bidder, auction, request.bidPrice(),LocalDateTime.now());
+            bid = new Bid(bidder, auction, request.bidPrice,LocalDateTime.now());
 
             bidRepository.save(bid);
 
@@ -154,12 +154,12 @@ public class BidService {
         }
 
         // 3. 현재가보다 높은지
-        if (request.bidPrice() <= auction.getCurrentPrice()) {
+        if (request.bidPrice <= auction.getCurrentPrice()) {
             throw new CustomException(ErrorCode.BID_TOO_LOW);
         }
 
         // 4. 최소 입찰 단위 충족
-        if ((request.bidPrice() - auction.getCurrentPrice()) < auction.getBidUnit()) {
+        if ((request.bidPrice - auction.getCurrentPrice()) < auction.getBidUnit()) {
             throw new CustomException(ErrorCode.INVALID_BID_UNIT);}
     }
 
@@ -176,11 +176,11 @@ public class BidService {
 
         // ① 원자적 업데이트: WHERE 조건(가격·입찰단위·상태·자기입찰)을 DB가 직렬 보장
         int updated = auctionRepository.atomicBidUpdate(
-                request.auctionId(), request.bidPrice(), userId, now, nowPlus5);
+                request.auctionId, request.bidPrice, userId, now, nowPlus5);
 
         if (updated == 0) {
             // ② 실패 시 재조회로 원인 판별 (단순 읽기 — 낙관적 락 충돌 없음)
-            Auction current = auctionRepository.findByAuctionIdAndDeletedAtIsNull(request.auctionId())
+            Auction current = auctionRepository.findByAuctionIdAndDeletedAtIsNull(request.auctionId)
                     .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
             if (current.getStatus() != AuctionStatus.ONGOING
                     || now.isAfter(current.getEndedAt())) {
@@ -193,20 +193,20 @@ public class BidService {
         }
 
         // ③ 입찰 로그 저장 (시간 연장은 UPDATE 쿼리에서 원자적으로 처리됨)
-        Auction auctionRef = auctionRepository.getReferenceById(request.auctionId());
+        Auction auctionRef = auctionRepository.getReferenceById(request.auctionId);
         User bidder = userRepository.getReferenceById(userId);
-        Bid bid = new Bid(bidder, auctionRef, request.bidPrice(), now);
+        Bid bid = new Bid(bidder, auctionRef, request.bidPrice, now);
         bidRepository.save(bid);
 
         log.info("[BidService] 이벤트발행시작");
         // ④ 이벤트 발행
         eventPublisher.publishEvent(new BidEvent(
-                request.auctionId(), request.bidPrice(), userId,
+                request.auctionId, request.bidPrice, userId,
                 bid.getBidedAt().toString(), bidder.getNickname()));
         log.info("[BidService] 이벤트발행종료");
 
         return new BidResponse(
-                request.auctionId(), request.bidPrice(),
+                request.auctionId, request.bidPrice,
                 userId, bid.getBidedAt(), bidder.getNickname());
     }
 }

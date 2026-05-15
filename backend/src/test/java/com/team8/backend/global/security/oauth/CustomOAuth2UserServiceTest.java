@@ -42,9 +42,9 @@ class CustomOAuth2UserServiceTest {
 
         CustomOAuth2User result = service.resolve("google", user);
 
-        assertThat(result.getOauthUserInfo().provider()).isEqualTo(OAuthProvider.GOOGLE);
-        assertThat(result.getOauthUserInfo().oauthId()).isEqualTo("google-id");
-        assertThat(result.getOauthUserInfo().email()).isEqualTo("google@example.com");
+        assertThat(result.getOauthUserInfo().provider).isEqualTo(OAuthProvider.GOOGLE);
+        assertThat(result.getOauthUserInfo().oauthId).isEqualTo("google-id");
+        assertThat(result.getOauthUserInfo().email).isEqualTo("google@example.com");
         assertThat(result.getStatus()).isEqualTo(OAuthLoginStatus.READY);
     }
 
@@ -84,7 +84,7 @@ class CustomOAuth2UserServiceTest {
 
         CustomOAuth2User result = service.resolve("naver", user);
 
-        assertThat(result.getOauthUserInfo().email()).isEqualTo("same@example.com");
+        assertThat(result.getOauthUserInfo().email).isEqualTo("same@example.com");
         assertThat(result.getStatus()).isEqualTo(OAuthLoginStatus.EMAIL_CONFLICT);
     }
 

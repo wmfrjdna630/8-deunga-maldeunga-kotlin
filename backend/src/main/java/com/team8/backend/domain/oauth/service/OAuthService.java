@@ -30,15 +30,15 @@ public class OAuthService {
 
     @Transactional
     public TokenPair loginOrCreate(OAuthUserInfo userInfo, RefreshTokenMetadata metadata) {
-        return oauthAccountRepository.findByProviderAndOauthId(userInfo.provider(), userInfo.oauthId())
+        return oauthAccountRepository.findByProviderAndOauthId(userInfo.provider, userInfo.oauthId)
                 .map(account -> userService.issueTokens(account.getUser(), metadata))
                 .orElseGet(() -> createUserAndLogin(userInfo, metadata));
     }
 
     @Transactional
     public void link(OAuthUserInfo userInfo, Long userId) {
-        OAuthProvider provider = userInfo.provider();
-        oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId())
+        OAuthProvider provider = userInfo.provider;
+        oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId)
                 .ifPresent(_ -> {
                     throw new CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED);
                 });
@@ -51,20 +51,20 @@ public class OAuthService {
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         oauthAccountRepository.save(OAuthAccount.link(
                 provider,
-                userInfo.oauthId(),
-                userInfo.email(),
+                userInfo.oauthId,
+                userInfo.email,
                 user
         ));
     }
 
     private TokenPair createUserAndLogin(OAuthUserInfo userInfo, RefreshTokenMetadata metadata) {
-        if (userInfo.email() != null && userRepository.existsByEmail(userInfo.email())) {
+        if (userInfo.email != null && userRepository.existsByEmail(userInfo.email)) {
             throw new CustomException(ErrorCode.OAUTH_EMAIL_CONFLICT);
         }
 
-        String email = userInfo.email() != null
-                ? userInfo.email()
-                : placeholderEmail(userInfo.provider(), userInfo.oauthId());
+        String email = userInfo.email != null
+                ? userInfo.email
+                : placeholderEmail(userInfo.provider, userInfo.oauthId);
         User user = User.createOAuth(
                 email,
                 passwordEncoder.encode(UUID.randomUUID().toString()),
@@ -72,9 +72,9 @@ public class OAuthService {
         );
         User savedUser = userRepository.save(user);
         oauthAccountRepository.save(OAuthAccount.link(
-                userInfo.provider(),
-                userInfo.oauthId(),
-                userInfo.email(),
+                userInfo.provider,
+                userInfo.oauthId,
+                userInfo.email,
                 savedUser
         ));
 

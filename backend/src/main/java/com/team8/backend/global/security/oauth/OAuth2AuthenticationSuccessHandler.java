@@ -45,7 +45,7 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
         }
 
         try {
-            OAuthProvider provider = oauthUser.getOauthUserInfo().provider();
+            OAuthProvider provider = oauthUser.getOauthUserInfo().provider;
             OAuthLinkCookieService.LinkRequest linkRequest = oauthLinkCookieService.get(request)
                     .filter(requestLink -> requestLink.provider() == provider)
                     .orElse(null);
@@ -62,13 +62,13 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
                         "error",
                         "OAUTH_EMAIL_CONFLICT",
                         provider.pathName(),
-                        oauthUser.getOauthUserInfo().email()
+                        oauthUser.getOauthUserInfo().email
                 ));
                 return;
             }
 
             TokenPair tokens = oauthServiceProvider.getObject().loginOrCreate(oauthUser.getOauthUserInfo(), tokenMetadata(request));
-            cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken());
+            cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken);
             response.sendRedirect(frontendRedirect("success", "login_success"));
         } catch (CustomException e) {
             oauthLinkCookieService.clear(response);

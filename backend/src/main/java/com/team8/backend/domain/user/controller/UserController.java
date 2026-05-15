@@ -32,7 +32,7 @@ public class UserController {
 
     @PostMapping("/signup")
     public ResponseEntity<ApiResponse<Void>> signup(@RequestBody @Valid SignupRequest request) {
-        userService.join(request.email(), request.password(), request.nickname(), request.address());
+        userService.join(request.email, request.password, request.nickname, request.address);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(null));
     }
 
@@ -41,9 +41,9 @@ public class UserController {
             @RequestBody @Valid LoginRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse response) {
-        TokenPair tokens = userService.login(request.email(), request.password(), tokenMetadata(httpRequest));
-        cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken());
-        return ApiResponse.success(new LoginResponse(tokens.accessToken()));
+        TokenPair tokens = userService.login(request.email, request.password, tokenMetadata(httpRequest));
+        cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken);
+        return ApiResponse.success(new LoginResponse(tokens.accessToken));
     }
 
     @PostMapping("/refresh")
@@ -52,8 +52,8 @@ public class UserController {
             HttpServletRequest request,
             HttpServletResponse response) {
         TokenPair tokens = userService.refresh(refreshToken, tokenMetadata(request));
-        cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken());
-        return ApiResponse.success(new LoginResponse(tokens.accessToken()));
+        cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken);
+        return ApiResponse.success(new LoginResponse(tokens.accessToken));
     }
 
     @Operation(security = @SecurityRequirement(name = "bearerAuth"))

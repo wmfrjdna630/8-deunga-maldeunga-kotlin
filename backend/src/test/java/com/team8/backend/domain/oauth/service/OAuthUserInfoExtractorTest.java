@@ -27,9 +27,9 @@ class OAuthUserInfoExtractorTest {
 
         OAuthUserInfo userInfo = extractor.extract("google", user);
 
-        assertThat(userInfo.provider()).isEqualTo(OAuthProvider.GOOGLE);
-        assertThat(userInfo.oauthId()).isEqualTo("google-id");
-        assertThat(userInfo.email()).isEqualTo("google@example.com");
+        assertThat(userInfo.provider).isEqualTo(OAuthProvider.GOOGLE);
+        assertThat(userInfo.oauthId).isEqualTo("google-id");
+        assertThat(userInfo.email).isEqualTo("google@example.com");
     }
 
     @Test
@@ -44,9 +44,9 @@ class OAuthUserInfoExtractorTest {
 
         OAuthUserInfo userInfo = extractor.extract("naver", user);
 
-        assertThat(userInfo.provider()).isEqualTo(OAuthProvider.NAVER);
-        assertThat(userInfo.oauthId()).isEqualTo("naver-id");
-        assertThat(userInfo.email()).isEqualTo("naver@example.com");
+        assertThat(userInfo.provider).isEqualTo(OAuthProvider.NAVER);
+        assertThat(userInfo.oauthId).isEqualTo("naver-id");
+        assertThat(userInfo.email).isEqualTo("naver@example.com");
     }
 
     private OAuth2User oauth2User(String nameAttributeKey, Map<String, Object> attributes) {

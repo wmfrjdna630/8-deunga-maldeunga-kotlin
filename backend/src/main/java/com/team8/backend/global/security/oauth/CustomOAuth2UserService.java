@@ -53,10 +53,10 @@ public class CustomOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
     }
 
     private OAuthLoginStatus status(OAuthUserInfo userInfo) {
-        if (oauthAccountRepository.findByProviderAndOauthId(userInfo.provider(), userInfo.oauthId()).isPresent()) {
+        if (oauthAccountRepository.findByProviderAndOauthId(userInfo.provider, userInfo.oauthId).isPresent()) {
             return OAuthLoginStatus.READY;
         }
-        if (userInfo.email() != null && userRepository.existsByEmail(userInfo.email())) {
+        if (userInfo.email != null && userRepository.existsByEmail(userInfo.email)) {
             return OAuthLoginStatus.EMAIL_CONFLICT;
         }
         return OAuthLoginStatus.READY;

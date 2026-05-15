@@ -121,7 +121,7 @@ public class UserService {
         User user = userRepository.findById(userDetails.getUserId())
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        user.updateProfile(request.nickname(), request.address());
+        user.updateProfile(request.nickname, request.address);
 
         return UserMeResponse.from(user);
     }
