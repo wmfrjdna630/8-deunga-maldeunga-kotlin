@@ -9,7 +9,11 @@ spring:
     driver-class-name: org.h2.Driver
 
 websocket:
-  max-connections-per-ip: 3
+  max-connections-per-ip: 10
+
+realtime:
+  # 성능 비교: sse | websocket (대소문자 무시). 레거시 SSE / WS 도 허용.
+  type: sse
 
 custom:
   refresh-token:

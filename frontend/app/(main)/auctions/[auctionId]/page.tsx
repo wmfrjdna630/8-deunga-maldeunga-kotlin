@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 
 import { useAuction, useDeleteAuction } from "@/lib/hooks/useAuction";
 import { useMe } from "@/lib/hooks/useMe";
-import { useAuctionSocket } from "@/lib/hooks/useAuctionSocket";
+import { useAuctionRealtime } from "@/lib/hooks/useAuctionRealtime";
 
 import { getAuctionBids } from "@/lib/api/bid";
 import { BidResponse } from "@/types/bid";
@@ -40,16 +40,20 @@ export default function AuctionDetailPage({ params }: AuctionDetailPageProps) {
     const isSeller = me?.userId === auction?.sellerId;
     const hasBids = auction?.lastBidderId != null;
 
-    // normalize (REST + WS 통합)
-    const normalizeBid = (raw: any): BidResponse => ({
-        auctionId: raw.auctionId,
-        bidPrice: raw.bidPrice ?? raw.currentPrice,
-        bidderId: raw.bidderId,
-        bidedAt:
-            raw.bidedAt ??
-            new Date().toISOString(),
-        nickname:raw.nickname
-    }) as BidResponse;
+    // normalize (REST + 실시간 통합)
+    const normalizeBid = (raw: unknown): BidResponse => {
+        const r = raw as Record<string, unknown>;
+        return {
+            auctionId: Number(r.auctionId),
+            bidPrice: Number(r.bidPrice ?? r.currentPrice ?? 0),
+            bidderId: Number(r.bidderId),
+            bidedAt:
+                typeof r.bidedAt === "string"
+                    ? r.bidedAt
+                    : new Date().toISOString(),
+            nickname: typeof r.nickname === "string" ? r.nickname : "",
+        } as BidResponse;
+    };
 
     // 초기 데이터
     useEffect(() => {
@@ -57,13 +61,13 @@ export default function AuctionDetailPage({ params }: AuctionDetailPageProps) {
 
         const fetchBids = async () => {
             const res = await getAuctionBids(id);
-            const normalized = res.result.map(normalizeBid);
+            const normalized = res.result.map((b) => normalizeBid(b));
 
             // 최신순 정렬 (내림차순)
             normalized.sort(
-                (a:any, b:any) =>
+                (a, b) =>
                     new Date(b.bidedAt).getTime() -
-                    new Date(a.bidedAt).getTime()
+                    new Date(a.bidedAt).getTime(),
             );
 
             setBids(normalized);
@@ -73,8 +77,8 @@ export default function AuctionDetailPage({ params }: AuctionDetailPageProps) {
         fetchBids();
     }, [auction, id]);
 
-    // ✅ WS 실시간 반영
-    useAuctionSocket({
+    // 실시간 입찰·가격·종료 (SSE 또는 WebSocket, 빌드 설정에 따름)
+    useAuctionRealtime({
         auctionId: id,
         enabled: auction?.status === "ONGOING",
 

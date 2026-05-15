@@ -24,7 +24,6 @@ public class WebSocketDisconnectListener {
     public void handleDisconnect(SessionDisconnectEvent event) {
 
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-
         Map<String, Object> sessionAttributes = accessor.getSessionAttributes();
 
         if (sessionAttributes == null) {
@@ -38,7 +37,6 @@ public class WebSocketDisconnectListener {
         }
 
         Map<String, AtomicInteger> connectionCount = interceptor.getConnectionCount();
-
         AtomicInteger count = connectionCount.get(ip);
 
         if (count == null) {
@@ -47,7 +45,6 @@ public class WebSocketDisconnectListener {
         }
 
         int updated = count.decrementAndGet();
-
         log.info("[WS-Disconnect] disconnected ip: {}, remaining: {}", ip, updated);
 
         // 🔥 0이면 제거 (메모리 정리)

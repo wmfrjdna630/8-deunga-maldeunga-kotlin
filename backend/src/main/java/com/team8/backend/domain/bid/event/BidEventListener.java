@@ -1,6 +1,6 @@
 package com.team8.backend.domain.bid.event;
 
-import com.team8.backend.global.websocket.WSEventPublisher;
+import com.team8.backend.domain.bid.event.publisher.BidPushPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -14,19 +14,16 @@ public class BidEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(BidEventListener.class);
 
-    private final WSEventPublisher WSEventPublisher;
+    private final BidPushPublisher bidPushPublisher;
 
     @EventListener
-    public void handleBidEvent(BidEvent event) {
+    public void handle(BidEvent event) {
 
-        // 1. 이벤트 들어왔는지 확인
-        log.info("[BidEventListener] 이벤트 수신 : {} ",event.getBidedAt());
+        log.info("[BidEventListener] 이벤트 수신 : {}", event.getBidedAt());
 
         try {
-            // 확인 후 발행
-            WSEventPublisher.publishEnd(event.getAuctionId(), event);
+            bidPushPublisher.publish(event);
         } catch (Exception e) {
-            // 4. 전송 실패 로그
             log.error("[BidEventListener] 메시지 전송 실패", e);
         }
     }

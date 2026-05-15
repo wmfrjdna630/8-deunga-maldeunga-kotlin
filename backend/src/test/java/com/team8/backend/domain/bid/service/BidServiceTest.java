@@ -7,7 +7,9 @@ import com.team8.backend.domain.bid.dto.BidRequest;
 import com.team8.backend.domain.bid.dto.BidResponse;
 import com.team8.backend.domain.bid.dto.MyBidResponse;
 import com.team8.backend.domain.bid.entity.Bid;
+import com.team8.backend.domain.bid.event.BidEvent;
 import com.team8.backend.domain.bid.repository.BidRepository;
+import com.team8.backend.domain.order.service.PortOneService;
 import com.team8.backend.domain.user.entity.User;
 import com.team8.backend.domain.user.repository.UserRepository;
 import com.team8.backend.global.exception.CustomException;
@@ -21,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import software.amazon.awssdk.services.s3.S3Client;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,6 +37,12 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest
 class BidServiceTest {
+
+    @MockitoBean
+    private PortOneService portOneService;
+
+    @MockitoBean
+    private S3Client s3Client;
 
     // 실제 스프링 빈으로 주입
     @Autowired
@@ -64,14 +73,14 @@ class BidServiceTest {
     }
 
     // ═══════════════════════════════════════════════
-    // createBid
+    // createBid — 저장 + BidEvent 발행(실시간 입찰 파이프라인 진입점)
     // ═══════════════════════════════════════════════
     @Nested
     @DisplayName("입찰생성")
     class CreateBid {
 
         @Test
-        @DisplayName("정상 입찰 → 저장 + 이벤트 발행")
+        @DisplayName("정상 입찰 → 저장 + BidEvent 발행(실시간 연동 계약)")
         void success() {
             BidRequest req = new BidRequest(AUCTION_ID, 2000L);
 
@@ -89,10 +98,10 @@ class BidServiceTest {
             verify(bidRepository).save(bidCaptor.capture());
             assertThat(bidCaptor.getValue().getBidPrice()).isEqualTo(2000L);
 
-            // @SpringBootTest에서 ApplicationEventPublisher는 스프링 내부 빈이 사용되므로
-            // @MockitoBean으로 교체되지 않습니다.
-            // 이벤트 발행 검증은 BidEventListenerSpringTest에서 수행합니다.
-            // 여기서는 서비스 로직(저장)만 검증합니다.
+            // ApplicationEventPublisher 는 @SpringBootTest + @MockitoBean 조합에서
+            // 실제 컨텍스트 빈으로 남는 경우가 있어 여기서는 publish 검증을 하지 않습니다.
+            // BidEvent 발행 계약은 BidServiceCreateBidPublishUnitTest 및
+            // BidEventRealtimePipelineIntegrationTest 에서 검증합니다.
         }
 
         @Test
