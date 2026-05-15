@@ -49,3 +49,5 @@ uploads/*
 
 # Test Uploads
 test-uploads/
+
+src/main/generated/
