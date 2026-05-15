@@ -18,8 +18,9 @@ import java.util.Optional;
 public interface AuctionRepository extends JpaRepository<Auction, Long>, JpaSpecificationExecutor<Auction> {
     Page<Auction> findAllByDeletedAtIsNull(Pageable pageable);
 
-    // 판매자 기준으로 마이페이지 경매 이력을 조회하는 쿼리입니다.
-    List<Auction> findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDesc(Long userId);
+    // 마이페이지 내 경매 목록은 로그인 사용자를 판매자로 보고 삭제되지 않은 경매만 페이징 조회합니다.
+    // 최신 등록순을 기본으로 하되 startedAt이 같을 때 auctionId desc로 정렬해 페이지 이동 중 순서가 흔들리지 않게 합니다.
+    Page<Auction> findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(Long userId, Pageable pageable);
 
     // 판매자 기준으로 마이페이지 경매 상세를 조회하는 쿼리입니다.
     Optional<Auction> findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(Long auctionId, Long userId);

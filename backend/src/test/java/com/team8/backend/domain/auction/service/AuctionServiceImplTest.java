@@ -110,15 +110,15 @@ class AuctionServiceImplTest {
             when(auction.getSeller()).thenReturn(seller);
             when(seller.getUserId()).thenReturn(userId);
 
-            when(auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDesc(userId))
-                    .thenReturn(List.of(auction));
+            when(auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(eq(userId), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(auction)));
 
             // When
-            List<AuctionResponse> responses = auctionService.getMyAuctions(userId);
+            Page<AuctionResponse> responses = auctionService.getMyAuctions(userId, 0, 10);
 
             // Then
-            assertThat(responses).hasSize(1);
-            verify(auctionRepository).findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDesc(userId);
+            assertThat(responses.getContent()).hasSize(1);
+            verify(auctionRepository).findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(eq(userId), any(Pageable.class));
         }
     }
 

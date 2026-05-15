@@ -97,9 +97,9 @@ class AuctionServiceIntegrationTest {
     @DisplayName("통합: 판매자 본인의 경매 목록을 정확히 가져온다")
     void getMyAuctions_success() {
         // When
-        List<AuctionResponse> result = auctionService.getMyAuctions(seller.getUserId());
+        Page<AuctionResponse> result = auctionService.getMyAuctions(seller.getUserId(), 0, 10);
 
         // Then: 삭제된 물건 제외 총 3개 (아이폰, 맥북, 갤럭시)
-        assertThat(result).hasSize(3);
+        assertThat(result.getContent()).hasSize(3);
     }
 }

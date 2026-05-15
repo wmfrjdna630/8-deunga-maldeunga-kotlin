@@ -11,6 +11,7 @@ import com.team8.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionRepository auctionRepository;
     private final OrderService orderService;
     private final ApplicationEventPublisher eventPublisher; //event->listender 전용 퍼블리셔
+    private static final int MAX_PAGE_SIZE = 100;
 
     @Override
     public Page<AuctionResponse> getAuctions(
@@ -62,10 +64,21 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
-    public List<AuctionResponse> getMyAuctions(Long userId) {
-        return auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDesc(userId).stream()
-                .map(AuctionResponse::from)
-                .toList();
+    public Page<AuctionResponse> getMyAuctions(Long userId, int page, int size) {
+        validatePageRequest(page, size);
+
+        // 판매자가 등록한 경매만 대상으로 필요한 페이지 구간만 조회합니다.
+        // startedAt이 같은 데이터가 있어도 Repository 정렬의 auctionId desc 보조 조건으로 목록 순서를 안정화합니다.
+        PageRequest pageRequest = PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE));
+
+        return auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(userId, pageRequest)
+                .map(AuctionResponse::from);
+    }
+
+    private void validatePageRequest(int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
     }
 
     @Override

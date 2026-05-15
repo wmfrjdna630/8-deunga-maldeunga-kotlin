@@ -10,6 +10,7 @@ import com.team8.backend.domain.auction.service.AuctionService;
 import com.team8.backend.global.exception.CustomException;
 import com.team8.backend.global.exception.ErrorCode;
 import com.team8.backend.global.response.ApiResponse;
+import com.team8.backend.global.response.PageResponse;
 import com.team8.backend.global.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -68,11 +69,15 @@ public class AuctionController {
 
     @Operation(security = @SecurityRequirement(name = "bearerAuth"))
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<List<AuctionResponse>>> getMyAuctions(
-            @AuthenticationPrincipal CustomUserDetails userDetails
+    public ResponseEntity<ApiResponse<PageResponse<AuctionResponse>>> getMyAuctions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
+        // 인증된 판매자 기준의 내 경매 목록을 page/size 기반으로 조회합니다.
         //이 API는 인증된 판매자 본인 기준으로 조회합니다.
-        return ResponseEntity.ok(ApiResponse.success(auctionService.getMyAuctions(userDetails.getUserId())));
+        Page<AuctionResponse> myAuctions = auctionService.getMyAuctions(userDetails.getUserId(), page, size);
+        return ResponseEntity.ok(ApiResponse.success(PageResponse.from(myAuctions)));
     }
 
     @Operation(security = @SecurityRequirement(name = "bearerAuth"))
