@@ -61,6 +61,18 @@ public class JwtProvider {
                 .compact();
     }
 
+    public String generateOAuthLinkToken(String provider, Long userId, long expireSeconds) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("purpose", "oauth_link")
+                .claim("provider", provider)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + expireSeconds * 1000L))
+                .signWith(secretKey)
+                .compact();
+    }
+
     public boolean validateToken(String token) {
         try {
             Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token);
@@ -93,6 +105,14 @@ public class JwtProvider {
     public Instant getExpiration(String token) {
         Date expiration = getClaims(token).getExpiration();
         return expiration.toInstant();
+    }
+
+    public String getClaim(String token, String claimName) {
+        return getClaims(token).get(claimName, String.class);
+    }
+
+    public Long getSubjectAsLong(String token) {
+        return Long.parseLong(getClaims(token).getSubject());
     }
 
     private Claims getClaims(String token) {

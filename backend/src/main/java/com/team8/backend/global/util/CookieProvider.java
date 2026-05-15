@@ -20,18 +20,26 @@ public class CookieProvider {
     private long refreshExpireSeconds;
 
     public void setRefreshTokenCookie(HttpServletResponse response, String token) {
-        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
+        setHttpOnlyCookie(response, REFRESH_TOKEN_COOKIE, token, Duration.ofSeconds(refreshExpireSeconds));
+    }
+
+    public void clearRefreshTokenCookie(HttpServletResponse response) {
+        clearHttpOnlyCookie(response, REFRESH_TOKEN_COOKIE);
+    }
+
+    public void setHttpOnlyCookie(HttpServletResponse response, String name, String value, Duration maxAge) {
+        ResponseCookie cookie = ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")
                 .sameSite("Lax")
-                .maxAge(Duration.ofSeconds(refreshExpireSeconds))
+                .maxAge(maxAge)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
-    public void clearRefreshTokenCookie(HttpServletResponse response) {
-        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "")
+    public void clearHttpOnlyCookie(HttpServletResponse response, String name) {
+        ResponseCookie cookie = ResponseCookie.from(name, "")
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")

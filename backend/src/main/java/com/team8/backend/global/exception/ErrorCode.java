@@ -28,6 +28,12 @@ public enum ErrorCode {
     INVALID_CREDENTIAL(HttpStatus.UNAUTHORIZED, "401-2", "이메일 또는 비밀번호를 확인해주세요."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "401-3", "리프레시 토큰이 유효하지 않습니다."),
     REUSED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "401-4", "이미 사용된 리프레시 토큰입니다."),
+    UNSUPPORTED_OAUTH_PROVIDER(HttpStatus.BAD_REQUEST, "400-24", "지원하지 않는 소셜 로그인 제공자입니다."),
+    INVALID_OAUTH_STATE(HttpStatus.BAD_REQUEST, "400-25", "소셜 로그인 요청이 유효하지 않습니다."),
+    OAUTH_TOKEN_EXCHANGE_FAILED(HttpStatus.BAD_GATEWAY, "502-1", "소셜 로그인 토큰 발급에 실패했습니다."),
+    OAUTH_PROFILE_FETCH_FAILED(HttpStatus.BAD_GATEWAY, "502-2", "소셜 사용자 정보 조회에 실패했습니다."),
+    OAUTH_ACCOUNT_ALREADY_LINKED(HttpStatus.CONFLICT, "409-3", "이미 연동된 소셜 계정입니다."),
+    OAUTH_EMAIL_CONFLICT(HttpStatus.CONFLICT, "409-4", "기존 계정으로 로그인하면 소셜 계정을 연동할 수 있습니다."),
 
     // ORDER
     INVALID_ORDER_STATE(HttpStatus.BAD_REQUEST, "400-6", "주문 상태가 올바르지 않습니다."),

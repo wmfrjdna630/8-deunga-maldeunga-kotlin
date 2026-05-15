@@ -1,5 +1,7 @@
 import { ApiError } from "@/types/api";
 import { tokenManager } from "@/lib/auth/tokenManager";
+import type { ApiResponse } from "@/types/api";
+import type { LoginResponse } from "@/types/user";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -7,37 +9,41 @@ type FetchOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
 };
 
-let isRefreshing = false;
 let refreshPromise: Promise<string | null> | null = null;
 
-async function doRefresh(): Promise<string | null> {
-  try {
-    const res = await fetch(`${BASE_URL}/api/users/refresh`, {
-      method: "POST",
-      credentials: "include",
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = fetch(`${BASE_URL}/api/users/refresh`, {
+    method: "POST",
+    credentials: "include",
+  })
+    .then(async (res) => {
+      if (!res.ok) {
+        tokenManager.clear();
+        return null;
+      }
+
+      const data: ApiResponse<LoginResponse> = await res.json();
+      tokenManager.set(data.result.accessToken);
+      return data.result.accessToken;
+    })
+    .catch(() => {
+      tokenManager.clear();
+      return null;
+    })
+    .finally(() => {
+      refreshPromise = null;
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const newToken: string = data.result?.accessToken ?? data.accessToken;
-    tokenManager.set(newToken);
-    return newToken;
-  } catch {
-    return null;
-  }
+
+  return refreshPromise;
 }
 
 async function getValidToken(): Promise<string | null> {
   const token = tokenManager.get();
   if (token) return token;
 
-  if (isRefreshing) return refreshPromise;
-
-  isRefreshing = true;
-  refreshPromise = doRefresh().finally(() => {
-    isRefreshing = false;
-    refreshPromise = null;
-  });
-  return refreshPromise;
+  return refreshAccessToken();
 }
 
 async function fetchWithAuth(
@@ -65,11 +71,8 @@ async function fetchWithAuth(
   if (response.status === 401) {
     // 토큰 만료 시 강제 갱신 후 1회 재시도
     tokenManager.clear();
-    const newToken = await doRefresh();
+    const newToken = await refreshAccessToken();
     if (!newToken) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
       throw new ApiError("UNAUTHORIZED", "로그인이 필요합니다.", 401);
     }
     return fetch(`${BASE_URL}${url}`, buildInit(newToken));

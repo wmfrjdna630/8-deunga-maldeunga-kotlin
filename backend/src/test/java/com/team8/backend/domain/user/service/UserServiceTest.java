@@ -197,8 +197,8 @@ class UserServiceTest {
     @DisplayName("내 정보 조회 성공")
     void getMe_success() {
         User user = User.create("test@example.com", "pw", "테스터", "서울");
-        CustomUserDetails userDetails = new CustomUserDetails(user);
-        given(userRepository.findByEmail("test@example.com")).willReturn(Optional.of(user));
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "test@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "테스터");
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
         User result = userService.getMe(userDetails);
 
@@ -209,10 +209,8 @@ class UserServiceTest {
     @Test
     @DisplayName("존재하지 않는 사용자 조회 시 예외 발생")
     void getMe_userNotFound_throwsException() {
-        CustomUserDetails userDetails = new CustomUserDetails(
-                User.create("ghost@example.com", "pw", "ghost", null)
-        );
-        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "ghost@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "ghost");
+        given(userRepository.findById(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.getMe(userDetails))
                 .isInstanceOf(CustomException.class)
@@ -224,9 +222,9 @@ class UserServiceTest {
     @DisplayName("내 정보 수정 성공")
     void updateMyInfo_success() {
         User user = User.create("test@example.com", "pw", "테스터", "서울");
-        CustomUserDetails userDetails = new CustomUserDetails(user);
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "test@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "테스터");
         UserMeUpdateRequest request = new UserMeUpdateRequest("수정닉네임", "부산");
-        given(userRepository.findByEmail("test@example.com")).willReturn(Optional.of(user));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
         UserMeResponse result = userService.updateMyInfo(userDetails, request);
 
@@ -240,10 +238,8 @@ class UserServiceTest {
     @Test
     @DisplayName("존재하지 않는 사용자 정보 수정 시 예외 발생")
     void updateMyInfo_userNotFound_throwsException() {
-        CustomUserDetails userDetails = new CustomUserDetails(
-                User.create("ghost@example.com", "pw", "ghost", null)
-        );
-        given(userRepository.findByEmail("ghost@example.com")).willReturn(Optional.empty());
+        CustomUserDetails userDetails = new CustomUserDetails(1L, "ghost@example.com", com.team8.backend.domain.user.entity.UserRole.ROLE_USER, "ghost");
+        given(userRepository.findById(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.updateMyInfo(
                 userDetails,

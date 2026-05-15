@@ -103,4 +103,15 @@ class JwtProviderTest {
         assertThat(userDetails.getAuthorities()).hasSize(1);
         assertThat(userDetails.getAuthorities().iterator().next().getAuthority()).isEqualTo("ROLE_USER");
     }
+
+    @Test
+    @DisplayName("OAuth 연동 토큰 생성 및 클레임 추출")
+    void generateOAuthLinkToken_success() {
+        String token = jwtProvider.generateOAuthLinkToken("GOOGLE", 1L, 300);
+
+        assertThat(jwtProvider.validateToken(token)).isTrue();
+        assertThat(jwtProvider.getSubjectAsLong(token)).isEqualTo(1L);
+        assertThat(jwtProvider.getClaim(token, "purpose")).isEqualTo("oauth_link");
+        assertThat(jwtProvider.getClaim(token, "provider")).isEqualTo("GOOGLE");
+    }
 }

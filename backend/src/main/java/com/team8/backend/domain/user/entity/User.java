@@ -58,6 +58,10 @@ public class User {
         return new User(email, password, UserRole.ROLE_USER, nickname, address);
     }
 
+    public static User createOAuth(String email, String password, String nickname) {
+        return new User(email, password, UserRole.ROLE_USER, nickname, null);
+    }
+
     public static User createAdmin(String email, String password, String nickname, String address) {
         return new User(email, password, UserRole.ROLE_ADMIN, nickname, address);
     }

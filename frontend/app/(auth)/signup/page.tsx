@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OAuthLoginButtons } from "@/components/auth/OAuthLoginButtons";
 import {
   signupSchema,
   type SignupFormValues,
@@ -67,6 +68,13 @@ export default function SignupPage() {
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="flex flex-col gap-4 pb-4">
+            <OAuthLoginButtons />
+            <div className="flex w-full items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              <span>또는</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
             {/* 이메일 */}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email">이메일</Label>

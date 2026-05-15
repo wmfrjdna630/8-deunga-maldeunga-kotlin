@@ -58,6 +58,20 @@ public class UserService {
     }
 
     @Transactional
+    public TokenPair issueTokens(User user, RefreshTokenMetadata metadata) {
+        CustomUserDetails userDetails = new CustomUserDetails(user);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                userDetails,
+                null,
+                userDetails.getAuthorities()
+        );
+        String accessToken = jwtProvider.generateToken(authentication);
+        String refreshToken = jwtProvider.generateRefreshToken(authentication);
+        saveRefreshToken(authentication, refreshToken, metadata);
+        return new TokenPair(accessToken, refreshToken);
+    }
+
+    @Transactional
     public TokenPair refresh(String refreshToken, RefreshTokenMetadata metadata) {
         if (!jwtProvider.validateToken(refreshToken)) {
             throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
@@ -98,13 +112,13 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User getMe(CustomUserDetails userDetails) {
-        return userRepository.findByEmail(userDetails.getUsername())
+        return userRepository.findById(userDetails.getUserId())
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
     }
 
     @Transactional
     public UserMeResponse updateMyInfo(CustomUserDetails userDetails, UserMeUpdateRequest request) {
-        User user = userRepository.findByEmail(userDetails.getUsername())
+        User user = userRepository.findById(userDetails.getUserId())
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         user.updateProfile(request.nickname(), request.address());
