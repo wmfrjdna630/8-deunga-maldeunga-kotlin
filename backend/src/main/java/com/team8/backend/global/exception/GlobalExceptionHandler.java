@@ -1,6 +1,7 @@
 package com.team8.backend.global.exception;
 
 import com.team8.backend.global.response.ApiResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -9,11 +10,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import static com.team8.backend.global.exception.ErrorCode.ACCESS_DENIED;
-import static com.team8.backend.global.exception.ErrorCode.INTERNAL_SERVER_ERROR;
-import static com.team8.backend.global.exception.ErrorCode.INVALID_REQUEST;
-import static com.team8.backend.global.exception.ErrorCode.VALIDATION_ERROR;
+import static com.team8.backend.global.exception.ErrorCode.*;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -53,6 +52,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleException(Exception e) {
+        log.error("Unhandled Exception: ", e); // 에러 로그 찾기 위해 추가함.
         ErrorCode errorCode = INTERNAL_SERVER_ERROR;
         return ResponseEntity.status(errorCode.getHttpStatus()).body(ApiResponse.error(errorCode));
     }

@@ -14,6 +14,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Service
+//@Profile("dev")
 public class LocalImageService implements ImageService {
 
     @Value("${file.upload-dir:uploads}") // application.yml에 설정이 없으면 uploads 폴더 사용
@@ -36,7 +37,7 @@ public class LocalImageService implements ImageService {
 
             return "/images/" + fileName;
         } catch (IOException e) {
-            throw new RuntimeException("이미지 저장 실패!", e);
+            throw new CustomException(ErrorCode.IMAGE_UPLOAD_FAILED);
         }
     }
 

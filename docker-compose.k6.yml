@@ -14,12 +14,21 @@ services:
 
   backend:
     build: ./backend
+    env_file:
+      - ./backend/.env
     environment:
       SPRING_PROFILES_ACTIVE: prod,k6
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/k6test?serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: k6user
       SPRING_DATASOURCE_PASSWORD: k6pass
+      # 💡 250 RPS를 견디기 위해 DB 연결 창구를 50개로 확장합니다.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 50
+      # 💡 줄 서서 기다리는 최대 시간을 기본 30초에서 2초로 줄여서 순환을 빠르게 합니다.
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: 2000
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
       JWT_SECRET: k6-test-jwt-secret-must-be-32chars!!
+      AWS_REGION: ap-northeast-2
     ports:
       - "8080:8080"
     depends_on:
@@ -28,8 +37,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
-          memory: 512M
+          cpus: "2.0"
+          memory: 1G
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q 'UP'"]
       interval: 10s
@@ -73,4 +82,5 @@ services:
     # docker compose -f docker-compose.k6.yml run --rm k6 \
     #   run --out influxdb=http://influxdb:8086/k6 /scripts/stress-test.js
     # command: run --out influxdb=http://influxdb:8086/k6 /scripts/load-test.js
-    command: run --out influxdb=http://influxdb:8086/k6 /scripts/bid-concurrency-test.js
+    #command: run --out influxdb=http://influxdb:8086/k6 /scripts/bid-concurrency-test.js
+    command: run --out influxdb=http://influxdb:8086/k6 /scripts/image-upload-stress.js
