@@ -3,7 +3,6 @@ package com.team8.backend.domain.order.service;
 import com.team8.backend.domain.auction.entity.Auction;
 import com.team8.backend.domain.auction.entity.AuctionStatus;
 import com.team8.backend.domain.auction.repository.AuctionRepository;
-import com.team8.backend.domain.order.dto.response.OrderResponse;
 import com.team8.backend.domain.order.entity.Order;
 import com.team8.backend.domain.order.entity.OrderFilter;
 import com.team8.backend.domain.order.entity.OrderHistoryRole;
@@ -20,8 +19,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
@@ -60,15 +57,16 @@ public class OrderQueryIntegrationTest {
     @Test
     @DisplayName("조회 필터링 테스트: 진행 중 2건, 완료 1건 확인")
     void getMyOrders_Filter_Success() {
+        // 기존 거래 이력 조회 테스트도 Page 반환 이후 동일한 filter 정책을 유지하는지 확인합니다.
         // 구매자 진행 중 내역
-        List<OrderResponse> ongoing = orderService.getMyOrders(buyer.getUserId(), OrderHistoryRole.BUYER, OrderFilter.ONGOING);
+        var ongoing = orderService.getMyOrders(buyer.getUserId(), OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10);
         assertThat(ongoing).hasSize(2);
 
         // 판매자 완료 내역
-        List<OrderResponse> completed = orderService.getMyOrders(seller.getUserId(), OrderHistoryRole.SELLER, OrderFilter.COMPLETED);
+        var completed = orderService.getMyOrders(seller.getUserId(), OrderHistoryRole.SELLER, OrderFilter.COMPLETED, 0, 10);
         assertThat(completed).hasSize(1);
         // Record 접근자 status() 사용
-        assertThat(completed.get(0).status()).isEqualTo(OrderStatus.NOT_PAID);
+        assertThat(completed.getContent().get(0).status()).isEqualTo(OrderStatus.NOT_PAID);
     }
 
     private Order createOrder(OrderStatus status, int hoursAgo) {

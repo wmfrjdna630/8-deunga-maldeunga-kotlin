@@ -1,0 +1,224 @@
+package com.team8.backend.domain.order.service;
+
+import com.team8.backend.domain.auction.entity.Auction;
+import com.team8.backend.domain.auction.entity.AuctionStatus;
+import com.team8.backend.domain.auction.repository.AuctionRepository;
+import com.team8.backend.domain.order.dto.response.OrderResponse;
+import com.team8.backend.domain.order.entity.Order;
+import com.team8.backend.domain.order.entity.OrderFilter;
+import com.team8.backend.domain.order.entity.OrderHistoryRole;
+import com.team8.backend.domain.order.entity.OrderStatus;
+import com.team8.backend.domain.order.repository.OrderRepository;
+import com.team8.backend.domain.user.entity.User;
+import com.team8.backend.domain.user.repository.UserRepository;
+import com.team8.backend.global.exception.CustomException;
+import com.team8.backend.global.exception.ErrorCode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
+public class OrderMyPageQueryIntegrationTest {
+
+    @Autowired private OrderService orderService;
+    @Autowired private OrderRepository orderRepository;
+    @Autowired private AuctionRepository auctionRepository;
+    @Autowired private UserRepository userRepository;
+
+    private User currentUser;
+
+    @BeforeEach
+    void setUp() {
+        orderRepository.deleteAll();
+        auctionRepository.deleteAll();
+        userRepository.deleteAll();
+
+        currentUser = userRepository.save(User.create("order-current@test.com", "pw", "current", "Seoul"));
+        User otherBuyer = userRepository.save(User.create("order-other-buyer@test.com", "pw", "otherBuyer", "Seoul"));
+        User otherSeller = userRepository.save(User.create("order-other-seller@test.com", "pw", "otherSeller", "Seoul"));
+
+        LocalDateTime base = LocalDateTime.of(2026, 1, 1, 12, 0);
+
+        createOrder(currentUser, otherSeller, OrderStatus.AWAITING_PAYMENT, base.minusMinutes(1));
+        createOrder(currentUser, otherSeller, OrderStatus.PAID, base.minusMinutes(2));
+        createOrder(currentUser, otherSeller, OrderStatus.DELIVERING, base.minusMinutes(3));
+
+        createOrder(otherBuyer, currentUser, OrderStatus.DELIVERED, base.minusMinutes(4));
+        createOrder(otherBuyer, currentUser, OrderStatus.NOT_PAID, base.minusHours(50));
+        createOrder(otherBuyer, currentUser, OrderStatus.NOT_DELIVERED, base.minusMinutes(6));
+
+        createOrder(otherBuyer, otherSeller, OrderStatus.AWAITING_PAYMENT, base);
+    }
+
+    @Test
+    @DisplayName("role BUYER returns only orders where current user is bidder")
+    void getMyOrders_BuyerRole() {
+        // given 데이터에는 구매자/판매자/무관 주문이 섞여 있으므로 BUYER 조건만 분리되는지 검증합니다.
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), OrderHistoryRole.BUYER, null, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent()).allSatisfy(order ->
+                assertThat(order.bidderId()).isEqualTo(currentUser.getUserId()));
+    }
+
+    @Test
+    @DisplayName("role SELLER returns only orders where current user is seller")
+    void getMyOrders_SellerRole() {
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), OrderHistoryRole.SELLER, null, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent()).allSatisfy(order ->
+                assertThat(order.sellerId()).isEqualTo(currentUser.getUserId()));
+    }
+
+    @Test
+    @DisplayName("null role returns buyer or seller orders and excludes unrelated orders")
+    void getMyOrders_NullRole() {
+        // role이 없으면 구매/판매 양쪽 참여 이력을 합쳐 조회하고, 무관한 주문은 제외해야 합니다.
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), null, null, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(6);
+        assertThat(result.getContent()).allSatisfy(order ->
+                assertThat(order.bidderId().equals(currentUser.getUserId())
+                        || order.sellerId().equals(currentUser.getUserId())).isTrue());
+    }
+
+    @Test
+    @DisplayName("ONGOING filter returns only ongoing statuses")
+    void getMyOrders_OngoingFilter() {
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), null, OrderFilter.ONGOING, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent())
+                .extracting(OrderResponse::status)
+                .containsOnly(OrderStatus.AWAITING_PAYMENT, OrderStatus.PAID, OrderStatus.DELIVERING);
+    }
+
+    @Test
+    @DisplayName("COMPLETED filter returns only completed statuses")
+    void getMyOrders_CompletedFilter() {
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), null, OrderFilter.COMPLETED, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent())
+                .extracting(OrderResponse::status)
+                .containsOnly(OrderStatus.DELIVERED, OrderStatus.NOT_PAID, OrderStatus.NOT_DELIVERED);
+    }
+
+    @Test
+    @DisplayName("null filter does not apply status condition")
+    void getMyOrders_NullFilter() {
+        Page<OrderResponse> result = orderService.getMyOrders(
+                currentUser.getUserId(), null, null, 0, 10);
+
+        assertThat(result.getTotalElements()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("page and size split results")
+    void getMyOrders_Paging() {
+        // 같은 조건에서 page만 바꿨을 때 content는 나뉘고 totalElements/totalPages는 전체 기준을 유지해야 합니다.
+        Page<OrderResponse> firstPage = orderService.getMyOrders(currentUser.getUserId(), null, null, 0, 2);
+        Page<OrderResponse> secondPage = orderService.getMyOrders(currentUser.getUserId(), null, null, 1, 2);
+
+        assertThat(firstPage.getContent()).hasSize(2);
+        assertThat(firstPage.getTotalElements()).isEqualTo(6);
+        assertThat(firstPage.getTotalPages()).isEqualTo(3);
+        assertThat(firstPage.hasNext()).isTrue();
+        assertThat(secondPage.getContent()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("size over 100 is capped to 100")
+    void getMyOrders_SizeOverMax_IsCappedTo100() {
+        Page<OrderResponse> result = orderService.getMyOrders(currentUser.getUserId(), null, null, 0, 101);
+
+        assertThat(result.getSize()).isEqualTo(100);
+        assertThat(result.getTotalElements()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("negative page throws INVALID_REQUEST")
+    void getMyOrders_NegativePage_ThrowsInvalidRequest() {
+        assertThatThrownBy(() -> orderService.getMyOrders(currentUser.getUserId(), null, null, -1, 10))
+                .isInstanceOf(CustomException.class)
+                .extracting(e -> ((CustomException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_REQUEST);
+    }
+
+    @Test
+    @DisplayName("size less than 1 throws INVALID_REQUEST")
+    void getMyOrders_InvalidSize_ThrowsInvalidRequest() {
+        assertThatThrownBy(() -> orderService.getMyOrders(currentUser.getUserId(), null, null, 0, 0))
+                .isInstanceOf(CustomException.class)
+                .extracting(e -> ((CustomException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_REQUEST);
+    }
+
+    private Order createOrder(User bidder, User seller, OrderStatus status, LocalDateTime createdAt) {
+        Auction auction = auctionRepository.save(Auction.builder()
+                .seller(seller)
+                .title("auction " + status)
+                .imageUrl("/img.jpg")
+                .description("test auction")
+                .startPrice(1_000L)
+                .currentPrice(1_000L)
+                .bidUnit(100)
+                .status(AuctionStatus.WON)
+                .startedAt(createdAt.minusDays(1))
+                .endedAt(createdAt)
+                .build());
+
+        Order order = Order.builder()
+                .auction(auction)
+                .bidder(bidder)
+                .seller(seller)
+                .finalPrice(1_000L)
+                .shippingAddress("Seoul")
+                .createdAt(createdAt)
+                .build();
+
+        applyStatus(order, status, createdAt);
+        return orderRepository.save(order);
+    }
+
+    private void applyStatus(Order order, OrderStatus status, LocalDateTime createdAt) {
+        switch (status) {
+            case AWAITING_PAYMENT -> {
+            }
+            case PAID -> order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString());
+            case DELIVERING -> {
+                order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString());
+                order.startDelivery("TRACK-" + createdAt.getMinute());
+            }
+            case DELIVERED -> {
+                order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString());
+                order.startDelivery("TRACK-" + createdAt.getMinute());
+                order.completeDelivery();
+            }
+            case NOT_PAID -> order.markNotPaid();
+            case NOT_DELIVERED -> {
+                order.pay(LocalDateTime.now().minusHours(73), UUID.randomUUID().toString());
+                order.markNotDelivered();
+            }
+        }
+    }
+}

@@ -86,12 +86,13 @@ public class OrderServiceIntegrationTest {
     @Test
     @DisplayName("필터(진행중/완료)에 따른 내 거래 내역 조회가 정상 동작한다")
     void getMyOrders_WithFilters() {
+        // 주문 생성/상태 변경 흐름 뒤에도 마이페이지 filter 조회 정책이 깨지지 않는지 확인합니다.
         orderService.createOrder(auction, bidder, 10000L);
 
-        var ongoingOrders = orderService.getMyOrders(bidder.getUserId(), OrderHistoryRole.BUYER, OrderFilter.ONGOING);
+        var ongoingOrders = orderService.getMyOrders(bidder.getUserId(), OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10);
         assertThat(ongoingOrders).hasSize(1);
 
-        var completedOrders = orderService.getMyOrders(bidder.getUserId(), OrderHistoryRole.BUYER, OrderFilter.COMPLETED);
+        var completedOrders = orderService.getMyOrders(bidder.getUserId(), OrderHistoryRole.BUYER, OrderFilter.COMPLETED, 0, 10);
         assertThat(completedOrders).isEmpty();
     }
 }

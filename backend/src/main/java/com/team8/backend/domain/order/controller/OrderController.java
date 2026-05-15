@@ -9,6 +9,7 @@ import com.team8.backend.domain.order.entity.OrderHistoryRole;
 import com.team8.backend.domain.order.facade.OrderFacade;
 import com.team8.backend.domain.order.service.OrderService;
 import com.team8.backend.global.response.ApiResponse;
+import com.team8.backend.global.response.PageResponse;
 import com.team8.backend.global.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -16,11 +17,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -137,11 +138,15 @@ public class OrderController {
     // [참여자] 내 거래 내역 조회 /api/orders/me
     @Operation(security = @SecurityRequirement(name = "bearerAuth"))
     @GetMapping("/me")
-    public ApiResponse<List<OrderResponse>> getMyOrders(
+    public ApiResponse<PageResponse<OrderResponse>> getMyOrders(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false) OrderHistoryRole role,
-            @RequestParam(required = false) OrderFilter filter) {
-        List<OrderResponse> myOrders = orderService.getMyOrders(userDetails.getUserId(), role, filter);
-        return ApiResponse.success(myOrders);
+            @RequestParam(required = false) OrderFilter filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        // page/size와 role/filter 조건을 Service에 넘겨 Repository 조회 조건으로 사용합니다.
+        // Controller는 API 파라미터를 수집하고, 실제 BUYER/SELLER/status 조건 해석은 Service/Repository 계층에 위임합니다.
+        Page<OrderResponse> myOrders = orderService.getMyOrders(userDetails.getUserId(), role, filter, page, size);
+        return ApiResponse.success(PageResponse.from(myOrders));
     }
 }
