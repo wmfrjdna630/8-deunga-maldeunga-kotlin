@@ -6,13 +6,14 @@ import com.team8.backend.domain.auction.entity.AuctionStatus;
 import com.team8.backend.domain.auction.repository.AuctionRepository;
 import com.team8.backend.domain.order.service.OrderService;
 import com.team8.backend.domain.user.entity.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -34,15 +35,21 @@ class AuctionServiceTest {
     @Mock private AuctionRepository auctionRepository;
     @Mock private OrderService orderService;
 
-    // 💡 인터페이스 도입에 따라 구현체인 AuctionServiceImpl에 Mock을 주입합니다.
-    @InjectMocks private AuctionServiceImpl auctionService;
+    @Mock private ApplicationEventPublisher eventPublisher;
+
+    private AuctionServiceImpl auctionService;
+
+    @BeforeEach
+    void setUp() {
+        auctionService = new AuctionServiceImpl(auctionRepository, orderService, eventPublisher);
+    }
 
     private Auction stubAuction(String title, Long price) {
         User seller = User.create("s@test.com", "pw", "판매자", "서울");
         return Auction.builder()
                 .seller(seller)
                 .title(title)
-                .imageUrl("/images/img1.jpg") // 💡 리팩토링된 경로 규칙 적용
+                .imageUrl("/images/img1.jpg")
                 .description("설명")
                 .startPrice(price)
                 .currentPrice(price)
@@ -133,7 +140,6 @@ class AuctionServiceTest {
     @Test
     @DisplayName("statuses가 null이면 ONGOING 기본값으로 필터링 로직이 작동한다")
     void getAuctions_nullStatuses_defaultsToOngoing() {
-        // 💡 AuctionService 119-122 라인의 로직을 검증합니다.
         Pageable pageable = PageRequest.of(0, 10);
         given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .willReturn(Page.empty());
@@ -158,7 +164,6 @@ class AuctionServiceTest {
     @Test
     @DisplayName("CANCELED 상태가 전달되면 필터링에서 제외하고 ONGOING을 기본으로 사용한다")
     void getAuctions_onlyCanceledStatus_defaultsToOngoing() {
-        // 💡 AuctionService 120 라인의 filter 로직을 검증합니다. [cite: 120]
         Pageable pageable = PageRequest.of(0, 10);
         given(auctionRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .willReturn(Page.empty());

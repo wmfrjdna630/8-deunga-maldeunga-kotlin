@@ -47,6 +47,7 @@ class AuctionFacadeTest {
 
     private User seller;
     private ImageFile mockImage;
+    private final String dummyImageUrl = "http://s3.url/test.jpg";
 
     @BeforeEach
     void setUp() {
@@ -57,7 +58,7 @@ class AuctionFacadeTest {
                 "image/jpeg",
                 12L
         );
-        when(imageService.upload(any(), anyString())).thenReturn("http://s3.url/test.jpg");
+        when(imageService.upload(any(), anyString())).thenReturn(dummyImageUrl);
     }
 
     @Test
@@ -72,7 +73,7 @@ class AuctionFacadeTest {
 
         Auction saved = auctionRepository.findById(response.auctionId).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("테스트 경매");
-        assertThat(saved.getImageUrl()).isEqualTo("http://s3.url/test.jpg");
+        assertThat(saved.getImageUrl()).isEqualTo(dummyImageUrl);
     }
 
     @Test
@@ -81,6 +82,7 @@ class AuctionFacadeTest {
         Auction auction = auctionRepository.save(Auction.builder()
                 .title("원래 제목")
                 .seller(seller)
+                .imageUrl(dummyImageUrl) // 널 방어벽을 위해 가짜 이미지 주소 주입
                 .status(AuctionStatus.ONGOING)
                 .startPrice(10000L)
                 .currentPrice(10000L)
@@ -106,6 +108,7 @@ class AuctionFacadeTest {
         Auction auction = auctionRepository.save(Auction.builder()
                 .title("삭제될 경매")
                 .seller(seller)
+                .imageUrl(dummyImageUrl) // 널 방어벽을 위해 가짜 이미지 주소 주입
                 .status(AuctionStatus.ONGOING)
                 .startPrice(10000L)
                 .currentPrice(10000L)
@@ -129,6 +132,7 @@ class AuctionFacadeTest {
         Auction auction = Auction.builder()
                 .title("마감 테스트")
                 .seller(seller)
+                .imageUrl(dummyImageUrl) // 향후를 위해 일관성 있게 주입 추가
                 .lastBidder(bidder)
                 .currentPrice(15000L)
                 .startPrice(10000L)

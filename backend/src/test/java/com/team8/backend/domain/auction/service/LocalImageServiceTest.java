@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LocalImageServiceTest {
 
@@ -24,7 +25,7 @@ class LocalImageServiceTest {
 
     @BeforeEach
     void setUp() {
-        localImageService = new LocalImageService();
+        localImageService = new LocalImageService("test-uploads");
         // @Value("${file.upload-dir}") 값을 임시 디렉토리 경로로 강제 주입
         ReflectionTestUtils.setField(localImageService, "uploadDir", tempDir.toString());
     }
@@ -58,13 +59,11 @@ class LocalImageServiceTest {
         }
 
         @Test
-        @DisplayName("성공: 입력 파일이 null이면 null을 반환한다")
+        @DisplayName("성공: 입력 파일이 null이면 NullPointerException이 발생한다")
         void success_fileNull() {
-            // When
-            String result = localImageService.upload(null, "auction");
-
-            // Then
-            assertThat(result).isNull();
+            // When & Then
+            assertThatThrownBy(() -> localImageService.upload(null, "auction"))
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 

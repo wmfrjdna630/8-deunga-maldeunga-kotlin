@@ -3,16 +3,18 @@ package com.team8.backend.domain.auction.service;
 import com.team8.backend.domain.auction.dto.response.AuctionResponse;
 import com.team8.backend.domain.auction.entity.Auction;
 import com.team8.backend.domain.auction.repository.AuctionRepository;
+import com.team8.backend.domain.order.service.OrderService;
 import com.team8.backend.domain.user.entity.User;
 import com.team8.backend.global.exception.CustomException;
 import com.team8.backend.global.exception.ErrorCode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -33,8 +35,18 @@ class AuctionServiceImplTest {
     @Mock
     private AuctionRepository auctionRepository;
 
-    @InjectMocks
+    @Mock
+    private OrderService orderService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private AuctionServiceImpl auctionService;
+
+    @BeforeEach
+    void setUp() {
+        auctionService = new AuctionServiceImpl(auctionRepository, orderService, eventPublisher);
+    }
 
     @Nested
     @DisplayName("getAuctions 테스트")

@@ -8,10 +8,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Utilities;
@@ -36,7 +34,6 @@ class S3ImageServiceTest {
     @Mock
     private S3Utilities s3Utilities;
 
-    @InjectMocks
     private S3ImageService s3ImageService;
 
     private final String bucket = "test-bucket";
@@ -44,7 +41,7 @@ class S3ImageServiceTest {
     @BeforeEach
     void setUp() {
         // @Value 주입
-        ReflectionTestUtils.setField(s3ImageService, "bucket", bucket);
+        s3ImageService = new S3ImageService(s3Client, bucket);
     }
 
     @Nested

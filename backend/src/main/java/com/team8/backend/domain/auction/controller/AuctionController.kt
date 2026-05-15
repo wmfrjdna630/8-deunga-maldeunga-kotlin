@@ -98,6 +98,7 @@ class AuctionController(
         }
 
         val imageFile = toImageFile(image)
+            ?: throw CustomException(ErrorCode.IMAGE_REQUIRED)
         val response = auctionFacade.createAuction(userDetails.userId, request, imageFile)
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response))
