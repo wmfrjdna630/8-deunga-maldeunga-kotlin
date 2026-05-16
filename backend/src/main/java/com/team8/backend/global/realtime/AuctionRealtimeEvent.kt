@@ -8,7 +8,6 @@ import com.team8.backend.domain.bid.event.BidEvent
  * @param type [AuctionRealtimeEventType] 이름과 동일한 문자열
  * @param data 타입별 페이로드
  */
-@JvmRecord
 data class AuctionRealtimeEvent(@JvmField val type: String, @JvmField val data: Any) {
     companion object {
         // 입찰 발생 시 이벤트 래퍼
