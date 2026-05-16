@@ -85,7 +85,7 @@ public class AuctionAtomicBidConcurrencyTest {
             executorService.submit(() -> {
                 try {
                     // DB 원자적 쿼리 호출
-                    bidService.createBid(bidderId, new BidRequest(auctionId, bidAmount));
+                    bidService.createBidAtomic(bidderId, new BidRequest(auctionId, bidAmount));
                 } catch (Exception e) {
                     // 입찰 실패 사유 출력 (원자적 쿼리 조건 미달 시)
                     System.out.println("입찰 실패 (index " + index + "): " + e.getMessage());

@@ -12,6 +12,6 @@ public class RealtimeBidPushPublisher implements BidPushPublisher {
 
     @Override
     public void publish(BidEvent event) {
-        broadcaster.broadcast(event.getAuctionId(), AuctionRealtimeEvent.bidPlaced(event));
+        broadcaster.broadcast(event.auctionId, AuctionRealtimeEvent.bidPlaced(event));
     }
 }

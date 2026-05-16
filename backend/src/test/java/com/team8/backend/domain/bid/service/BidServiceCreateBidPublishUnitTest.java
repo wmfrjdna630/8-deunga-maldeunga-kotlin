@@ -86,11 +86,11 @@ class BidServiceCreateBidPublishUnitTest {
         verify(eventPublisher).publishEvent(captor.capture());
         assertThat(captor.getValue()).isInstanceOf(BidEvent.class);
         BidEvent published = (BidEvent) captor.getValue();
-        assertThat(published.getAuctionId()).isEqualTo(AUCTION_ID);
-        assertThat(published.getBidPrice()).isEqualTo(2000L);
-        assertThat(published.getBidderId()).isEqualTo(USER_ID);
-        assertThat(published.getNickname()).isEqualTo("bidder");
-        assertThat(published.getBidedAt()).isNotBlank();
+        assertThat(published.auctionId).isEqualTo(AUCTION_ID);
+        assertThat(published.bidPrice).isEqualTo(2000L);
+        assertThat(published.bidderId).isEqualTo(USER_ID);
+        assertThat(published.nickname).isEqualTo("bidder");
+        assertThat(published.bidedAt).isNotBlank();
     }
 
     private static User mockUser(Long userId, String nickname) {

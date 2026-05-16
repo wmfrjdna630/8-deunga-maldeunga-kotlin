@@ -19,7 +19,7 @@ public class BidEventListener {
     @EventListener
     public void handle(BidEvent event) {
 
-        log.info("[BidEventListener] 이벤트 수신 : {}", event.getBidedAt());
+        log.info("[BidEventListener] 이벤트 수신 : {}", event.bidedAt);
 
         try {
             bidPushPublisher.publish(event);

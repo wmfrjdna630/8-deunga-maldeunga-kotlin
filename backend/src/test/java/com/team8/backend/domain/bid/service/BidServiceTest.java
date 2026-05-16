@@ -127,7 +127,7 @@ class BidServiceTest {
         void bidToWithDrawAuction() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(Optional.of(auction));
             given(auction.getStatus()).willReturn(AuctionStatus.CANCELED);
-
+            given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             // 이 줄은 제거해도 무방하지만 남겨두셔도 됩니다.
             // given(auction.getDeletedAt()).willReturn(LocalDateTime.now());
 
@@ -213,6 +213,7 @@ class BidServiceTest {
         @Test
         @DisplayName("정상 입찰 → 저장")
         void success() {
+            given(auctionRepository.getReferenceById(AUCTION_ID)).willReturn(auction);
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
                     .willReturn(Optional.of(auction));
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
