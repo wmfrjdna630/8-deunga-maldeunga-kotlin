@@ -46,13 +46,15 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
 
         try {
             OAuthProvider provider = oauthUser.getOauthUserInfo().provider;
-            OAuthLinkCookieService.LinkRequest linkRequest = oauthLinkCookieService.get(request)
-                    .filter(requestLink -> requestLink.provider() == provider)
-                    .orElse(null);
+            OAuthLinkCookieService.LinkRequest linkRequest = oauthLinkCookieService.get(request);
+
+            if (linkRequest != null && linkRequest.provider == provider) {
+                linkRequest = null;
+            }
 
             oauthLinkCookieService.clear(response);
             if (linkRequest != null) {
-                oauthServiceProvider.getObject().link(oauthUser.getOauthUserInfo(), linkRequest.userId());
+                oauthServiceProvider.getObject().link(oauthUser.getOauthUserInfo(), linkRequest.userId);
                 response.sendRedirect(frontendRedirect("success", "link_success"));
                 return;
             }

@@ -6,5 +6,5 @@ import com.team8.backend.domain.oauth.entity.OAuthProvider
 data class OAuthUserInfo(
     @JvmField val provider: OAuthProvider,
     @JvmField val oauthId: String,
-    @JvmField val email: String
+    @JvmField val email: String?
 )
