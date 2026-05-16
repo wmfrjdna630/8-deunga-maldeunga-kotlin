@@ -50,7 +50,7 @@ class UserServiceTest {
     @Test
     @DisplayName("회원가입 성공")
     void join_success() {
-        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByEmail(anyString())).willReturn(null);
         given(passwordEncoder.encode(anyString())).willReturn("encodedPassword");
         given(userRepository.save(any(User.class)))
                 .willReturn(User.create("test@example.com", "encodedPassword", "테스터", null));
@@ -63,7 +63,7 @@ class UserServiceTest {
     @Test
     @DisplayName("회원가입 시 비밀번호를 암호화해서 저장한다")
     void join_encodesPasswordBeforeSave() {
-        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByEmail(anyString())).willReturn(null);
         given(passwordEncoder.encode("password")).willReturn("encodedPassword");
         given(userRepository.save(any(User.class))).willAnswer(invocation -> invocation.getArgument(0));
 
@@ -79,7 +79,7 @@ class UserServiceTest {
     @DisplayName("이메일 중복 시 예외 발생")
     void join_duplicateEmail_throwsException() {
         given(userRepository.findByEmail("test@example.com"))
-                .willReturn(Optional.of(User.create("test@example.com", "pw", "nick", null)));
+                .willReturn(User.create("test@example.com", "pw", "nick", null));
 
         assertThatThrownBy(() -> userService.join("test@example.com", "password", "테스터", null))
                 .isInstanceOf(CustomException.class)

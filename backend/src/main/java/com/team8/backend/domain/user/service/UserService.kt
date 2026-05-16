@@ -18,7 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.util.function.Consumer
 import java.util.function.Supplier
 
 @Service
@@ -33,10 +32,9 @@ class UserService(
 
     @Transactional
     fun join(email: String, password: String, nickname: String, address: String?): User {
-        userRepository.findByEmail(email)
-            .ifPresent(Consumer { `_`: User? ->
-                throw CustomException(ErrorCode.DUPLICATE_EMAIL)
-            })
+        if (userRepository.findByEmail(email) != null) {
+            throw CustomException(ErrorCode.DUPLICATE_EMAIL)
+        }
         val user = User.create(email, passwordEncoder.encode(password), nickname, address)
         return userRepository.save(user)
     }

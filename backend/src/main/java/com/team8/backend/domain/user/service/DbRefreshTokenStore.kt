@@ -7,7 +7,6 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import org.springframework.stereotype.Component
 import java.time.Instant
-import java.util.function.Consumer
 import java.util.function.Supplier
 
 @Component
@@ -38,39 +37,29 @@ class DbRefreshTokenStore(
     }
 
     override fun findByJti(jti: String): RefreshTokenRecord? {
-        val refreshToken = refreshTokenSessionRepository.findByJti(jti)
-        if (refreshToken.isEmpty) {
-            return null
-        }
-        return RefreshTokenRecord.from(refreshToken.get())
+        val refreshToken = refreshTokenSessionRepository.findByJti(jti) ?: return null
+        return RefreshTokenRecord.from(refreshToken)
     }
 
     override fun markUsed(jti: String, usedAt: Instant) {
-        refreshTokenSessionRepository.findByJti(jti)
-            .ifPresent(Consumer { session: RefreshTokenSession? -> session!!.markUsed(usedAt) })
+        refreshTokenSessionRepository.findByJti(jti)?.markUsed(usedAt)
     }
 
     override fun replace(oldJti: String, newJti: String, replacedAt: Instant) {
-        refreshTokenSessionRepository.findByJti(oldJti)
-            .ifPresent(Consumer { session: RefreshTokenSession? -> session!!.replace(newJti, replacedAt) })
+        refreshTokenSessionRepository.findByJti(oldJti)?.replace(newJti, replacedAt)
     }
 
     override fun revoke(jti: String, revokedAt: Instant) {
-        refreshTokenSessionRepository.findByJti(jti)
-            .ifPresent(Consumer { session: RefreshTokenSession? -> session!!.revoke(revokedAt) })
+        refreshTokenSessionRepository.findByJti(jti)?.revoke(revokedAt)
     }
 
     override fun revokeTokenFamily(jti: String, revokedAt: Instant) {
         var currentJti: String? = jti
         while (currentJti != null) {
-            val session = refreshTokenSessionRepository.findByJti(currentJti)
-            if (session.isEmpty) {
-                return
-            }
+            val session = refreshTokenSessionRepository.findByJti(currentJti) ?: return
 
-            val refreshTokenSession = session.get()
-            refreshTokenSession.revoke(revokedAt)
-            currentJti = refreshTokenSession.replacedByJti
+            session.revoke(revokedAt)
+            currentJti = session.replacedByJti
         }
     }
 }

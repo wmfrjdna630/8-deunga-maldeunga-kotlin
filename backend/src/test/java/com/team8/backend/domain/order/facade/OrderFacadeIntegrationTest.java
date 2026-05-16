@@ -72,7 +72,7 @@ public class OrderFacadeIntegrationTest {
     void updateAddress_WithSaveAsDefault() {
         // Given
         OrderAddressRequest request = new OrderAddressRequest("새로운 집 주소", true);
-        User buyer = userRepository.findByEmail("b_f@t.com").get();
+        User buyer = userRepository.findByEmail("b_f@t.com");
 
         // When
         orderFacade.updateAddress(orderId, request, buyer.getUserId());
