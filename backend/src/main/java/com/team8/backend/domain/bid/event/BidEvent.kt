@@ -7,6 +7,4 @@ data class BidEvent (
     @JvmField val bidderId: Long,
     @JvmField val bidedAt: String,
     @JvmField val nickname: String
-
-    //필드 접근할때 auctionId,auctionId(),getAuctionId(), 다가능
 )

@@ -2,7 +2,7 @@ package com.team8.backend.domain.auction.event;
 
 import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster;
 import com.team8.backend.global.realtime.AuctionRealtimeEvent;
-import com.team8.backend.global.realtime.RealtimeAuctionEventType;
+import com.team8.backend.global.realtime.AuctionRealtimeEventType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,10 +40,10 @@ class AuctionEventListenerTest {
 
         ArgumentCaptor<AuctionRealtimeEvent> captor = ArgumentCaptor.forClass(AuctionRealtimeEvent.class);
         verify(broadcaster).broadcast(eq(77L), captor.capture());
-        assertThat(captor.getValue().type()).isEqualTo(RealtimeAuctionEventType.AUCTION_CLOSED.name());
-        assertThat(captor.getValue().data()).isInstanceOf(java.util.Map.class);
+        assertThat(captor.getValue().type).isEqualTo(AuctionRealtimeEventType.AUCTION_CLOSED.name());
+        assertThat(captor.getValue().data).isInstanceOf(java.util.Map.class);
         @SuppressWarnings("unchecked")
-        java.util.Map<String, Object> body = (java.util.Map<String, Object>) captor.getValue().data();
+        java.util.Map<String, Object> body = (java.util.Map<String, Object>) captor.getValue().data;
         assertThat(body).containsEntry("auctionId", 77L);
     }
 

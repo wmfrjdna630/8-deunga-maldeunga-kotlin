@@ -25,9 +25,9 @@ class AuctionRealtimeEventTest {
 
         AuctionRealtimeEvent event = AuctionRealtimeEvent.bidPlaced(bid);
 
-        assertThat(event.type()).isEqualTo(RealtimeAuctionEventType.BID_PLACED.name());
+        assertThat(event.type).isEqualTo(AuctionRealtimeEventType.BID_PLACED.name());
 
-        assertThat(event.data()).isSameAs(bid);
+        assertThat(event.data).isSameAs(bid);
     }
 
     @Test
@@ -36,12 +36,12 @@ class AuctionRealtimeEventTest {
 
         AuctionRealtimeEvent event = AuctionRealtimeEvent.auctionClosed(42L);
 
-        assertThat(event.type()).isEqualTo(RealtimeAuctionEventType.AUCTION_CLOSED.name());
+        assertThat(event.type).isEqualTo(AuctionRealtimeEventType.AUCTION_CLOSED.name());
 
-        assertThat(event.data()).isInstanceOf(Map.class);
+        assertThat(event.data).isInstanceOf(Map.class);
 
         @SuppressWarnings("unchecked")
-        Map<String, Object> map = (Map<String, Object>) event.data();
+        Map<String, Object> map = (Map<String, Object>) event.data;
 
         assertThat(map).containsEntry("auctionId", 42L);
     }

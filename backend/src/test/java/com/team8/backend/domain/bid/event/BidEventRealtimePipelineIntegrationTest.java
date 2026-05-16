@@ -4,7 +4,7 @@ import com.team8.backend.domain.bid.event.publisher.BidPushPublisher;
 import com.team8.backend.domain.bid.event.publisher.RealtimeBidPushPublisher;
 import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster;
 import com.team8.backend.global.realtime.AuctionRealtimeEvent;
-import com.team8.backend.global.realtime.RealtimeAuctionEventType;
+import com.team8.backend.global.realtime.AuctionRealtimeEventType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,9 +33,8 @@ class BidEventRealtimePipelineIntegrationTest {
     static final class RecordingBroadcaster implements AuctionRealtimeBroadcaster {
 
         final List<Map.Entry<Long, AuctionRealtimeEvent>> calls = new CopyOnWriteArrayList<>();
-
         @Override
-        public void broadcast(Long auctionId, AuctionRealtimeEvent event) {
+        public void broadcast(long auctionId,AuctionRealtimeEvent event) {
             calls.add(Map.entry(auctionId, event));
         }
 
@@ -83,8 +82,8 @@ class BidEventRealtimePipelineIntegrationTest {
 
         assertThat(RECORDER.calls).hasSize(1);
         assertThat(RECORDER.calls.get(0).getKey()).isEqualTo(11L);
-        assertThat(RECORDER.calls.get(0).getValue().type()).isEqualTo(RealtimeAuctionEventType.BID_PLACED.name());
-        assertThat(RECORDER.calls.get(0).getValue().data()).isSameAs(bidEvent);
+        assertThat(RECORDER.calls.get(0).getValue().type).isEqualTo(AuctionRealtimeEventType.BID_PLACED.name());
+        assertThat(RECORDER.calls.get(0).getValue().data).isSameAs(bidEvent);
 
     }
 }
