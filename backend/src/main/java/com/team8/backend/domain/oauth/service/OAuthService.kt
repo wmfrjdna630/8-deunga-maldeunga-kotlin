@@ -15,7 +15,6 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
-import java.util.function.Consumer
 import java.util.function.Supplier
 
 @Service
@@ -30,9 +29,9 @@ class OAuthService(
     fun loginOrCreate(userInfo: OAuthUserInfo, metadata: RefreshTokenMetadata): TokenPair {
         val account = oauthAccountRepository.findByProviderAndOauthId(userInfo.provider, userInfo.oauthId)
 
-        if (account.isPresent) {
+        if (account != null) {
             return userService.issueTokens(
-                account.get().user,
+                account.user,
                 metadata
             )
         }
@@ -44,9 +43,10 @@ class OAuthService(
     fun link(userInfo: OAuthUserInfo, userId: Long) {
         val provider = userInfo.provider
         oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId)
-            .ifPresent(Consumer { `_`: OAuthAccount? ->
-                throw CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)
-            })
+
+        if (oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId) != null) {
+            throw CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)
+        }
 
         if (oauthAccountRepository.existsByUser_UserIdAndProvider(userId, provider)) {
             throw CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)

@@ -47,7 +47,7 @@ class OAuthServiceTest {
         User user = User.create("google@example.com", "pw", "구글유저", null);
         OAuthAccount account = OAuthAccount.link(OAuthProvider.GOOGLE, "google-id", userInfo.email, user);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.GOOGLE, "google-id"))
-                .willReturn(Optional.of(account));
+                .willReturn(account);
         given(userService.issueTokens(user, metadata)).willReturn(new TokenPair("access", "refresh"));
 
         TokenPair result = oauthService.loginOrCreate(userInfo, metadata);
@@ -60,7 +60,7 @@ class OAuthServiceTest {
     void callback_emailConflict_throwsException() {
         OAuthUserInfo userInfo = new OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "same@example.com");
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.GOOGLE, "google-id"))
-                .willReturn(Optional.empty());
+                .willReturn(null);
         given(userRepository.existsByEmail("same@example.com")).willReturn(true);
 
         assertThatThrownBy(() -> oauthService.loginOrCreate(userInfo, metadata))
@@ -74,7 +74,7 @@ class OAuthServiceTest {
     void callback_newOAuthAccount_createsUserAndLogsIn() {
         OAuthUserInfo userInfo = new OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "new@example.com");
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.GOOGLE, "google-id"))
-                .willReturn(Optional.empty());
+                .willReturn(null);
         given(userRepository.existsByEmail("new@example.com")).willReturn(false);
         given(passwordEncoder.encode(any())).willReturn("encoded-password");
         given(userRepository.save(any(User.class))).willAnswer(invocation -> invocation.getArgument(0));
@@ -97,7 +97,7 @@ class OAuthServiceTest {
         OAuthUserInfo userInfo = new OAuthUserInfo(OAuthProvider.NAVER, "naver-id", "naver@example.com");
         User user = User.create("local@example.com", "pw", "기존유저", null);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.NAVER, "naver-id"))
-                .willReturn(Optional.empty());
+                .willReturn(null);
         given(oauthAccountRepository.existsByUser_UserIdAndProvider(1L, OAuthProvider.NAVER)).willReturn(false);
         given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
@@ -115,7 +115,7 @@ class OAuthServiceTest {
         User otherUser = User.create("other@example.com", "pw", "다른유저", null);
         OAuthAccount account = OAuthAccount.link(OAuthProvider.NAVER, "naver-id", userInfo.email, otherUser);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.NAVER, "naver-id"))
-                .willReturn(Optional.of(account));
+                .willReturn(account);
 
         assertThatThrownBy(() -> oauthService.link(userInfo, 1L))
                 .isInstanceOf(CustomException.class)

@@ -17,7 +17,6 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
@@ -37,7 +36,7 @@ class CustomOAuth2UserServiceTest {
                 "email", "google@example.com"
         ));
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.GOOGLE, "google-id"))
-                .willReturn(Optional.empty());
+                .willReturn(null);
         given(userRepository.existsByEmail("google@example.com")).willReturn(false);
 
         CustomOAuth2User result = service.resolve("google", user);
@@ -61,7 +60,7 @@ class CustomOAuth2UserServiceTest {
         User linkedUser = User.create("naver@example.com", "pw", "사용자", null);
         OAuthAccount account = OAuthAccount.link(OAuthProvider.NAVER, "naver-id", "naver@example.com", linkedUser);
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.NAVER, "naver-id"))
-                .willReturn(Optional.of(account));
+                .willReturn(account);
 
         CustomOAuth2User result = service.resolve("naver", user);
 
@@ -79,7 +78,7 @@ class CustomOAuth2UserServiceTest {
                 )
         ));
         given(oauthAccountRepository.findByProviderAndOauthId(OAuthProvider.NAVER, "naver-id"))
-                .willReturn(Optional.empty());
+                .willReturn(null);
         given(userRepository.existsByEmail("same@example.com")).willReturn(true);
 
         CustomOAuth2User result = service.resolve("naver", user);
