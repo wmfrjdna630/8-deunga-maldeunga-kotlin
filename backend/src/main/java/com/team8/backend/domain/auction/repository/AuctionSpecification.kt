@@ -18,7 +18,7 @@ object AuctionSpecification {
      */
     fun statusIn(statuses: List<AuctionStatus>): Specification<Auction> =
         Specification { root, _, _ ->
-            root.get<AuctionStatus>("status").`in`(statuses)
+            root.get<AuctionStatus>("status").`in`(statuses as Collection<*>)
         }
 
     /**
