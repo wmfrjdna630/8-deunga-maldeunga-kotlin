@@ -4,12 +4,16 @@ import com.team8.backend.domain.order.entity.Order;
 import com.team8.backend.domain.order.entity.OrderStatus;
 import com.team8.backend.domain.order.service.OrderService;
 import com.team8.backend.domain.order.service.PortOneService;
+import com.team8.backend.domain.order.validator.OrderAddressValidator;
 import com.team8.backend.domain.order.validator.OrderPaymentValidator;
+import com.team8.backend.domain.order.validator.OrderShippingValidator;
+import com.team8.backend.domain.order.validator.authority.OrderParticipantAuthorityValidator;
+import com.team8.backend.domain.user.service.UserService;
 import com.team8.backend.global.exception.CustomException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,8 +33,21 @@ class PortOnePaymentTest {
     private PortOneService portOneService;
     @Mock
     private OrderPaymentValidator paymentValidator;
-    @InjectMocks
+
     private OrderFacade orderFacade;
+
+    @BeforeEach
+    void setUp() {
+        orderFacade = new OrderFacade(
+                orderService,
+                mock(UserService.class),
+                mock(OrderAddressValidator.class),
+                paymentValidator,
+                mock(OrderShippingValidator.class),
+                mock(OrderParticipantAuthorityValidator.class),
+                portOneService
+        );
+    }
 
     @Test
     @DisplayName("결제 검증 성공 - 포트원 정보와 주문 정보가 일치하면 결제가 완료된다")
@@ -56,7 +73,7 @@ class PortOnePaymentTest {
     }
 
     @Test
-    @DisplayName("결제 검증 실패 - 결제 금액이 다르면 400-45 에러가 발생한다")
+    @DisplayName("결제 검증 실패 - 결제 금액이 다르면 400-26 에러가 발생한다")
     void payOrder_mismatch() {
         // Given
         Order order = mock(Order.class);
@@ -71,7 +88,7 @@ class PortOnePaymentTest {
         // When & Then
         assertThatThrownBy(() -> orderFacade.payOrder(1L, "payment_id", 10L))
                 .isInstanceOf(CustomException.class)
-                .hasFieldOrPropertyWithValue("errorCode.code", "400-45");
+                .hasFieldOrPropertyWithValue("errorCode.code", "400-26");
     }
 
     @Test

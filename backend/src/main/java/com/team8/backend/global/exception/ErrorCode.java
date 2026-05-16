@@ -44,8 +44,8 @@ public enum ErrorCode {
     SHIPPING_ADDRESS_MISSING(HttpStatus.BAD_REQUEST, "400-17", "배송지 정보가 입력되지 않았습니다."),
     DELIVERY_EXPIRED(HttpStatus.BAD_REQUEST, "400-18", "발송 기한이 만료되었습니다."),
     SHIPPING_ALREADY_STARTED(HttpStatus.BAD_REQUEST, "400-19", "이미 배송이 시작되어 주소를 변경할 수 없습니다."),
-    PAYMENT_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "400-45", "실제 결제 금액이 주문 금액과 일치하지 않습니다."),
-    PORTONE_ERROR(HttpStatus.BAD_REQUEST, "400-46", "포트원 결제 검증 중 오류가 발생했습니다."),
+    PAYMENT_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "400-26", "실제 결제 금액이 주문 금액과 일치하지 않습니다."),
+    PORTONE_ERROR(HttpStatus.BAD_REQUEST, "400-27", "포트원 결제 검증 중 오류가 발생했습니다."),
     // BID
     BID_TOO_LOW(HttpStatus.BAD_REQUEST, "400-10", "입찰 금액이 너무 낮습니다."),
     INVALID_BID_UNIT(HttpStatus.BAD_REQUEST, "400-11", "최소 입찰 단위를 지켜주세요."),

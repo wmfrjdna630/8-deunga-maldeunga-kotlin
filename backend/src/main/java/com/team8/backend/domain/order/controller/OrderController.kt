@@ -27,7 +27,7 @@ class OrderController(
     private val orderService: OrderService,
     private val orderFacade: OrderFacade
 ) {
-    // Todo 패턴 적용한 뒤 제거
+    // TODO 패턴 적용한 뒤 제거
     companion object {
         private val log = LoggerFactory.getLogger(OrderController::class.java)
     }
@@ -78,7 +78,7 @@ class OrderController(
         return ApiResponse.success(Unit)
     }
 
-    //Todo 패턴 적용
+    // TODO 패턴 적용
 
     // [시스템] 모바일 리다이렉트 처리 (m_redirect_url 대응)
     @GetMapping("/payment/mobile-result")
@@ -100,7 +100,7 @@ class OrderController(
                 response.sendRedirect("http://localhost:3000/orders/$orderId/success")
                 return
             } catch (e: Exception) {
-                log.error("[Mobile-Redirect-Error] 처리 중 오류 발생: {}", e.message)
+                log.error("[Mobile-Redirect-Error] 처리 중 오류 발생: ${e.message}")
             }
         }
 
@@ -109,8 +109,8 @@ class OrderController(
         response.sendRedirect("http://localhost:3000/orders/$orderId/failure")
     }
 
-    //Todo 패턴 적용
-    
+    // TODO 패턴 적용
+
     // [시스템] 포트원 V2 웹훅 처리 (상태 동기화 및 재시도 대응)
     @PostMapping("/webhook")
     fun portoneWebhook(@RequestBody payload: Map<String, Any>): ApiResponse<Unit> {
