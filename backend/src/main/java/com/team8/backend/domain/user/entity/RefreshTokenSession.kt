@@ -1,7 +1,6 @@
 package com.team8.backend.domain.user.entity
 
 import jakarta.persistence.*
-import lombok.Getter
 import java.time.Instant
 
 @Entity
@@ -13,7 +12,6 @@ import java.time.Instant
         unique = true
     ), Index(name = "idx_refresh_token_sessions_user_id", columnList = "user_id")]
 )
-@Getter
 class RefreshTokenSession private constructor(
     user: User,
     jti: String,
