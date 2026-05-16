@@ -15,7 +15,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import java.time.Instant;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,13 +64,13 @@ class RedisBackedRefreshTokenStoreIntegrationTest {
                 null,
                 null
         );
-        given(dbRefreshTokenStore.findByJti("jti")).willReturn(Optional.of(record));
+        given(dbRefreshTokenStore.findByJti("jti")).willReturn(record);
 
-        Optional<RefreshTokenRecord> firstResult = refreshTokenStore.findByJti("jti");
-        Optional<RefreshTokenRecord> secondResult = refreshTokenStore.findByJti("jti");
+        RefreshTokenRecord firstResult = refreshTokenStore.findByJti("jti");
+        RefreshTokenRecord secondResult = refreshTokenStore.findByJti("jti");
 
-        assertThat(firstResult).contains(record);
-        assertThat(secondResult).contains(record);
+        assertThat(firstResult).isEqualTo(record);
+        assertThat(secondResult).isEqualTo(record);
         assertThat(redisTemplate.getExpire("refresh-token:sessions:jti")).isPositive();
         verify(dbRefreshTokenStore).findByJti("jti");
     }
@@ -91,22 +90,22 @@ class RedisBackedRefreshTokenStoreIntegrationTest {
                 1L,
                 "old-jti",
                 "token-hash",
-                activeRecord.expiresAt(),
+                activeRecord.expiresAt,
                 null,
                 "new-jti"
         );
         given(dbRefreshTokenStore.findByJti("old-jti"))
-                .willReturn(Optional.of(activeRecord))
-                .willReturn(Optional.of(replacedRecord));
+                .willReturn(activeRecord)
+                .willReturn(replacedRecord);
 
-        assertThat(refreshTokenStore.findByJti("old-jti")).contains(activeRecord);
+        assertThat(refreshTokenStore.findByJti("old-jti")).isEqualTo(activeRecord);
         assertThat(redisTemplate.hasKey("refresh-token:sessions:old-jti")).isTrue();
 
         refreshTokenStore.replace("old-jti", "new-jti", Instant.now());
-        Optional<RefreshTokenRecord> result = refreshTokenStore.findByJti("old-jti");
+        RefreshTokenRecord result = refreshTokenStore.findByJti("old-jti");
 
         assertThat(redisTemplate.hasKey("refresh-token:sessions:old-jti")).isFalse();
-        assertThat(result).contains(replacedRecord);
+        assertThat(result).isEqualTo(replacedRecord);
         verify(dbRefreshTokenStore).replace(org.mockito.ArgumentMatchers.eq("old-jti"), org.mockito.ArgumentMatchers.eq("new-jti"), any(Instant.class));
     }
 }

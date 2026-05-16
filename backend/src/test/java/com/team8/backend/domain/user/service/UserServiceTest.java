@@ -137,14 +137,14 @@ class UserServiceTest {
         given(jwtProvider.getTokenId("valid-refresh-token")).willReturn("old-jti");
         given(refreshTokenHasher.hash("valid-refresh-token")).willReturn("valid-refresh-token-hash");
         given(refreshTokenStore.findByJti("old-jti"))
-                .willReturn(Optional.of(new RefreshTokenRecord(
+                .willReturn(new RefreshTokenRecord(
                         1L,
                         "old-jti",
                         "valid-refresh-token-hash",
                         expiresAt,
                         null,
                         null
-                )));
+                ));
         given(jwtProvider.getAuthentication("valid-refresh-token")).willReturn(authentication);
         given(jwtProvider.generateToken(authentication)).willReturn("new-access-token");
         given(jwtProvider.generateRefreshToken(authentication)).willReturn("new-refresh-token");
@@ -178,14 +178,14 @@ class UserServiceTest {
         given(jwtProvider.getTokenId("reused-refresh-token")).willReturn("old-jti");
         given(refreshTokenHasher.hash("reused-refresh-token")).willReturn("reused-refresh-token-hash");
         given(refreshTokenStore.findByJti("old-jti"))
-                .willReturn(Optional.of(new RefreshTokenRecord(
+                .willReturn(new RefreshTokenRecord(
                         1L,
                         "old-jti",
                         "reused-refresh-token-hash",
                         expiresAt,
                         null,
                         "new-jti"
-                )));
+                ));
 
         assertThatThrownBy(() -> userService.refresh("reused-refresh-token", new RefreshTokenMetadata(null, null)))
                 .isInstanceOf(CustomException.class)

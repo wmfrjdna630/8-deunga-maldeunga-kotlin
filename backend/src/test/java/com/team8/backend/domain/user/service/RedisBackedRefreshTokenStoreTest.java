@@ -11,15 +11,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Instant;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class RedisBackedRefreshTokenStoreTest {
@@ -43,13 +40,13 @@ class RedisBackedRefreshTokenStoreTest {
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get("refresh-token:sessions:jti")).willReturn(cachedValue);
 
-        Optional<RefreshTokenRecord> result = refreshTokenStore.findByJti("jti");
+        RefreshTokenRecord result = refreshTokenStore.findByJti("jti");
 
-        assertThat(result).isPresent();
-        assertThat(result.get().userId()).isEqualTo(1L);
-        assertThat(result.get().jti()).isEqualTo("jti");
-        assertThat(result.get().tokenHash()).isEqualTo("token-hash");
-        assertThat(result.get().expiresAt()).isEqualTo(expiresAt);
+        assertThat(result).isNotNull();
+        assertThat(result.userId).isEqualTo(1L);
+        assertThat(result.jti).isEqualTo("jti");
+        assertThat(result.tokenHash).isEqualTo("token-hash");
+        assertThat(result.expiresAt).isEqualTo(expiresAt);
         verify(dbRefreshTokenStore, never()).findByJti(anyString());
     }
 
@@ -60,11 +57,11 @@ class RedisBackedRefreshTokenStoreTest {
         RefreshTokenRecord record = new RefreshTokenRecord(1L, "jti", "token-hash", expiresAt, null, null);
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get("refresh-token:sessions:jti")).willReturn(null);
-        given(dbRefreshTokenStore.findByJti("jti")).willReturn(Optional.of(record));
+        given(dbRefreshTokenStore.findByJti("jti")).willReturn(record);
 
-        Optional<RefreshTokenRecord> result = refreshTokenStore.findByJti("jti");
+        RefreshTokenRecord result = refreshTokenStore.findByJti("jti");
 
-        assertThat(result).contains(record);
+        assertThat(result).isEqualTo(record);
         verify(valueOperations).set(anyString(), anyString(), any(java.time.Duration.class));
     }
 
@@ -80,11 +77,11 @@ class RedisBackedRefreshTokenStoreTest {
                 null
         );
         given(redisTemplate.opsForValue()).willThrow(new RedisConnectionFailureException("redis down"));
-        given(dbRefreshTokenStore.findByJti("jti")).willReturn(Optional.of(record));
+        given(dbRefreshTokenStore.findByJti("jti")).willReturn(record);
 
-        Optional<RefreshTokenRecord> result = refreshTokenStore.findByJti("jti");
+        RefreshTokenRecord result = refreshTokenStore.findByJti("jti");
 
-        assertThat(result).contains(record);
+        assertThat(result).isEqualTo(record);
     }
 
     @Test
@@ -110,12 +107,12 @@ class RedisBackedRefreshTokenStoreTest {
         doThrow(new RedisConnectionFailureException("redis down"))
                 .when(redisTemplate)
                 .delete("refresh-token:sessions:old-jti");
-        given(dbRefreshTokenStore.findByJti("old-jti")).willReturn(Optional.of(record));
+        given(dbRefreshTokenStore.findByJti("old-jti")).willReturn(record);
 
         refreshTokenStore.replace("old-jti", "new-jti", Instant.now());
-        Optional<RefreshTokenRecord> result = refreshTokenStore.findByJti("old-jti");
+        RefreshTokenRecord result = refreshTokenStore.findByJti("old-jti");
 
-        assertThat(result).contains(record);
+        assertThat(result).isEqualTo(record);
         verify(dbRefreshTokenStore).findByJti("old-jti");
     }
 }
