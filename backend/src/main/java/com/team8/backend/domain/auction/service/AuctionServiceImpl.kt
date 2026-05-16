@@ -54,7 +54,7 @@ class AuctionServiceImpl(
 
     override fun getAuction(auctionId: Long): AuctionResponse {
         val auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
-            .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
+            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
         return AuctionResponse.from(auction)
     }
 
@@ -72,7 +72,7 @@ class AuctionServiceImpl(
 
     override fun getMyAuction(userId: Long, auctionId: Long): AuctionResponse {
         val auction = auctionRepository.findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId, userId)
-            .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
+            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
         return AuctionResponse.from(auction)
     }
 

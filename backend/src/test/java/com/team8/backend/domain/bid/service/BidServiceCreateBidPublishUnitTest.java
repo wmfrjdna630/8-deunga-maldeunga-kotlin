@@ -23,7 +23,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,7 +73,7 @@ class BidServiceCreateBidPublishUnitTest {
     @DisplayName("정상 입찰 시 BidEvent 한 건 publish (경매 ID·가격·입찰자·닉네임)")
     void createBid_publishesBidEventForRealtimePipeline() {
         BidRequest req = new BidRequest(AUCTION_ID, 2000L);
-        given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(Optional.of(auction));
+        given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(auction);
         given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
         given(bidRepository.save(any(Bid.class))).willAnswer(invocation -> invocation.getArgument(0));
 

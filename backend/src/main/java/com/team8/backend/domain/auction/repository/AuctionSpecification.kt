@@ -17,7 +17,9 @@ object AuctionSpecification {
      * 특정 경매 상태 목록에 포함되는지 여부 조건
      */
     fun statusIn(statuses: List<AuctionStatus>): Specification<Auction> =
-        Specification { root, _, _ -> root.get<AuctionStatus>("status").`in`(statuses) }
+        Specification { root, _, _ ->
+            root.get<AuctionStatus>("status").`in`(statuses)
+        }
 
     /**
      * 경매 제목에 특정 키워드가 포함되는지 여부 조건 (대소문자 구분 없음)

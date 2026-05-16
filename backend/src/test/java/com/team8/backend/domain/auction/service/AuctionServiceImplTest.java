@@ -22,7 +22,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,7 +84,7 @@ class AuctionServiceImplTest {
             User seller = mock(User.class);
             when(auction.getSeller()).thenReturn(seller);
             when(seller.getUserId()).thenReturn(1L);
-            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(Optional.of(auction));
+            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(auction);
 
             // When
             AuctionResponse response = auctionService.getAuction(auctionId);
@@ -100,7 +99,7 @@ class AuctionServiceImplTest {
         void fail_notFound() {
             // Given
             Long auctionId = 999L;
-            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(Optional.empty());
+            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(null);
 
             // When & Then
             assertThatThrownBy(() -> auctionService.getAuction(auctionId))
@@ -149,7 +148,7 @@ class AuctionServiceImplTest {
             when(seller.getUserId()).thenReturn(userId);
 
             when(auctionRepository.findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId, userId))
-                    .thenReturn(Optional.of(auction));
+                    .thenReturn(auction);
 
             // When
             AuctionResponse response = auctionService.getMyAuction(userId, auctionId);

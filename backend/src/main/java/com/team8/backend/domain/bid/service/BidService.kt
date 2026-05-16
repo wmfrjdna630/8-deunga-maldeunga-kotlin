@@ -69,9 +69,7 @@ class BidService(
 
         val auction = auctionRepository
             .findByAuctionIdAndDeletedAtIsNull(request.auctionId)
-            .orElseThrow {
-                CustomException(ErrorCode.AUCTION_NOT_FOUND)
-            }
+            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
 
         // 생성마다 User 조회하지 않고 lazy proxy 사용
         val bidder = userRepository.getReferenceById(userId)    //nullable이 아니어야함
@@ -206,7 +204,7 @@ class BidService(
         if (updated == 0) {
             // ② 실패 시 재조회로 원인 판별 (단순 읽기 — 낙관적 락 충돌 없음)
             val current = auctionRepository.findByAuctionIdAndDeletedAtIsNull(request.auctionId)
-                .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
+                ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
 
             if (current.status != AuctionStatus.ONGOING || now.isAfter(current.endedAt)) {
                 throw CustomException(ErrorCode.INVALID_AUCTION_STATE) }

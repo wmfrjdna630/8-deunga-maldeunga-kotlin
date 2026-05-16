@@ -108,7 +108,7 @@ class AuctionFacadeImpl(
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun closeAuction(auctionId: Long) {
         val auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
-            .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
+            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
 
         if (auction.status != AuctionStatus.ONGOING) {
             return

@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.LocalDateTime
-import java.util.*
 
 interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExecutor<Auction> {
 
@@ -29,14 +28,12 @@ interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExec
     /**
      * 판매자 기준 마이페이지 경매 단건 상세 조회
      */
-    fun findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId: Long, userId: Long): Optional<Auction>
-    // TODO: BidService 등 타 서비스 레이어 리팩토링 시점에 Nullable(Auction? ) 타입으로 일괄 전환 예정
+    fun findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId: Long, userId: Long): Auction?
 
     /**
      * ID 기반 단건 조회 (Soft Delete 제외)
      */
-    fun findByAuctionIdAndDeletedAtIsNull(auctionId: Long): Optional<Auction>
-    // TODO: BidService 등 타 서비스 레이어 리팩토링 시점에 Nullable(Auction? ) 타입으로 일괄 전환 예정
+    fun findByAuctionIdAndDeletedAtIsNull(auctionId: Long): Auction?
 
     /**
      * 상태가 ONGOING이고 종료 시간이 현재 시간보다 이전인 경매 목록 조회

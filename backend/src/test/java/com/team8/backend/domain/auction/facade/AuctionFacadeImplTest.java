@@ -156,7 +156,7 @@ class AuctionFacadeImplTest {
             Auction auction = mock(Auction.class);
             User winner = mock(User.class);
 
-            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(Optional.of(auction));
+            when(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(auction);
             // AuctionStatus.WON으로 변경되는 것을 명확히 하기 위해 thenReturn 순서 명시
             when(auction.getStatus()).thenReturn(AuctionStatus.ONGOING).thenReturn(AuctionStatus.WON);
             when(auction.getLastBidder()).thenReturn(winner);

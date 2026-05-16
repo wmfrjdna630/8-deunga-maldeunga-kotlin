@@ -30,7 +30,6 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -89,7 +88,7 @@ class BidServiceTest {
         void success() {
             BidRequest req = new BidRequest(AUCTION_ID, 2000L);
 
-            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(Optional.of(auction));
+            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(auction);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             given(bidRepository.save(any(Bid.class)))
                     .willAnswer(invocation -> invocation.getArgument(0));
@@ -112,7 +111,7 @@ class BidServiceTest {
         @Test
         @DisplayName("경매 없음 → 예외")
         void auctionNotFound() {
-            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(999L)).willReturn(Optional.empty());
+            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(999L)).willReturn(null);
 
             assertThatThrownBy(() ->
                     bidService.createBid(USER_ID, new BidRequest(999L, 2000L)))
@@ -124,7 +123,7 @@ class BidServiceTest {
         @Test
         @DisplayName("취소된 경매 입찰 -> INVALID_AUCTION_STATE 예외") // 이름 수정
         void bidToWithDrawAuction() {
-            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(Optional.of(auction));
+            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(auction);
             given(auction.getStatus()).willReturn(AuctionStatus.CANCELED);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             // 이 줄은 제거해도 무방하지만 남겨두셔도 됩니다.
@@ -144,7 +143,7 @@ class BidServiceTest {
         @DisplayName("유찰된 경매 입찰 -> INVALID_AUCTION_STATE 예외")
         void bidToUnsoldAuction() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(auction.getStatus()).willReturn(AuctionStatus.UNSOLD);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
 
@@ -161,7 +160,7 @@ class BidServiceTest {
         @DisplayName("낙찰된 경매 입찰 -> INVALID_AUCTION_STATE 예외")
         void bidToWonAuction() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(auction.getStatus()).willReturn(AuctionStatus.WON);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
 
@@ -177,7 +176,7 @@ class BidServiceTest {
         @Test
         @DisplayName("자기 경매 입찰 → 예외")
         void selfBidding() {
-            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(Optional.of(auction));
+            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)).willReturn(auction);
             given(userRepository.getReferenceById(1L)).willReturn(seller);
 
             assertThatThrownBy(() ->
@@ -192,7 +191,7 @@ class BidServiceTest {
         void extendTime() {
             Auction nearEnd = mockAuction(12L, seller, 1000L, 500L, LocalDateTime.now().plusMinutes(3));
 
-            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(12L)).willReturn(Optional.of(nearEnd));
+            given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(12L)).willReturn(nearEnd);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             given(bidRepository.save(any())).willAnswer(inv -> inv.getArgument(0));
 
@@ -214,7 +213,7 @@ class BidServiceTest {
         void success() {
             given(auctionRepository.getReferenceById(AUCTION_ID)).willReturn(auction);
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             given(auctionRepository.atomicBidUpdate(eq(AUCTION_ID), eq(2000L), eq(USER_ID), any(), any())).willReturn(1);
             given(bidRepository.save(any())).willAnswer(inv -> inv.getArgument(0));
@@ -230,7 +229,7 @@ class BidServiceTest {
         @DisplayName("원자 UPDATE 0건 → 재조회 후 BID_TOO_LOW")
         void atomicUpdateFails_bidTooLow() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
             given(auctionRepository.atomicBidUpdate(eq(AUCTION_ID), eq(2000L), eq(USER_ID), any(), any())).willReturn(0);
 
@@ -249,7 +248,7 @@ class BidServiceTest {
 
             // 사전 읽기 없이 바로 atomicBidUpdate → 실패 시 재조회 1회만 호출
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(ended));
+                    .willReturn(ended);
             given(auctionRepository.atomicBidUpdate(eq(AUCTION_ID), eq(2000L), eq(USER_ID), any(), any())).willReturn(0);
 
             assertThatThrownBy(() ->
@@ -263,7 +262,7 @@ class BidServiceTest {
         @DisplayName("종료된 경매 → 사전 검증에서 INVALID_AUCTION_STATE")
         void preCheck_auctionEnded() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(auction.getStatus()).willReturn(AuctionStatus.WON);
             given(userRepository.getReferenceById(USER_ID)).willReturn(bidder);
 
@@ -278,7 +277,7 @@ class BidServiceTest {
         @DisplayName("자기 경매 입찰 → 사전 검증에서 SELF_BIDDING")
         void preCheck_selfBidding() {
             given(auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID))
-                    .willReturn(Optional.of(auction));
+                    .willReturn(auction);
             given(userRepository.getReferenceById(1L)).willReturn(seller);
 
             assertThatThrownBy(() ->
