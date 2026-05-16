@@ -58,7 +58,6 @@ class OAuthLinkCookieService(
         }
     }
 
-    @JvmRecord
     data class LinkRequest(@JvmField val provider: OAuthProvider, @JvmField val userId: Long)
 
     companion object {

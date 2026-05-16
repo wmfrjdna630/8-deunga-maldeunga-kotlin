@@ -1,6 +1,5 @@
 package com.team8.backend.domain.membership.dto.response
 
-@JvmRecord
 data class MembershipApplyResponse(
     val applicationId: Long?,
     val message: String?,

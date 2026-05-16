@@ -111,8 +111,8 @@ class BidMyPageServiceUnitTest {
 
         // 기존 MyBidResponse DTO 구조는 유지하고 Page 컨테이너만 적용되는지 확인합니다.
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().getFirst().auctionId()).isEqualTo(10L);
-        assertThat(result.getContent().getFirst().myBidPrice()).isEqualTo(2_000L);
+        assertThat(result.getContent().getFirst().getAuctionId()).isEqualTo(10L);
+        assertThat(result.getContent().getFirst().getMyBidPrice()).isEqualTo(2_000L);
     }
 
     private Bid mockBid(Long bidderId, Long auctionId, Long bidPrice) {

@@ -83,10 +83,10 @@ public class BidQueryIntegrationTest {
         assertThat(result.getTotalPages()).isEqualTo(1);
         assertThat(result.getContent()).hasSize(3);
         assertThat(result.getContent())
-                .extracting(MyBidResponse::auctionId)
+                .extracting(MyBidResponse::getAuctionId)
                 .containsExactly(auctionC.getAuctionId(), auctionB.getAuctionId(), auctionA.getAuctionId());
         assertThat(result.getContent())
-                .extracting(MyBidResponse::myBidPrice)
+                .extracting(MyBidResponse::getMyBidPrice)
                 .containsExactly(3_100L, 2_200L, 1_300L);
     }
 
@@ -96,10 +96,10 @@ public class BidQueryIntegrationTest {
         Page<MyBidResponse> result = bidService.getMyBids(buyer.getUserId(), 0, 10);
 
         assertThat(result.getContent())
-                .extracting(MyBidResponse::auctionId)
+                .extracting(MyBidResponse::getAuctionId)
                 .doesNotContain(otherAuction.getAuctionId());
         assertThat(result.getContent())
-                .extracting(MyBidResponse::myBidPrice)
+                .extracting(MyBidResponse::getMyBidPrice)
                 .doesNotContain(4_100L);
     }
 
@@ -113,7 +113,7 @@ public class BidQueryIntegrationTest {
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getTotalPages()).isEqualTo(2);
         assertThat(result.getContent())
-                .extracting(MyBidResponse::auctionId)
+                .extracting(MyBidResponse::getAuctionId)
                 .containsExactly(auctionC.getAuctionId(), auctionB.getAuctionId());
     }
 
@@ -124,8 +124,8 @@ public class BidQueryIntegrationTest {
 
         // 두 번째 페이지에는 최신 입찰 정렬상 남은 마지막 경매 1건만 담깁니다.
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().getFirst().auctionId()).isEqualTo(auctionA.getAuctionId());
-        assertThat(result.getContent().getFirst().myBidPrice()).isEqualTo(1_300L);
+        assertThat(result.getContent().getFirst().getAuctionId()).isEqualTo(auctionA.getAuctionId());
+        assertThat(result.getContent().getFirst().getMyBidPrice()).isEqualTo(1_300L);
     }
 
     @Test

@@ -60,7 +60,7 @@ class MembershipApplicationServiceIntegrationTest {
         MembershipApplyResponse response = membershipApplicationService.apply(userDetails);
 
         // then
-        MembershipApplication application = membershipApplicationRepository.findById(response.applicationId())
+        MembershipApplication application = membershipApplicationRepository.findById(response.getApplicationId())
                 .orElseThrow();
         assertThat(application.getUser().getUserId()).isEqualTo(user.getUserId());
         assertThat(application.getStatus()).isEqualTo(MembershipStatus.PENDING);
@@ -100,7 +100,7 @@ class MembershipApplicationServiceIntegrationTest {
         MembershipApplication reviewed = membershipApplicationRepository.findById(application.getId()).orElseThrow();
         User reviewedUser = userRepository.findById(user.getUserId()).orElseThrow();
 
-        assertThat(response.status()).isEqualTo(MembershipStatus.APPROVED);
+        assertThat(response.getStatus()).isEqualTo(MembershipStatus.APPROVED);
         assertThat(reviewed.getStatus()).isEqualTo(MembershipStatus.APPROVED);
         assertThat(reviewed.getReason()).isNull();
         assertThat(reviewed.getReviewedBy()).isEqualTo(admin.getUserId());
@@ -128,7 +128,7 @@ class MembershipApplicationServiceIntegrationTest {
         MembershipApplication reviewed = membershipApplicationRepository.findById(application.getId()).orElseThrow();
         User reviewedUser = userRepository.findById(user.getUserId()).orElseThrow();
 
-        assertThat(response.status()).isEqualTo(MembershipStatus.REJECTED);
+        assertThat(response.getStatus()).isEqualTo(MembershipStatus.REJECTED);
         assertThat(reviewed.getStatus()).isEqualTo(MembershipStatus.REJECTED);
         assertThat(reviewed.getReason()).isEqualTo(reason);
         assertThat(reviewed.getReviewedBy()).isEqualTo(admin.getUserId());

@@ -6,7 +6,6 @@ import com.team8.backend.domain.user.entity.UserRole
 import java.time.LocalDateTime
 import java.util.stream.Collectors
 
-@JvmRecord
 data class UserMeResponse(
     val userId: Long,
     @JvmField val email: String,
@@ -20,14 +19,14 @@ data class UserMeResponse(
         @JvmStatic
         fun from(user: User): UserMeResponse {
             return UserMeResponse(
-                user.getUserId(),
-                user.getEmail(),
-                user.getNickname(),
-                user.getAddress(),
-                user.getPermissions().stream().map<String?> { obj: UserPermission? -> obj!!.name }
+                user.userId!!,
+                user.email,
+                user.nickname,
+                user.address,
+                user.permissions.stream().map { obj: UserPermission? -> obj!!.name }
                     .collect(Collectors.toList()),
-                user.getRole(),
-                user.getCreatedAt()
+                user.role,
+                user.createdAt
             )
         }
     }

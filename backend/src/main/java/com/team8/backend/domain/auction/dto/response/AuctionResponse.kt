@@ -8,7 +8,6 @@ import java.time.LocalDateTime
  * 8팀 경매 상품 응답 DTO
  * Kotlin 2.3.0 및 JDK 25 최적화 버전
  */
-@JvmRecord
 data class AuctionResponse(
     @JvmField val auctionId: Long? = null,
     @JvmField val sellerId: Long? = null,

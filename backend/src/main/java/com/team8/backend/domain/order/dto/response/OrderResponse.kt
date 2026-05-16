@@ -4,7 +4,6 @@ import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
 import java.time.LocalDateTime
 
-@JvmRecord
 data class OrderResponse(
     val orderId: Long,
     val auctionId: Long,
@@ -30,8 +29,8 @@ data class OrderResponse(
                 auctionId = order.auction.auctionId,
                 auctionTitle = order.auction.title,
                 auctionImageUrl = order.auction.imageUrl,
-                bidderId = order.bidder.userId,
-                sellerId = order.seller.userId,
+                bidderId = order.bidder.userId!!,
+                sellerId = order.seller.userId!!,
                 finalPrice = order.finalPrice,
                 status = order.status,
                 shippingAddress = order.shippingAddress,

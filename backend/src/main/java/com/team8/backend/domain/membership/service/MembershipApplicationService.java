@@ -68,11 +68,11 @@ public class MembershipApplicationService {
         Long reviewerId = userDetails.getUserId();
         LocalDateTime reviewedAt = LocalDateTime.now();
 
-        if (request.status() == MembershipStatus.APPROVED) {
+        if (request.getStatus() == MembershipStatus.APPROVED) {
             application.approve(reviewerId, reviewedAt);
             application.getUser().grantPermission(UserPermission.SELLER);
-        } else if (request.status() == MembershipStatus.REJECTED) {
-            application.reject(reviewerId, reviewedAt, request.reason());
+        } else if (request.getStatus() == MembershipStatus.REJECTED) {
+            application.reject(reviewerId, reviewedAt, request.getReason());
         } else {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }

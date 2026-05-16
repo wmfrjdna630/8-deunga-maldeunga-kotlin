@@ -327,7 +327,7 @@ class BidServiceTest {
 
             // 내 입찰 목록은 경매별 최신 입찰 조회 결과를 MyBidResponse Page로 변환합니다.
             assertThat(result.getContent()).hasSize(1);
-            assertThat(result.getContent().getFirst().myBidPrice()).isEqualTo(2000L);
+            assertThat(result.getContent().getFirst().getMyBidPrice()).isEqualTo(2000L);
         }
     }
 

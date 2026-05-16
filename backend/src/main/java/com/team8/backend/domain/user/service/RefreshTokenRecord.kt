@@ -3,7 +3,6 @@ package com.team8.backend.domain.user.service
 import com.team8.backend.domain.user.entity.RefreshTokenSession
 import java.time.Instant
 
-@JvmRecord
 data class RefreshTokenRecord(
     @JvmField val userId: Long,
     @JvmField val jti: String,
@@ -24,7 +23,7 @@ data class RefreshTokenRecord(
         @JvmStatic
         fun from(session: RefreshTokenSession): RefreshTokenRecord {
             return RefreshTokenRecord(
-                session.user.userId,
+                session.user.userId!!,
                 session.jti,
                 session.tokenHash,
                 session.expiresAt,

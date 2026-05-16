@@ -9,7 +9,6 @@ import com.team8.backend.global.exception.ErrorCode
 import jakarta.validation.constraints.*
 import java.time.LocalDateTime
 
-@JvmRecord
 data class AuctionCreateRequest(
     @field:NotBlank(message = "경매 제목은 필수입니다.")
     val title: String? = null,

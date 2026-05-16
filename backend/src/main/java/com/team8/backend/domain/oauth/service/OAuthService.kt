@@ -69,10 +69,13 @@ class OAuthService(
             throw CustomException(ErrorCode.OAUTH_EMAIL_CONFLICT)
         }
 
+        val encodedPassword = passwordEncoder.encode(UUID.randomUUID().toString())
+            ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+
         val email = userInfo.email ?: placeholderEmail(userInfo.provider, userInfo.oauthId)
         val user = User.createOAuth(
             email,
-            passwordEncoder.encode(UUID.randomUUID().toString()),
+            encodedPassword,
             autoNickname()
         )
         val savedUser = userRepository.save(user)

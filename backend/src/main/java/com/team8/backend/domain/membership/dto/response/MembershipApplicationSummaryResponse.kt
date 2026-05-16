@@ -4,7 +4,6 @@ import com.team8.backend.domain.membership.entity.MembershipApplication
 import com.team8.backend.domain.membership.entity.MembershipStatus
 import java.time.LocalDateTime
 
-@JvmRecord
 data class MembershipApplicationSummaryResponse(
     val applicationId: Long?,
     val userId: Long?,

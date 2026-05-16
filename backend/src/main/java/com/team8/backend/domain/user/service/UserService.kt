@@ -32,10 +32,13 @@ class UserService(
 
     @Transactional
     fun join(email: String, password: String, nickname: String, address: String?): User {
+        val u = userRepository.findByEmail(email)
         if (userRepository.findByEmail(email) != null) {
             throw CustomException(ErrorCode.DUPLICATE_EMAIL)
         }
-        val user = User.create(email, passwordEncoder.encode(password), nickname, address)
+        val encodedPassword = passwordEncoder.encode(password)
+            ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+        val user = User.create(email, encodedPassword, nickname, address)
         return userRepository.save(user)
     }
 

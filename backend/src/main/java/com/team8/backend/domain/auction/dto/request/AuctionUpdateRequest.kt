@@ -5,7 +5,6 @@ import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.PositiveOrZero
 
-@JvmRecord
 data class AuctionUpdateRequest(
     @JvmField val title: String? = null,
     @JvmField val description: String? = null,

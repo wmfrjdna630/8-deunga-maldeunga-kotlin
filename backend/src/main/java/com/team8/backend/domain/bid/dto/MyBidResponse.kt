@@ -4,7 +4,6 @@ import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.bid.entity.Bid
 import java.time.LocalDateTime
 
-@JvmRecord
 data class MyBidResponse(
     val bidId: Long?,
     val auctionId: Long?,

@@ -67,7 +67,7 @@ public class OrderQueryIntegrationTest {
         var completed = orderService.getMyOrders(seller.getUserId(), OrderHistoryRole.SELLER, OrderFilter.COMPLETED, 0, 10);
         assertThat(completed).hasSize(1);
         // Record 접근자 status() 사용
-        assertThat(completed.getContent().get(0).status()).isEqualTo(OrderStatus.NOT_PAID);
+        assertThat(completed.getContent().get(0).getStatus()).isEqualTo(OrderStatus.NOT_PAID);
     }
 
     private Order createOrder(OrderStatus status, int hoursAgo) {

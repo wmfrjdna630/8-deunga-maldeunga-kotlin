@@ -76,7 +76,7 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent()).allSatisfy(order ->
-                assertThat(order.bidderId()).isEqualTo(currentUser.getUserId()));
+                assertThat(order.getBidderId()).isEqualTo(currentUser.getUserId()));
     }
 
     @Test
@@ -87,7 +87,7 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent()).allSatisfy(order ->
-                assertThat(order.sellerId()).isEqualTo(currentUser.getUserId()));
+                assertThat(order.getSellerId()).isEqualTo(currentUser.getUserId()));
     }
 
     @Test
@@ -99,8 +99,8 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(6);
         assertThat(result.getContent()).allSatisfy(order ->
-                assertThat(order.bidderId() == (currentUser.getUserId())
-                        || order.sellerId() == (currentUser.getUserId())).isTrue());
+                assertThat(order.getBidderId() == (currentUser.getUserId())
+                        || order.getSellerId() == (currentUser.getUserId())).isTrue());
     }
 
     @Test
@@ -111,7 +111,7 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent())
-                .extracting(OrderResponse::status)
+                .extracting(OrderResponse::getStatus)
                 .containsOnly(OrderStatus.AWAITING_PAYMENT, OrderStatus.PAID, OrderStatus.DELIVERING);
     }
 
@@ -123,7 +123,7 @@ public class OrderMyPageQueryIntegrationTest {
 
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent())
-                .extracting(OrderResponse::status)
+                .extracting(OrderResponse::getStatus)
                 .containsOnly(OrderStatus.DELIVERED, OrderStatus.NOT_PAID, OrderStatus.NOT_DELIVERED);
     }
 

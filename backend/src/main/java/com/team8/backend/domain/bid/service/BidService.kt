@@ -93,7 +93,7 @@ class BidService(
             BidEvent(
                 bid.auction.auctionId,
                 bid.bidPrice,
-                bid.bidder.userId,
+                bid.bidder.userId!!,
                 bid.bidedAt.toString(),
                 bidder.nickname
             )
@@ -120,7 +120,7 @@ class BidService(
                 BidResponse(
                     bid.auction.auctionId,
                     bid.bidPrice,
-                    bid.bidder.userId,
+                    bid.bidder.userId!!,
                     bid.bidedAt,
                     bid.bidder.nickname
                 )
