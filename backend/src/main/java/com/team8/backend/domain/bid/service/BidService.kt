@@ -114,7 +114,7 @@ class BidService(
     {
 
         return bidRepository
-            .findByAuction_AuctionIdOrderByBidedAtDesc(auctionId)
+            .findByAuctionAuctionIdOrderByBidedAtDesc(auctionId)
             .map { bid ->
 
                 BidResponse(

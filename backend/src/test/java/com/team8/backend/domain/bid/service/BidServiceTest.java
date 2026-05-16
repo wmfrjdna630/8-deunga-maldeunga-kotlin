@@ -7,7 +7,6 @@ import com.team8.backend.domain.bid.dto.BidRequest;
 import com.team8.backend.domain.bid.dto.BidResponse;
 import com.team8.backend.domain.bid.dto.MyBidResponse;
 import com.team8.backend.domain.bid.entity.Bid;
-import com.team8.backend.domain.bid.event.BidEvent;
 import com.team8.backend.domain.bid.repository.BidRepository;
 import com.team8.backend.domain.order.service.PortOneService;
 import com.team8.backend.domain.user.entity.User;
@@ -301,7 +300,7 @@ class BidServiceTest {
             Bid bid1 = new Bid(bidder, auction, 2000L, FIXED_TIME);
             Bid bid2 = new Bid(bidder, auction, 1500L, FIXED_TIME.minusMinutes(5));
 
-            given(bidRepository.findByAuction_AuctionIdOrderByBidedAtDesc(AUCTION_ID))
+            given(bidRepository.findByAuctionAuctionIdOrderByBidedAtDesc(AUCTION_ID))
                     .willReturn(List.of(bid1, bid2));
 
             List<BidResponse> result = bidService.getAuctionBids(AUCTION_ID);
