@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*
 @RestController
 @RequestMapping("/api/auctions")
 
-//TODO: bidRequest 관련 부분 valid 추가필요
+// bidRequest 관련 부분 valid 추가필요
 
 class BidController(
     private val bidService: BidService)
