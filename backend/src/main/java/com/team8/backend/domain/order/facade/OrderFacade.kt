@@ -112,13 +112,10 @@ class OrderFacade(
 
         // 1. 포트원 API 연동을 위한 액세스 토큰 발급 (V2)
         val accessToken = portOneService.accessToken
-            ?: throw CustomException(ErrorCode.PORTONE_ERROR)
-
 
         // 2. 결제 고유 번호(paymentId)로 외부 결제 정보 조회
         val paymentData = portOneService.getPaymentInfo(paymentId, accessToken)
             ?: throw CustomException(ErrorCode.PORTONE_ERROR)
-
 
         // 3. 트랜잭션 목록 중 실제 결제 주체(is_primary) 데이터 추출
         val transactions = paymentData["transactions"]
