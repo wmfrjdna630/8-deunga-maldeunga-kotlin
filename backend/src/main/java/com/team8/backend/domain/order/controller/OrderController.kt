@@ -47,7 +47,7 @@ class OrderController(
     @PostMapping("/{orderId}/shipping")
     fun updateAddress(
         @PathVariable orderId: Long,
-        @Valid @RequestBody request: OrderAddressRequest,
+        @RequestBody @Valid request: OrderAddressRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ApiResponse<Unit> {
         orderFacade.updateAddress(orderId, request, userDetails.userId)
@@ -59,7 +59,7 @@ class OrderController(
     @PostMapping("/{orderId}/pay")
     fun payOrder(
         @PathVariable orderId: Long,
-        @Valid @RequestBody request: PaymentRequest,
+        @RequestBody @Valid request: PaymentRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ApiResponse<Unit> {
         orderFacade.payOrder(orderId, request.paymentId, userDetails.userId)
@@ -71,7 +71,7 @@ class OrderController(
     @PostMapping("/{orderId}/tracking")
     fun registerTracking(
         @PathVariable orderId: Long,
-        @Valid @RequestBody request: OrderTrackingRequest,
+        @RequestBody @Valid request: OrderTrackingRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ApiResponse<Unit> {
         orderFacade.registerTracking(orderId, request, userDetails.userId)
