@@ -23,7 +23,7 @@ class RealtimeProperties( ) {
 
     val isWebsocketMode: Boolean
 
-        get() = when (type!!.trim().lowercase()) {
+        get() = when (type?.trim()?.lowercase()) {
             "websocket", "ws" -> true
             else -> false
         }

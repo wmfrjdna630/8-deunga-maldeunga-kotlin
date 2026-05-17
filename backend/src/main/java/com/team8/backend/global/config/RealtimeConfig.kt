@@ -30,7 +30,7 @@ class RealtimeConfig {
 
     @Bean // BidPushPublisher Bean 등록
     fun bidPushPublisher(
-        auctionRealtimeBroadcaster: AuctionRealtimeBroadcaster? // 현재 선택된 broadcaster 주입
+        auctionRealtimeBroadcaster: AuctionRealtimeBroadcaster // 현재 선택된 broadcaster 주입
     ): BidPushPublisher {
         // 입찰 이벤트 발생 시 실시간 브로드캐스팅 수행 객체 생성
 
