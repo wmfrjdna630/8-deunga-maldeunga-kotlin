@@ -28,7 +28,7 @@ class WebSocketDisconnectListenerTest {
 
     @BeforeEach
     void setUp() {
-        interceptor = new WebSocketConnectionInterceptor();
+        interceptor = new WebSocketConnectionInterceptor(0);
         ReflectionTestUtils.setField(interceptor, "maxConnections", 3);
         disconnectListener = new WebSocketDisconnectListener(interceptor);
     }

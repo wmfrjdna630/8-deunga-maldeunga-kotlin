@@ -29,7 +29,7 @@ class WebSocketConnectionInterceptorTest {
 
     @BeforeEach
     void setUp() {
-        interceptor = new WebSocketConnectionInterceptor();
+        interceptor = new WebSocketConnectionInterceptor(0);
         // @Value 필드 직접 주입 (스프링 컨텍스트 없이)
         ReflectionTestUtils.setField(interceptor, "maxConnections", 3);
 
