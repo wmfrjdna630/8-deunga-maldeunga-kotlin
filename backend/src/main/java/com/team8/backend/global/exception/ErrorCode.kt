@@ -1,13 +1,12 @@
-package com.team8.backend.global.exception;
+package com.team8.backend.global.exception
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatus
 
-@Getter
-@RequiredArgsConstructor
-public enum ErrorCode {
-
+enum class ErrorCode(
+    val httpStatus: HttpStatus,
+    val code: String,
+    val message: String
+) {
     // COMMON
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "400-1", "잘못된 요청입니다."),
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "400-2", "입력값을 확인해주세요."),
@@ -46,11 +45,13 @@ public enum ErrorCode {
     SHIPPING_ALREADY_STARTED(HttpStatus.BAD_REQUEST, "400-19", "이미 배송이 시작되어 주소를 변경할 수 없습니다."),
     PAYMENT_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "400-26", "실제 결제 금액이 주문 금액과 일치하지 않습니다."),
     PORTONE_ERROR(HttpStatus.BAD_REQUEST, "400-27", "포트원 결제 검증 중 오류가 발생했습니다."),
+
     // BID
     BID_TOO_LOW(HttpStatus.BAD_REQUEST, "400-10", "입찰 금액이 너무 낮습니다."),
     INVALID_BID_UNIT(HttpStatus.BAD_REQUEST, "400-11", "최소 입찰 단위를 지켜주세요."),
     SELF_BIDDING(HttpStatus.BAD_REQUEST, "400-12", "본인 경매에는 입찰할 수 없습니다."),
     CONCURRENT_BID(HttpStatus.CONFLICT, "409-2", "입찰이 동시에 처리되었습니다. 다시 시도해주세요."),
+
     // AUCTION
     INVALID_AUCTION_STATE(HttpStatus.BAD_REQUEST, "400-13", "종료된 경매입니다."),
     AUCTION_ALREADY_STARTED(HttpStatus.BAD_REQUEST, "400-14", "이미 시작된 경매는 수정할 수 없습니다."),
@@ -62,9 +63,5 @@ public enum ErrorCode {
     IMAGE_REQUIRED(HttpStatus.BAD_REQUEST, "400-23", "상품 이미지는 필수입니다."),
     INVALID_IMAGE_URL(HttpStatus.BAD_REQUEST, "400-24", "유효하지 않은 이미지 URL 형식입니다."),
     IMAGE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-3", "이미지 업로드에 실패했습니다."),
-    IMAGE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-2", "이미지 파일 삭제에 실패했습니다.");
-
-    private final HttpStatus httpStatus;
-    private final String code;
-    private final String message;
+    IMAGE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-2", "이미지 파일 삭제에 실패했습니다.")
 }

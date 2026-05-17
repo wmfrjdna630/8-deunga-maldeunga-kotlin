@@ -29,9 +29,9 @@ class UserController(
 ) {
 
     @PostMapping("/signup")
-    fun signup(@RequestBody @Valid request: SignupRequest): ResponseEntity<ApiResponse<Void>> {
+    fun signup(@RequestBody @Valid request: SignupRequest): ResponseEntity<ApiResponse<Unit>> {
         userService.join(request.email, request.password, request.nickname, request.address)
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(null))
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success())
     }
 
     @PostMapping("/login")
@@ -61,10 +61,10 @@ class UserController(
     fun logout(
         @CookieValue(name = "refreshToken", required = false) refreshToken: String?,
         response: HttpServletResponse
-    ): ApiResponse<Void> {
+    ): ApiResponse<Unit> {
         userService.logout(refreshToken)
         cookieProvider.clearRefreshTokenCookie(response)
-        return ApiResponse.success(null)
+        return ApiResponse.success()
     }
 
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
