@@ -17,8 +17,10 @@ object AuctionSpecification {
      * 특정 경매 상태 목록에 포함되는지 여부 조건
      */
     fun statusIn(statuses: List<AuctionStatus>): Specification<Auction> =
-        Specification { root, _, _ ->
-            root.get<AuctionStatus>("status").`in`(statuses as Collection<*>)
+        Specification { root, _, cb ->
+            val inClause = cb.`in`(root.get<AuctionStatus>("status"))
+            statuses.forEach { inClause.value(it) }
+            inClause
         }
 
     /**
