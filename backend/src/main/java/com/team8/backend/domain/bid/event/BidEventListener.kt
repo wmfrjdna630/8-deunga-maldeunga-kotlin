@@ -4,7 +4,6 @@ import com.team8.backend.domain.bid.event.publisher.BidPushPublisher
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event
 
 @Component
 class BidEventListener(
