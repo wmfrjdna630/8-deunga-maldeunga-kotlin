@@ -5,8 +5,6 @@ plugins {
     kotlin("plugin.spring") version "2.3.0"
     kotlin("plugin.jpa") version "2.3.0"
     kotlin("plugin.allopen") version "2.3.0"
-    // TODO: java migration 후 제거
-    kotlin("plugin.lombok") version "2.3.0"
     id("org.springframework.boot") version "4.0.5"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
@@ -24,11 +22,6 @@ java {
 
 repositories {
     mavenCentral()
-}
-
-// TODO: java migration 후 제거
-kapt {
-    keepJavacAnnotationProcessors = true
 }
 
 dependencies {
@@ -60,10 +53,6 @@ dependencies {
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
-
-    // TODO: lombok은 java 남아있는동안만 유지
-    compileOnly("org.projectlombok:lombok")
-    annotationProcessor("org.projectlombok:lombok")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
