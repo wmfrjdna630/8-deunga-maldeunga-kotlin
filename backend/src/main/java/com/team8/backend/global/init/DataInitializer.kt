@@ -32,135 +32,77 @@ class DataInitializer(
     override fun run(args: ApplicationArguments) {
         if (userRepository.count() > 0) return
 
-        val encodedPassword = passwordEncoder.encode("1234")
+        val encodedPassword = passwordEncoder.encode("1234")?: throw IllegalStateException("Password encoding failed")
 
-        // ── USERS ──────────────────────────────────────────────
-        var seller1 = User.create("seller1@test.com", encodedPassword!!, "판매왕김씨", "서울 강남구")
-        seller1.grantPermission(UserPermission.SELLER)
-        seller1 = userRepository.save(seller1)
+        // ── USERS (전부 val로 변경) ──────────────────────────────
+        // .apply 블록 안에서 권한을 준 뒤, 통째로 빌려다 save()에 집어넣어 val로 확정!
+        val seller1 = userRepository.save(
+            User.create("seller1@test.com", encodedPassword, "판매왕김씨", "서울 강남구").apply {
+                grantPermission(UserPermission.SELLER)
+            }
+        )
 
-        var seller2 = User.create("seller2@test.com", encodedPassword, "중고천재", "부산 해운대구")
-        seller2 = userRepository.save(seller2)
+        val seller2 = userRepository.save(User.create("seller2@test.com", encodedPassword, "중고천재", "부산 해운대구"))
+        val buyer1 = userRepository.save(User.create("buyer1@test.com", encodedPassword, "입찰러A", "대전 유성구"))
+        val buyer2 = userRepository.save(User.create("buyer2@test.com", encodedPassword, "입찰러B", "대구 수성구"))
+        val admin = userRepository.save(User.createAdmin("admin@test.com", encodedPassword, "관리자", "서울"))
 
-        var buyer1 = User.create("buyer1@test.com", encodedPassword, "입찰러A", "대전 유성구")
-        buyer1 = userRepository.save(buyer1)
-
-        var buyer2 = User.create("buyer2@test.com", encodedPassword, "입찰러B", "대구 수성구")
-        buyer2 = userRepository.save(buyer2)
-
-        val admin = User.createAdmin("admin@test.com", encodedPassword, "관리자", "서울")
-        userRepository.save(admin)
-
-        // ── AUCTIONS ───────────────────────────────────────────
+        // ── AUCTIONS (전부 val로 변경 및 save() 결과 직배송) ─────────────────
         // 1. 바로 낙찰됨
-        var auction1 = Auction.builder()
-            .seller(seller1)
-            .title("아이폰 14")
-            .imageUrl("/images/img1.jpg")
-            .description("거의 새상품")
-            .startPrice(500000L)
-            .currentPrice(650000L)
-            .lastBidder(buyer1)
-            .bidUnit(10000)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(LocalDateTime.of(2026, 4, 10, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 4, 20, 10, 0))
-            .version(1L)
-            .deletedAt(null)
-            .build()
-        auction1 = auctionRepository.save(auction1)
+        val auction1 = auctionRepository.save(
+            Auction(
+                null, seller1, "아이폰 14", "/images/img1.jpg", "거의 새상품", 500000L, 650000L,
+                buyer1, 10000, AuctionStatus.ONGOING, LocalDateTime.of(2026, 4, 10, 10, 0),
+                LocalDateTime.of(2026, 4, 20, 10, 0), 1L, null
+            )
+        )
 
         // 2. 낙찰 완료
-        var auction2 = Auction.builder()
-            .seller(seller1)
-            .title("맥북 프로")
-            .imageUrl("/images/img2.jpg")
-            .description("M1 16GB")
-            .startPrice(1000000L)
-            .currentPrice(1300000L)
-            .lastBidder(buyer2)
-            .bidUnit(50000)
-            .status(AuctionStatus.WON)
-            .startedAt(LocalDateTime.of(2026, 3, 1, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 3, 5, 10, 0))
-            .version(2L)
-            .deletedAt(null)
-            .build()
-        auction2 = auctionRepository.save(auction2)
+        val auction2 = auctionRepository.save(
+            Auction(
+                null, seller1, "맥북 프로", "/images/img2.jpg", "M1 16GB", 1000000L, 1300000L,
+                buyer2, 50000, AuctionStatus.WON, LocalDateTime.of(2026, 3, 1, 10, 0),
+                LocalDateTime.of(2026, 3, 5, 10, 0), 2L, null
+            )
+        )
 
         // 3. 유찰
-        val auction3 = Auction.builder()
-            .seller(seller2)
-            .title("갤럭시 탭")
-            .imageUrl("/images/img3.jpg")
-            .description("사용감 있음")
-            .startPrice(300000L)
-            .currentPrice(300000L)
-            .lastBidder(null)
-            .bidUnit(10000)
-            .status(AuctionStatus.UNSOLD)
-            .startedAt(LocalDateTime.of(2026, 3, 1, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 3, 3, 10, 0))
-            .version(1L)
-            .deletedAt(null)
-            .build()
-        auctionRepository.save(auction3)
+        val auction3 = auctionRepository.save(
+            Auction(
+                null, seller2, "갤럭시 탭", "/images/img3.jpg", "사용감 있음", 300000L, 300000L,
+                null, 10000, AuctionStatus.UNSOLD, LocalDateTime.of(2026, 3, 1, 10, 0),
+                LocalDateTime.of(2026, 3, 3, 10, 0), 1L, null
+            )
+        )
 
-        // 4. 취소 (bid, order에서 미사용)
-        val auction4 = Auction.builder()
-            .seller(seller2)
-            .title("에어팟")
-            .imageUrl("/images/img4.jpg")
-            .description("미개봉")
-            .startPrice(150000L)
-            .currentPrice(150000L)
-            .lastBidder(null)
-            .bidUnit(5000)
-            .status(AuctionStatus.CANCELED)
-            .startedAt(LocalDateTime.of(2026, 4, 1, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 4, 2, 10, 0))
-            .version(1L)
-            .deletedAt(null)
-            .build()
-        auctionRepository.save(auction4)
+        // 4. 취소
+        val auction4 = auctionRepository.save(
+            Auction(
+                null, seller2, "에어팟", "/images/img4.jpg", "미개봉", 150000L, 150000L,
+                null, 5000, AuctionStatus.CANCELED, LocalDateTime.of(2026, 4, 1, 10, 0),
+                LocalDateTime.of(2026, 4, 2, 10, 0), 1L, null
+            )
+        )
 
-        // 5. 입찰이 진행 중인 새로운 경매 
-        val auction5 = Auction.builder()
-            .seller(seller2) // 중고천재가 판매
-            .title("아이패드 에어 5세대")
-            .imageUrl("/images/img5.jpg")
-            .description("거의 안 썼어요. 풀박스입니다.")
-            .startPrice(700000L)
-            .currentPrice(750000L)
-            .lastBidder(buyer1) // 입찰러A가 최고가 입찰 중
-            .bidUnit(10000)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(LocalDateTime.of(2026, 4, 15, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 4, 28, 10, 0)) // 28일 마감 (넉넉한 기한)
-            .version(1L)
-            .deletedAt(null)
-            .build()
-        auctionRepository.save(auction5)
+        // 5. 입찰이 진행 중인 새로운 경매
+        val auction5 = auctionRepository.save(
+            Auction(
+                null, seller2, "아이패드 에어 5세대", "/images/img5.jpg", "거의 안 썼어요. 풀박스입니다.", 700000L, 750000L,
+                buyer1, 10000, AuctionStatus.ONGOING, LocalDateTime.of(2026, 4, 15, 10, 0),
+                LocalDateTime.of(2026, 4, 28, 10, 0), 1L, null
+            )
+        )
 
         // 6. 입찰자 없이 진행 중인 경매
-        val auction6 = Auction.builder()
-            .seller(seller1)
-            .title("소니 WH-1000XM5 헤드폰")
-            .imageUrl("/images/img6.jpg")
-            .description("노이즈 캔슬링 최상급, 한 달 사용.")
-            .startPrice(200000L)
-            .currentPrice(200000L)
-            .lastBidder(null)
-            .bidUnit(5000)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(LocalDateTime.of(2026, 4, 20, 10, 0))
-            .endedAt(LocalDateTime.of(2026, 4, 30, 10, 0))
-            .version(1L)
-            .deletedAt(null)
-            .build()
-        auctionRepository.save(auction6)
+        val auction6 = auctionRepository.save(
+            Auction(
+                null, seller1, "소니 WH-1000XM5 헤드폰", "/images/img6.jpg", "노이즈 캔슬링 최상급, 한 달 사용.", 200000L, 200000L,
+                null, 5000, AuctionStatus.ONGOING, LocalDateTime.of(2026, 4, 20, 10, 0),
+                LocalDateTime.of(2026, 4, 30, 10, 0), 1L, null
+            )
+        )
 
-        // ── BIDS ───────────────────────────────────────────────
+        // ── BIDS (아래 연산문들은 위에서 벼려진 확실한 val 변수들을 그대로 흡수합니다) ──
         bidRepository.save(Bid(buyer1, auction1, 510000L, LocalDateTime.of(2026, 4, 10, 11, 0)))
         bidRepository.save(Bid(buyer2, auction1, 600000L, LocalDateTime.of(2026, 4, 10, 12, 0)))
         bidRepository.save(Bid(buyer1, auction1, 650000L, LocalDateTime.of(2026, 4, 10, 13, 0)))
@@ -170,7 +112,6 @@ class DataInitializer(
         bidRepository.save(Bid(buyer2, auction2, 1300000L, LocalDateTime.of(2026, 3, 3, 13, 0)))
 
         // ── ORDERS ─────────────────────────────────────────────
-        // 1. 정상 결제 + 배송 완료
         val order1 = Order(
             auction2, buyer2, seller1,
             1300000L, buyer2.address,
@@ -181,14 +122,5 @@ class DataInitializer(
         order1.startDelivery("TRACK1234")
         order1.completeDelivery()
         orderRepository.save(order1)
-
-        // 2. 결제 대기 중 (auction1 자동 생성 됨)
-        // 여기서 수동으로 Order를 생성하면 auction1 하나로 2개의 Order가 생성되려 해서 에러 발생
-        /*        Order order2 = new Order(
-                auction1, buyer1, seller1,
-                650000L,buyer1.getAddress(),
-                LocalDateTime.of(2026, 4, 21, 10, 0)
-        );
-        orderRepository.save(order2);*/
     }
 }

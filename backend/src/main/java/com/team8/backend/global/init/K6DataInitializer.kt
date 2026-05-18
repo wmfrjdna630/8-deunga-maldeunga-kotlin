@@ -26,31 +26,36 @@ class K6DataInitializer(
         if (userRepository.count() > 0) {
             return  // 재시작 시 중복 시딩 방지 (ddl-auto: update 환경)
         }
-        val encodedPw = passwordEncoder.encode("Test1234!")
+        val encodedPw = passwordEncoder.encode("Test1234!")?: throw IllegalStateException("Password encoding failed")
 
-        val seller = User.create("seller@k6.test", encodedPw!!, "K6Seller", "Seoul")
+        val seller = User.create("seller@k6.test", encodedPw, "K6Seller", "Seoul")
         userRepository.save(seller)
 
         for (i in 1..10) {
             userRepository.save(
-                User.create("buyer" + i + "@k6.test", encodedPw, "Buyer" + i, "Seoul")
+                User.create("buyer$i@k6.test", encodedPw, "Buyer$i", "Seoul")
             )
         }
 
         val now = LocalDateTime.now()
         for (i in 1..20) {
             auctionRepository.save(
-                Auction.builder()
-                    .seller(seller)
-                    .title("K6 Test Auction " + i)
-                    .description("load test")
-                    .startPrice(10000L)
-                    .currentPrice(10000L)
-                    .bidUnit(1000)
-                    .status(AuctionStatus.ONGOING)
-                    .startedAt(now.minusHours(1))
-                    .endedAt(now.plusHours(48))
-                    .build()
+                Auction(
+                    null,
+                    seller,
+                    "K6 Test Auction $i",
+                    "/images/default.jpg",
+                    "load test",
+                    10000L,
+                    10000L,
+                    null,
+                    1000,
+                    AuctionStatus.ONGOING,
+                    now.minusHours(1),
+                    now.plusHours(48),
+                    0L,
+                    null
+                )
             )
         }
     }

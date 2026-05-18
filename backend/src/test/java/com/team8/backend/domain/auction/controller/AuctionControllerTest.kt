@@ -46,7 +46,6 @@ internal class AuctionControllerTest {
             .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
             .build()
 
-        // 💡 이메일 앞에 'auction_'을 붙여서 다른 테스트 클래스들의 가짜 데이터와 절대 겹치지 않게 격리합니다!
         val normalUser = userRepository.save(User.create("auction_normal@test.com", "pw", "일반유저", "서울"))
         val sellerUser = User.create("auction_seller@test.com", "pw", "판매자유저", "부산")
         sellerUser.grantPermission(UserPermission.SELLER)
@@ -59,18 +58,10 @@ internal class AuctionControllerTest {
     }
 
     private fun auction(title: String, price: Long, seller: User): Auction {
-        return Auction.builder()
-            .seller(seller)
-            .title(title)
-            .imageUrl("/img.jpg")
-            .description("설명")
-            .startPrice(price)
-            .currentPrice(price)
-            .bidUnit(1000)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(NOW.plusDays(1))
-            .endedAt(NOW.plusDays(3))
-            .build()
+        return Auction(
+            null, seller, title, "/img.jpg", "설명", price, price, null, 1000,
+            AuctionStatus.ONGOING, NOW.plusDays(1), NOW.plusDays(3), 0L, null
+        )
     }
 
     @Test
@@ -147,18 +138,11 @@ internal class AuctionControllerTest {
     @DisplayName("deletedAt이 있는 경매는 결과에서 제외")
     fun getAuctions_excludesDeletedAuctions() {
         val seller = userRepository.save(User.create("del@test.com", "pw", "삭제유저", null))
-        val deleted = Auction.builder()
-            .seller(seller)
-            .title("삭제된 상품")
-            .imageUrl("/img.jpg")
-            .description("삭제됨")
-            .startPrice(100000L)
-            .currentPrice(100000L)
-            .bidUnit(1000)
-            .status(AuctionStatus.CANCELED)
-            .startedAt(NOW.plusDays(1))
-            .endedAt(NOW.plusDays(3))
-            .build()
+
+        val deleted = Auction(
+            null, seller, "삭제된 상품", "/img.jpg", "삭제됨", 100000L, 100000L, null, 1000,
+            AuctionStatus.CANCELED, NOW.plusDays(1), NOW.plusDays(3), 0L, null
+        )
         deleted.withdraw()
         auctionRepository.save(deleted)
 
@@ -293,17 +277,9 @@ internal class AuctionControllerTest {
     }
 
     private fun auctionWithStatus(title: String, price: Long, seller: User, status: AuctionStatus): Auction {
-        return Auction.builder()
-            .seller(seller)
-            .title(title)
-            .imageUrl("/img.jpg")
-            .description("설명")
-            .startPrice(price)
-            .currentPrice(price)
-            .bidUnit(1000)
-            .status(status)
-            .startedAt(NOW.plusDays(1))
-            .endedAt(NOW.plusDays(3))
-            .build()
+        return Auction(
+            null, seller, title, "/img.jpg", "설명", price, price, null, 1000,
+            status, NOW.plusDays(1), NOW.plusDays(3), 0L, null
+        )
     }
 }
