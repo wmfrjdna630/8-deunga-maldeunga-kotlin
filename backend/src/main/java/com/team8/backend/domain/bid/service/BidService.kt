@@ -89,7 +89,7 @@ class BidService(
 
         eventPublisher.publishEvent(
             BidEvent(
-                bid.auction.auctionId,
+                auction.id,
                 bid.bidPrice,
                 bid.bidder.userId!!,
                 bid.bidedAt.toString(),
@@ -100,8 +100,8 @@ class BidService(
         log.info("[BidService] 이벤트발행종료")
 
         return BidResponse(
-            auction.auctionId,
-            auction.currentPrice ?: 0,
+            auction.id,
+            auction.currentPrice,
             auction.lastBidder?.userId ?: 0,
             auction.lastBidder?.createdAt ?: LocalDateTime.now(),
             auction.lastBidder?.nickname ?: "unknown"
@@ -114,9 +114,8 @@ class BidService(
         return bidRepository
             .findByAuctionAuctionIdOrderByBidedAtDesc(auctionId)
             .map { bid ->
-
                 BidResponse(
-                    bid.auction.auctionId,
+                    bid.auction.id,
                     bid.bidPrice,
                     bid.bidder.userId!!,
                     bid.bidedAt,

@@ -4,7 +4,6 @@ import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.bid.dto.BidRequest
-import com.team8.backend.domain.bid.dto.BidResponse
 import com.team8.backend.domain.bid.entity.Bid
 import com.team8.backend.domain.bid.event.BidEvent
 import com.team8.backend.domain.bid.repository.BidRepository
@@ -140,7 +139,7 @@ internal class BidServiceCreateBidPublishUnitTest {
 
             val auction = Mockito.mock(Auction::class.java)
 
-            given(auction.auctionId).willReturn(auctionId)
+            given(auction.id).willReturn(auctionId)
             given(auction.seller).willReturn(seller)
             given(auction.currentPrice).willReturn(currentPrice)
             given(auction.bidUnit).willReturn(bidUnit.toInt())

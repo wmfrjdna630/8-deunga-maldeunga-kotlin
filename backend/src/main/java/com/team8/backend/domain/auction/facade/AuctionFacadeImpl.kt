@@ -38,7 +38,6 @@ class AuctionFacadeImpl(
 
     @Transactional
     override fun createAuction(userId: Long, request: AuctionCreateRequest, image: ImageFile): AuctionResponse {
-        // 이미지가 필수라면 컨트롤러나 앞단에서 검증하지만, 파일이 넘어왔을 때만 업로드하도록 안전하게 처리
         val imageUrl = imageService.upload(image, "auction")
         eventPublisher.publishEvent(ImageUploadEvent(imageUrl))
 
@@ -62,8 +61,7 @@ class AuctionFacadeImpl(
             throw CustomException(ErrorCode.AUCTION_HAS_BID)
         }
 
-        // 실제 스토리지 파일 삭제
-        imageService.delete(auction.imageUrl)
+        auction.imageUrl?.let { imageService.delete(it) }
         auctionDomainService.delete(auction)
     }
 
@@ -80,14 +78,12 @@ class AuctionFacadeImpl(
 
         val oldImageUrl = auction.imageUrl
 
-        // 새 이미지가 들어온 경우에만 스토리지에 업로드
         val imageUrl = image?.let {
             val newImageUrl = imageService.upload(it, "auction")
             eventPublisher.publishEvent(ImageUploadEvent(newImageUrl))
             newImageUrl
         } ?: oldImageUrl
 
-        // 코틀린 엘비스 연산자(?:)로 자바식 장황한 if-else 3항연산 대치
         val updatedRequest = AuctionUpdateRequest(
             title = request?.title ?: auction.title,
             description = request?.description ?: auction.description,
@@ -99,7 +95,6 @@ class AuctionFacadeImpl(
 
         auction.update(updatedRequest)
 
-        // 진짜로 이미지가 바뀐 경우(새로 업로드된 경우)에만 옛날 이미지를 스토리지에서 삭제
         if (imageUrl != oldImageUrl && !oldImageUrl.isNullOrBlank()) {
             imageService.delete(oldImageUrl)
         }
@@ -117,12 +112,12 @@ class AuctionFacadeImpl(
         auction.close()
 
         if (auction.status == AuctionStatus.WON) {
-            orderService.createOrder(auction, auction.lastBidder, auction.currentPrice)
+            orderService.createOrder(auction, auction.winner, auction.currentPrice)
         }
 
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
             override fun afterCommit() {
-                eventPublisher.publishEvent(AuctionEvent(auction.auctionId))
+                eventPublisher.publishEvent(AuctionEvent(auction.id))
             }
         })
     }

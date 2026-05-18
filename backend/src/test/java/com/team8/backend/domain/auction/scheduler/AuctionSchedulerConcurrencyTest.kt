@@ -58,7 +58,6 @@ internal class AuctionSchedulerConcurrencyTest {
         val bidder = userRepository.save<User>(create("b@c.com", "p", "B", "서울"))
 
         // 마감 직전 상태의 경매 생성
-        // [수정] 빌더 패턴을 완전히 제거하고 대상 Java 엔티티 생성자 필드 순서 스펙(14개 필드)에 맞춰 다이렉트 주입
         val a = auctionRepository.save(
             Auction(
                 null,
@@ -78,8 +77,8 @@ internal class AuctionSchedulerConcurrencyTest {
             )
         )
 
-        this.auctionId = a.auctionId
-        this.bidderId = bidder.userId!!
+        this.auctionId = checkNotNull(a.auctionId) { "테스트용 경매 ID 저장 실패" }
+        this.bidderId = checkNotNull(bidder.userId) { "테스트용 입찰자 ID 저장 실패" }
         tm.commit(status)
     }
 
@@ -91,7 +90,6 @@ internal class AuctionSchedulerConcurrencyTest {
         val latch = CountDownLatch(2)
 
         // 스레드 1: 스케줄러 마감 시도 (JPA 낙관적 락 기반)
-        // [수정] 코틀린 SAM 변환을 활용하여 Runnable 명시 선언문 제거하고 람다 블록으로 축약
         executorService.submit {
             try {
                 auctionFacade.closeAuction(auctionId)
@@ -105,7 +103,7 @@ internal class AuctionSchedulerConcurrencyTest {
         // 스레드 2: 사용자가 입찰 시도 (DB 원자적 업데이트 기반)
         executorService.submit {
             try {
-                // 💡 원자적 업데이트 로직이 담긴 서비스 호출
+                // 원자적 업데이트 로직이 담긴 서비스 호출
                 bidService.createBid(bidderId, BidRequest(auctionId, 2000L))
             } catch (ignored: Exception) {
                 // 마감이 먼저 성공하여 상태가 바뀌면 쿼리 조건 불일치로 실패
@@ -118,11 +116,12 @@ internal class AuctionSchedulerConcurrencyTest {
 
         val result = auctionRepository.findById(auctionId).get()
 
-        // 정합성 검증: 
+        // 정합성 검증:
         // 1. 입찰이 먼저면 -> ONGOING (시간 연장됨)
         // 2. 마감이 먼저면 -> WON 또는 UNSOLD
         // 결과가 섞이거나 에러로 인해 데이터가 깨지면 안 됨
-        AssertionsForClassTypes.assertThat(result.getStatus())
+
+        AssertionsForClassTypes.assertThat(result.status)
             .isIn(AuctionStatus.ONGOING, AuctionStatus.WON, AuctionStatus.UNSOLD)
     }
 

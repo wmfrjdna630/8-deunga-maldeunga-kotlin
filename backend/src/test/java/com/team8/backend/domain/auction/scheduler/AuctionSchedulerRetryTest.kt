@@ -33,7 +33,8 @@ internal class AuctionSchedulerRetryTest {
     fun retry_OnOptimisticLock() {
         // Given
         val mockAuction = Mockito.mock(Auction::class.java)
-        given(mockAuction.auctionId).willReturn(1L) // 프로퍼티 접근법으로 간소화
+
+        given(mockAuction.id).willReturn(1L)
 
         // 💡 Slice 객체 모킹
         val mockSlice: Slice<Auction> = SliceImpl(listOf(mockAuction))

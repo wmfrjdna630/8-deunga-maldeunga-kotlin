@@ -73,6 +73,10 @@ class BidQueryIntegrationTest {
     @Test
     @DisplayName("로그인 사용자 기준으로 경매별 최신 입찰 1건만 조회한다")
     fun 로그인_사용자_기준으로_경매별_최신_입찰_1건만_조회한다() {
+        val auctionIdA = checkNotNull(auctionA.auctionId) { "auctionA ID 누락" }
+        val auctionIdB = checkNotNull(auctionB.auctionId) { "auctionB ID 누락" }
+        val auctionIdC = checkNotNull(auctionC.auctionId) { "auctionC ID 누락" }
+
         val result = bidService.getMyBids(buyer.userId!!, 0, 10)
 
         // 전체 Bid 로그는 7건이지만 /bids/me 정책상 경매별 최신 입찰 1건씩만 3건으로 조회되어야 합니다.
@@ -82,7 +86,7 @@ class BidQueryIntegrationTest {
         assertThat(result.content).hasSize(3)
         assertThat(result.content)
             .extracting<Long>(MyBidResponse::auctionId)
-            .containsExactly(auctionC.getAuctionId(), auctionB.getAuctionId(), auctionA.getAuctionId())
+            .containsExactly(auctionIdC, auctionIdB, auctionIdA)
         assertThat(result.content)
             .extracting<Long>(MyBidResponse::myBidPrice)
             .containsExactly(3_100L, 2_200L, 1_300L)
@@ -91,11 +95,13 @@ class BidQueryIntegrationTest {
     @Test
     @DisplayName("다른 사용자의 입찰 내역은 조회되지 않는다")
     fun 다른_사용자의_입찰_내역은_조회되지_않는다() {
+        val otherAuctionId = checkNotNull(otherAuction.auctionId) { "otherAuction ID 누락" }
+
         val result = bidService.getMyBids(buyer.userId!!, 0, 10)
 
         assertThat(result.content)
             .extracting<Long>(MyBidResponse::auctionId)
-            .doesNotContain(otherAuction.getAuctionId())
+            .doesNotContain(otherAuctionId)
         assertThat(result.content)
             .extracting<Long>(MyBidResponse::myBidPrice)
             .doesNotContain(4_100L)
@@ -104,6 +110,9 @@ class BidQueryIntegrationTest {
     @Test
     @DisplayName("page=0 size=2이면 첫 페이지 2건과 total 정보를 반환한다")
     fun page_0_size_2이면_첫_페이지_2건과_total_정보를_반환한다() {
+        val auctionIdB = checkNotNull(auctionB.auctionId) { "auctionB ID 누락" }
+        val auctionIdC = checkNotNull(auctionC.auctionId) { "auctionC ID 누락" }
+
         val result = bidService.getMyBids(buyer.userId!!, 0, 2)
 
         // Page content는 2건으로 잘리지만 totalElements는 경매별 최신 입찰 3건 전체를 기준으로 계산됩니다.
@@ -112,17 +121,19 @@ class BidQueryIntegrationTest {
         assertThat(result.totalPages).isEqualTo(2)
         assertThat(result.content)
             .extracting<Long>(MyBidResponse::auctionId)
-            .containsExactly(auctionC.getAuctionId(), auctionB.getAuctionId())
+            .containsExactly(auctionIdC, auctionIdB)
     }
 
     @Test
     @DisplayName("page=1 size=2이면 두 번째 페이지 1건을 반환한다")
     fun page_1_size_2이면_두_번째_페이지_1건을_반환한다() {
+        val auctionIdA = checkNotNull(auctionA.auctionId) { "auctionA ID 누락" }
+
         val result = bidService.getMyBids(buyer.userId!!, 1, 2)
 
         // 두 번째 페이지에는 최신 입찰 정렬상 남은 마지막 경매 1건만 담깁니다.
         assertThat(result.content).hasSize(1)
-        assertThat(result.content.first().auctionId).isEqualTo(auctionA.getAuctionId())
+        assertThat(result.content.first().auctionId).isEqualTo(auctionIdA)
         assertThat(result.content.first().myBidPrice).isEqualTo(1_300L)
     }
 

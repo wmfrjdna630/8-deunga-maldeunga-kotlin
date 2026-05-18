@@ -50,7 +50,8 @@ class AuctionAtomicBidConcurrencyTest {
         val seller = userRepository.save<User>(create("seller@atomic.com", "pw", "판매자", "서울"))
         for (i in 0..99) {
             val bidder = userRepository.save<User>(create("bidder$i@atomic.com", "pw", "입찰자$i", "서울"))
-            bidderIds.add(bidder.userId!!)
+            val validBidderId = checkNotNull(bidder.userId) { "테스트용 입찰자 ID 생성 실패" }
+            bidderIds.add(validBidderId)
         }
 
         // 3. 넉넉한 기한의 경매 생성 (중간에 마감되지 않도록 함)
@@ -72,7 +73,7 @@ class AuctionAtomicBidConcurrencyTest {
                 null
             )
         )
-        this.auctionId = auction.auctionId
+        this.auctionId = checkNotNull(auction.auctionId) { "테스트용 경매 ID 저장 실패" }
         tm.commit(status)
     }
 

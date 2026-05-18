@@ -24,12 +24,10 @@ class WebSocketConnectionInterceptor(
         wsHandler: WebSocketHandler,
         attributes: MutableMap<String, Any>
     ): Boolean {
-        val ip = request.remoteAddress.address
-            ?.hostAddress
-            ?: run {
-                logger.warn("RemoteAddress is null")
-                return false
-            }
+        val ip = request.remoteAddress?.address?.hostAddress ?: run {
+            logger.warn("RemoteAddress is null")
+            return false
+        }
 
         attributes["ip"] = ip
 

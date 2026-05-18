@@ -26,7 +26,7 @@ data class OrderResponse(
         fun from(order: Order): OrderResponse {
             return OrderResponse(
                 orderId = order.orderId,
-                auctionId = order.auction.auctionId,
+                auctionId = order.auction.id,
                 auctionTitle = order.auction.title,
                 auctionImageUrl = order.auction.imageUrl,
                 bidderId = order.bidder.userId!!,

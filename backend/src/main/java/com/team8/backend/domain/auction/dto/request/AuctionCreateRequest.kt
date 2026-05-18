@@ -43,17 +43,21 @@ data class AuctionCreateRequest(
             throw CustomException(ErrorCode.IMAGE_REQUIRED)
         }
 
-        return Auction.builder()
-            .seller(seller)
-            .title(title)
-            .description(description)
-            .imageUrl(imageUrl)
-            .startPrice(startPrice)
-            .currentPrice(startPrice)
-            .bidUnit(bidUnit)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(startedAt)
-            .endedAt(endedAt)
-            .build()
+        return Auction(
+            auctionId = null,
+            seller = requireNotNull(seller) { "경매 판매자 정보가 누락되었습니다." },
+            title = requireNotNull(title) { "경매 제목이 누락되었습니다." },
+            imageUrl = imageUrl,
+            description = description,
+            startPrice = requireNotNull(startPrice) { "시작가가 누락되었습니다." },
+            currentPrice = requireNotNull(startPrice) { "시작가가 누락되었습니다." },
+            lastBidder = null,
+            bidUnit = requireNotNull(bidUnit) { "입찰 단위가 누락되었습니다." },
+            status = AuctionStatus.ONGOING,
+            startedAt = requireNotNull(startedAt) { "경매 시작 시간이 누락되었습니다." },
+            endedAt = requireNotNull(endedAt) { "경매 종료 시간이 누락되었습니다." },
+            version = 0L,
+            deletedAt = null
+        )
     }
 }

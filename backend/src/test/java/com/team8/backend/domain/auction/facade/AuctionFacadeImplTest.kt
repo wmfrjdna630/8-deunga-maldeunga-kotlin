@@ -156,7 +156,7 @@ internal class AuctionFacadeImplTest {
 
             whenever(auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)).thenReturn(auction)
             whenever(auction.status).thenReturn(AuctionStatus.ONGOING, AuctionStatus.WON)
-            whenever(auction.lastBidder).thenReturn(winner)
+            whenever(auction.winner).thenReturn(winner)
             whenever(auction.currentPrice).thenReturn(50000L)
 
             mockStatic(TransactionSynchronizationManager::class.java).use { mockedStatic ->

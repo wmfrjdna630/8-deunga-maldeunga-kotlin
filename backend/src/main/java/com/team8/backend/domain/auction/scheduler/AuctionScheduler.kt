@@ -35,10 +35,10 @@ class AuctionScheduler(
 
             // 각 경매에 대해 재시도 로직을 포함한 개별 마감 처리 실행
             expiredSlice.getContent().forEach(
-                Consumer
-                { auction: Auction ->
+                Consumer { auction: Auction ->
                     this.tryCloseAuction(auction)
-                })
+                }
+            )
 
             // 처리된 건수 합산
             totalProcessed += expiredSlice.numberOfElements
@@ -57,15 +57,15 @@ class AuctionScheduler(
         val maxRetries = 3
         for (i in 0..<maxRetries) {
             try {
-                auctionFacade.closeAuction(auction.auctionId)
+                auctionFacade.closeAuction(auction.id)
                 break // 성공 시 루프 탈출
             } catch (e: OptimisticLockingFailureException) {
-                log.warn("낙관적 락 충돌 (재시도 ${i + 1}/$maxRetries): ${auction.auctionId}")
+                log.warn("낙관적 락 충돌 (재시도 ${i + 1}/$maxRetries): ${auction.id}")
                 if (i == maxRetries - 1)
-                    log.error("경매 ${auction.auctionId} 마감 최종 실패")
+                    log.error("경매 ${auction.id} 마감 최종 실패")
                 else backoff(i)
             } catch (e: Exception) {
-                log.error("경매 ${auction.auctionId} 처리 중 예상치 못한 오류: ${e.message}")
+                log.error("경매 ${auction.id} 처리 중 예상치 못한 오류: ${e.message}")
                 break
             }
         }
