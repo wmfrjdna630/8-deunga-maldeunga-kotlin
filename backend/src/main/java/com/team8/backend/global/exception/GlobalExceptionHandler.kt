@@ -17,9 +17,20 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidationException(e: MethodArgumentNotValidException): ResponseEntity<ApiResponse<Void>> {
-        val errorCode = ErrorCode.VALIDATION_ERROR
-        return ResponseEntity.status(errorCode.httpStatus).body(ApiResponse.error(errorCode))
+    fun handleValidationException(e: MethodArgumentNotValidException): ResponseEntity<ApiResponse<Map<String, String?>>> {
+        val errors = e.bindingResult.fieldErrors.associate { it.field to it.defaultMessage }
+
+        val errorCode =
+            when {
+                e.bindingResult.hasFieldErrors("bidUnitMultipleOf100") -> ErrorCode.BID_UNIT_NOT_MULTIPLE
+                else -> ErrorCode.VALIDATION_ERROR
+            }
+
+        log.warn("[Validation Error] 글로벌 예외 처리기 포획 -> 코드: {}, 상세: {}", errorCode.name, errors)
+
+        return ResponseEntity
+            .status(errorCode.httpStatus)
+            .body(ApiResponse(errorCode.code, errorCode.message, errors))
     }
 
     @ExceptionHandler(MissingRequestCookieException::class)

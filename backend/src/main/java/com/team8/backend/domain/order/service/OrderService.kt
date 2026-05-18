@@ -31,15 +31,13 @@ class OrderService(
         bidder: User,
         finalPrice: Long,
     ) {
-        // TODO Order 코틀린 변환시 수정 필요
         val order =
             Order(
-                auction,
-                bidder,
-                auction.seller,
-                finalPrice,
-                bidder.address,
-                LocalDateTime.now(),
+                auction = auction,
+                bidder = bidder,
+                seller = auction.seller,
+                finalPrice = finalPrice,
+                shippingAddress = bidder.address,
             )
         orderRepository.save(order)
     }
@@ -69,8 +67,6 @@ class OrderService(
         order: Order,
         trackingNumber: String,
     ) = order.startDelivery(trackingNumber)
-
-    // TODO 이 밑에 코드 나중에 다시 봐야 됨
 
     // [참여자] 내 거래 내역 조회
     fun getMyOrders(

@@ -23,7 +23,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.validation.BindingResult
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -98,13 +97,8 @@ class AuctionController(
     fun createAuction(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @RequestPart("request") @Valid request: AuctionCreateRequest,
-        bindingResult: BindingResult,
         @RequestPart(value = "image") image: MultipartFile,
-    ): ResponseEntity<ApiResponse<*>> {
-        if (bindingResult.hasErrors()) {
-            return handleValidationErrors(bindingResult)
-        }
-
+    ): ResponseEntity<ApiResponse<AuctionResponse>> {
         val imageFile =
             toImageFile(image)
                 ?: throw CustomException(ErrorCode.IMAGE_REQUIRED)
@@ -121,7 +115,7 @@ class AuctionController(
     fun deleteAuction(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable auctionId: Long,
-    ): ResponseEntity<ApiResponse<*>> {
+    ): ResponseEntity<ApiResponse<String>> {
         auctionFacade.deleteAuction(userDetails.userId, auctionId)
         return ResponseEntity.ok(ApiResponse.success("경매가 성공적으로 삭제되었습니다."))
     }
@@ -135,35 +129,12 @@ class AuctionController(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable auctionId: Long,
         @RequestPart(value = "request", required = false) @Valid request: AuctionUpdateRequest?,
-        bindingResult: BindingResult,
         @RequestPart(value = "image", required = false) image: MultipartFile?,
-    ): ResponseEntity<ApiResponse<*>> {
-        if (bindingResult.hasErrors()) {
-            return handleValidationErrors(bindingResult)
-        }
-
+    ): ResponseEntity<ApiResponse<Unit>> {
         val imageFile = toImageFile(image)
         auctionFacade.updateAuction(userDetails.userId, auctionId, request, imageFile)
 
-        return ResponseEntity.ok(ApiResponse.success(null))
-    }
-
-    /**
-     * 에러 처리 중복 제거를 위한 헬퍼 메서드
-     */
-    private fun handleValidationErrors(bindingResult: BindingResult): ResponseEntity<ApiResponse<*>> {
-        val errors = bindingResult.fieldErrors.associate { it.field to it.defaultMessage }
-
-        val code =
-            if (bindingResult.hasFieldErrors("bidUnitMultipleOf100")) {
-                ErrorCode.BID_UNIT_NOT_MULTIPLE
-            } else {
-                ErrorCode.VALIDATION_ERROR
-            }
-
-        return ResponseEntity
-            .status(code.httpStatus)
-            .body(ApiResponse(code.code, code.message, errors))
+        return ResponseEntity.ok(ApiResponse.success(Unit))
     }
 
     /**
