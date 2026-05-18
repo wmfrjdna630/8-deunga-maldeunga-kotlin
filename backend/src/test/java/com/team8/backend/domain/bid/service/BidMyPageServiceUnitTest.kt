@@ -10,6 +10,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
@@ -26,21 +27,20 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 class BidMyPageServiceUnitTest {
-
     private val bidRepository = mock(BidRepository::class.java)
     private val auctionRepository = mock(AuctionRepository::class.java)
     private val userRepository = mock(UserRepository::class.java)
     private val eventPublisher = mock(ApplicationEventPublisher::class.java)
-    private val bidService = BidService(
-        bidRepository,
-        auctionRepository,
-        userRepository,
-        eventPublisher,
-    )
+    private val bidService =
+        BidService(
+            bidRepository,
+            auctionRepository,
+            userRepository,
+            eventPublisher,
+        )
 
     @Test
     @DisplayName("page가 음수이면 INVALID_REQUEST 예외가 발생한다")
@@ -112,7 +112,11 @@ class BidMyPageServiceUnitTest {
         assertThat(result.content.first().myBidPrice).isEqualTo(2_000L)
     }
 
-    private fun mockBid(bidderId: Long, auctionId: Long, bidPrice: Long): Bid {
+    private fun mockBid(
+        bidderId: Long,
+        auctionId: Long,
+        bidPrice: Long,
+    ): Bid {
         val now = LocalDateTime.of(2026, 1, 1, 12, 0)
         val bidder = mock(User::class.java)
         val seller = mockUser(99L, "seller")
@@ -137,7 +141,10 @@ class BidMyPageServiceUnitTest {
         return bid
     }
 
-    private fun mockUser(userId: Long, nickname: String): User {
+    private fun mockUser(
+        userId: Long,
+        nickname: String,
+    ): User {
         val user = mock(User::class.java)
         `when`(user.userId).thenReturn(userId)
         `when`(user.nickname).thenReturn(nickname)

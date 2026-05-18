@@ -93,3 +93,13 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+tasks.register("ktlintFormatAndCheck") {
+    dependsOn("ktlintFormat")
+    finalizedBy("ktlintCheck")
+}
+
+// 빌드(build) 태스크가 시작되기 전에 무조건 포맷+검사를 먼저 실행하도록 설정
+tasks.named("build") {
+    dependsOn("ktlintFormatAndCheck")
+}
