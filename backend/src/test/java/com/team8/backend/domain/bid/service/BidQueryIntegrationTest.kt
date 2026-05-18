@@ -162,16 +162,20 @@ class BidQueryIntegrationTest {
         bidRepository.save(Bid(bidder, auction, bidPrice, bidedAt))
 
     private fun createAuction(seller: User, title: String, price: Long): Auction =
-        Auction.builder()
-            .seller(seller)
-            .title(title)
-            .imageUrl("/img.jpg")
-            .description("test auction")
-            .startPrice(price)
-            .currentPrice(price)
-            .bidUnit(100)
-            .status(AuctionStatus.ONGOING)
-            .startedAt(LocalDateTime.now().minusDays(1))
-            .endedAt(LocalDateTime.now().plusDays(1))
-            .build()
+        Auction(
+            null,
+            seller,
+            title,
+            "/img.jpg",
+            "test auction",
+            price,
+            price,
+            null,
+            100,
+            AuctionStatus.ONGOING,
+            LocalDateTime.now().minusDays(1),
+            LocalDateTime.now().plusDays(1),
+            0L,
+            null
+        )
 }

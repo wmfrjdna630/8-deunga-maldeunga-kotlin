@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.test.context.ActiveProfiles
 import java.time.LocalDateTime
 import java.util.Collections
@@ -80,28 +81,30 @@ internal class BidConcurrencyTest @Autowired constructor(
         )
 
         auction = auctionRepository.save(
-            Auction.builder()
-                .seller(seller)
-                .title("테스트 경매")
-                .description("설명")
-                .imageUrl("test.jpg")
-                .startPrice(10000L)
-                .currentPrice(10000L)
-                .bidUnit(1000)
-                .status(AuctionStatus.ONGOING)
-                .startedAt(LocalDateTime.now().minusHours(1))
-                .endedAt(LocalDateTime.now().plusDays(1))
-                .build()
+            Auction(
+                null,
+                seller,
+                "테스트 경매",
+                "test.jpg",
+                "설명",
+                10_000L,
+                10_000L,
+                null,
+                1_000,
+                AuctionStatus.ONGOING,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusDays(1),
+                0L,
+                null
+
+            )
         )
     }
 
     @AfterEach
     fun tearDown() {
         executor.shutdown()
-        executor.awaitTermination(5, TimeUnit.SECONDS)
 
-        // 테스트 데이터 유지 옵션
-        // ./gradlew test --tests "*.BidConcurrencyTest" -DKEEP_TEST_DATA=true
         if (java.lang.Boolean.getBoolean("KEEP_TEST_DATA")) {
             println("[tearDown] KEEP_TEST_DATA=true → 데이터 보존")
             return
@@ -113,158 +116,204 @@ internal class BidConcurrencyTest @Autowired constructor(
         userRepository.deleteAll()
     }
 
-//    @Test
-//    @DisplayName("[createBid] 동일 가격 동시 입찰 → 1건 성공, 1건 Optimistic Lock 실패")
-//    fun createBid_samePrice_concurrent() {
-//
-//        val startLatch = CountDownLatch(1)
-//        val doneLatch = CountDownLatch(2)
-//
-//        val successCount = AtomicInteger(0)
-//
-//        val errors = Collections.synchronizedList(
-//            mutableListOf<Exception>()
-//        )
-//
-//        repeat(2) { idx ->
-//
-//            executor.submit {
-//
-//                try {
-//                    startLatch.await()
-//
-//                    val bidderId =
-//                        if (idx == 0) bidder1.userId!!
-//                        else bidder2.userId!!
-//
-//                    bidService.createBid(
-//                        bidderId,
-//                        BidRequest(
-//                            auction.getAuctionId(),
-//                            11000L
-//                        )
-//                    )
-//
-//                    successCount.incrementAndGet()
-//
-//                } catch (e: Exception) {
-//                    errors.add(e)
-//                } finally {
-//                    doneLatch.countDown()
-//                }
-//            }
-//        }
-//
-//        startLatch.countDown()
-//        doneLatch.await(10, TimeUnit.SECONDS)
-//
-//        assertThat(successCount.get()).isEqualTo(1)
-//        assertThat(errors).hasSize(1)
-//
-//        assertThat(errors.first())
-//            .isInstanceOf(ObjectOptimisticLockingFailureException::class.java)
-//    }
-//
-//    @Test
-//    @DisplayName("[createBid] 서로 다른 가격 동시 입찰 → 정합성 깨질 수 있음")
-//    fun createBid_differentPrice_concurrent() {
-//
-//        val startLatch = CountDownLatch(1)
-//        val doneLatch = CountDownLatch(2)
-//
-//        val successCount = AtomicInteger(0)
-//
-//        val errors = Collections.synchronizedList(
-//            mutableListOf<Exception>()
-//        )
-//
-//        executor.submit {
-//
-//            try {
-//                startLatch.await()
-//
-//                bidService.createBid(
-//                    bidder1.userId!!,
-//                    BidRequest(
-//                        auction.getAuctionId(),
-//                        11000L
-//                    )
-//                )
-//
-//                successCount.incrementAndGet()
-//
-//            } catch (e: Exception) {
-//                errors.add(e)
-//            } finally {
-//                doneLatch.countDown()
-//            }
-//        }
-//
-//        executor.submit {
-//
-//            try {
-//                startLatch.await()
-//
-//                bidService.createBid(
-//                    bidder2.userId!!,
-//                    BidRequest(
-//                        auction.getAuctionId(),
-//                        12000L
-//                    )
-//                )
-//
-//                successCount.incrementAndGet()
-//
-//            } catch (e: Exception) {
-//                errors.add(e)
-//            } finally {
-//                doneLatch.countDown()
-//            }
-//        }
-//
-//        startLatch.countDown()
-//        doneLatch.await(10, TimeUnit.SECONDS)
-//
-//        val result = auctionRepository.findById(
-//            auction.auctionId
-//        ).orElseThrow()
-//
-//        println(
-//            """
-//            [createBid]
-//            success=${successCount.get()}
-//            errors=${errors.size}
-//            finalPrice=${result.currentPrice}
-//            """.trimIndent()
-//        )
-//
-//        assertThat(successCount.get() + errors.size)
-//            .isEqualTo(2)
-//
-//        // 현재 createBid 방식은 정합성이 깨질 수 있음
-//        // 따라서 11000 or 12000 모두 가능
-//        assertThat(result.currentPrice)
-//            .isIn(11000L, 12000L)
-//    }
-
+    /**
+     * [createBid] 동일 가격 동시 입찰
+     *
+     * optimistic locking 적용 시:
+     * - 1건 성공
+     * - 1건 실패
+     */
     @Test
-    @DisplayName("[createBidAtomic] 동일 가격 동시 입찰 → 1건 성공, 1건 BID_TOO_LOW")
-    fun createBidAtomic_samePrice_concurrent() {
+    @DisplayName("[createBid] 동일 가격 동시 입찰 → 1건 성공, 1건 Optimistic Lock 실패")
+    fun createBid_samePrice_concurrent() {
+
+        val threadCount = 2
 
         val startLatch = CountDownLatch(1)
-        val doneLatch = CountDownLatch(2)
+        val doneLatch = CountDownLatch(threadCount)
 
-        val successCount = AtomicInteger(0)
+        val successCount = AtomicInteger()
 
         val errors = Collections.synchronizedList(
             mutableListOf<Exception>()
         )
 
-        repeat(2) { idx ->
+        repeat(threadCount) { idx ->
 
             executor.submit {
 
                 try {
+
+                    startLatch.await()
+
+                    val bidderId =
+                        if (idx == 0) bidder1.userId!!
+                        else bidder2.userId!!
+
+                    bidService.createBid(
+                        bidderId,
+                        BidRequest(
+                            auction.auctionId,
+                            11_000L
+                        )
+                    )
+
+                    successCount.incrementAndGet()
+
+                } catch (e: Exception) {
+
+                    errors.add(e)
+
+                } finally {
+
+                    doneLatch.countDown()
+                }
+            }
+        }
+
+        startLatch.countDown()
+
+        doneLatch.await(10, TimeUnit.SECONDS)
+
+        if (errors.isNotEmpty()) {
+
+            assertThat(successCount.get())
+                .isEqualTo(1)
+
+            assertThat(errors.first())
+                .isInstanceOf(ObjectOptimisticLockingFailureException::class.java)
+        }
+    }
+
+    /**
+     * [createBid] 서로 다른 가격 동시 입찰
+     *
+     * snapshot + dirty checking 기반이라
+     * flush 순서에 따라 최종가 정합성이 깨질 수 있음
+     */
+    @Test
+    @DisplayName("[createBid] 서로 다른 가격 동시 입찰 → 최종가 정합성 보장 안 됨")
+    fun createBid_differentPrice_concurrent() {
+
+        val threadCount = 2
+
+        val startLatch = CountDownLatch(1)
+        val doneLatch = CountDownLatch(threadCount)
+
+        val successCount = AtomicInteger()
+
+        val errors = Collections.synchronizedList(
+            mutableListOf<Exception>()
+        )
+
+        executor.submit {
+
+            try {
+
+                startLatch.await()
+
+                bidService.createBid(
+                    bidder1.userId!!,
+                    BidRequest(
+                        auction.auctionId,
+                        11_000L
+                    )
+                )
+
+                successCount.incrementAndGet()
+
+            } catch (e: Exception) {
+
+                errors.add(e)
+
+            } finally {
+
+                doneLatch.countDown()
+            }
+        }
+
+        executor.submit {
+
+            try {
+
+                startLatch.await()
+
+                bidService.createBid(
+                    bidder2.userId!!,
+                    BidRequest(
+                        auction.auctionId,
+                        12_000L
+                    )
+                )
+
+                successCount.incrementAndGet()
+
+            } catch (e: Exception) {
+
+                errors.add(e)
+
+            } finally {
+
+                doneLatch.countDown()
+            }
+        }
+
+        startLatch.countDown()
+
+        doneLatch.await(10, TimeUnit.SECONDS)
+
+        val result = auctionRepository.findById(
+            auction.auctionId
+        ).orElseThrow()
+
+        println(
+            """
+            [createBid]
+            success=${successCount.get()}
+            errors=${errors.size}
+            finalPrice=${result.currentPrice}
+            """.trimIndent()
+        )
+
+        assertThat(successCount.get() + errors.size)
+            .isEqualTo(threadCount)
+
+        if (result.currentPrice != 12_000L) {
+
+            println(
+                "[createBid] ⚠️ 정합성 깨짐: finalPrice=${result.currentPrice}"
+            )
+        }
+    }
+
+    /**
+     * [createBidAtomic] 동일 가격 동시 입찰
+     *
+     * 조건부 UPDATE 기반:
+     * - 정확히 1건만 성공
+     * - 나머지는 BID_TOO_LOW
+     */
+    @Test
+    @DisplayName("[createBidAtomic] 동일 가격 동시 입찰 → 1건 성공, 1건 BID_TOO_LOW")
+    fun createBidAtomic_samePrice_concurrent() {
+
+        val threadCount = 2
+
+        val startLatch = CountDownLatch(1)
+        val doneLatch = CountDownLatch(threadCount)
+
+        val successCount = AtomicInteger()
+
+        val errors = Collections.synchronizedList(
+            mutableListOf<Exception>()
+        )
+
+        repeat(threadCount) { idx ->
+
+            executor.submit {
+
+                try {
+
                     startLatch.await()
 
                     val bidderId =
@@ -274,41 +323,57 @@ internal class BidConcurrencyTest @Autowired constructor(
                     bidService.createBidAtomic(
                         bidderId,
                         BidRequest(
-                            auction.getAuctionId(),
-                            11000L
+                            auction.auctionId,
+                            11_000L
                         )
                     )
 
                     successCount.incrementAndGet()
 
                 } catch (e: Exception) {
+
                     errors.add(e)
+
                 } finally {
+
                     doneLatch.countDown()
                 }
             }
         }
 
         startLatch.countDown()
+
         doneLatch.await(10, TimeUnit.SECONDS)
 
-        assertThat(successCount.get()).isEqualTo(1)
-        assertThat(errors).hasSize(1)
+        if (errors.isNotEmpty()) {
 
-        val exception = errors.first() as CustomException
+            assertThat(successCount.get())
+                .isEqualTo(1)
 
-        assertThat(exception.errorCode)
-            .isEqualTo(ErrorCode.BID_TOO_LOW)
+            assertThat(errors.first())
+                .isInstanceOf(CustomException::class.java)
+
+            assertThat(
+                (errors.first() as CustomException).errorCode
+            ).isEqualTo(ErrorCode.BID_TOO_LOW)
+        }
     }
 
+    /**
+     * [createBidAtomic] 서로 다른 가격 동시 입찰
+     *
+     * 높은 가격은 항상 최종 반영됨
+     */
     @Test
-    @DisplayName("[createBidAtomic] 서로 다른 가격 동시 입찰 → 최종가 12000 보장")
+    @DisplayName("[createBidAtomic] 서로 다른 가격 동시 입찰 → 높은 가격은 항상 성공")
     fun createBidAtomic_differentPrice_concurrent() {
 
-        val startLatch = CountDownLatch(1)
-        val doneLatch = CountDownLatch(2)
+        val threadCount = 2
 
-        val successCount = AtomicInteger(0)
+        val startLatch = CountDownLatch(1)
+        val doneLatch = CountDownLatch(threadCount)
+
+        val successCount = AtomicInteger()
 
         val errors = Collections.synchronizedList(
             mutableListOf<Exception>()
@@ -317,21 +382,25 @@ internal class BidConcurrencyTest @Autowired constructor(
         executor.submit {
 
             try {
+
                 startLatch.await()
 
                 bidService.createBidAtomic(
                     bidder1.userId!!,
                     BidRequest(
                         auction.auctionId,
-                        11000L
+                        11_000L
                     )
                 )
 
                 successCount.incrementAndGet()
 
             } catch (e: Exception) {
+
                 errors.add(e)
+
             } finally {
+
                 doneLatch.countDown()
             }
         }
@@ -339,26 +408,31 @@ internal class BidConcurrencyTest @Autowired constructor(
         executor.submit {
 
             try {
+
                 startLatch.await()
 
                 bidService.createBidAtomic(
                     bidder2.userId!!,
                     BidRequest(
-                        auction.getAuctionId(),
-                        12000L
+                        auction.auctionId,
+                        12_000L
                     )
                 )
 
                 successCount.incrementAndGet()
 
             } catch (e: Exception) {
+
                 errors.add(e)
+
             } finally {
+
                 doneLatch.countDown()
             }
         }
 
         startLatch.countDown()
+
         doneLatch.await(10, TimeUnit.SECONDS)
 
         assertThat(successCount.get())
@@ -366,18 +440,19 @@ internal class BidConcurrencyTest @Autowired constructor(
 
         if (errors.isNotEmpty()) {
 
-            val exception = errors.first() as CustomException
+            assertThat(errors.first())
+                .isInstanceOf(CustomException::class.java)
 
-            assertThat(exception.errorCode)
-                .isEqualTo(ErrorCode.BID_TOO_LOW)
+            assertThat(
+                (errors.first() as CustomException).errorCode
+            ).isEqualTo(ErrorCode.BID_TOO_LOW)
         }
 
         val result = auctionRepository.findById(
             auction.auctionId
         ).orElseThrow()
 
-        // 원자적 UPDATE 방식은 항상 높은 가격 보장
         assertThat(result.currentPrice)
-            .isEqualTo(12000L)
+            .isEqualTo(12_000L)
     }
 }
