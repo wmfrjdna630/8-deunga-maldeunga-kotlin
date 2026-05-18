@@ -134,38 +134,4 @@ class Order(
             OrderStatus.DELIVERED,
             OrderStatus.NOT_DELIVERED
         ).contains(this.status)
-
-    // TODO 테스트 코드 코틀린 변환 후 제거
-
-    companion object {
-        @JvmStatic
-        fun builder(): OrderBuilder = OrderBuilder()
-    }
-
-    class OrderBuilder {
-        private var auction: Auction? = null
-        private var bidder: User? = null
-        private var seller: User? = null
-        private var finalPrice: Long? = null
-        private var shippingAddress: String? = null
-        private var createdAt: LocalDateTime? = null
-
-        fun auction(auction: Auction) = apply { this.auction = auction }
-        fun bidder(bidder: User) = apply { this.bidder = bidder }
-        fun seller(seller: User) = apply { this.seller = seller }
-        fun finalPrice(finalPrice: Long) = apply { this.finalPrice = finalPrice }
-        fun shippingAddress(shippingAddress: String?) = apply { this.shippingAddress = shippingAddress }
-        fun createdAt(createdAt: LocalDateTime) = apply { this.createdAt = createdAt }
-
-        fun build(): Order {
-            return Order(
-                auction = auction ?: throw IllegalArgumentException("auction은 필수입니다."),
-                bidder = bidder ?: throw IllegalArgumentException("bidder는 필수입니다."),
-                seller = seller ?: throw IllegalArgumentException("seller는 필수입니다."),
-                finalPrice = finalPrice ?: throw IllegalArgumentException("finalPrice는 필수입니다."),
-                shippingAddress = shippingAddress,
-                createdAt = createdAt ?: LocalDateTime.now()
-            )
-        }
-    }
 }
