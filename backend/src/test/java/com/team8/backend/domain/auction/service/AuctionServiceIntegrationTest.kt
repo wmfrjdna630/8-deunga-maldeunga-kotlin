@@ -37,6 +37,9 @@ internal class AuctionServiceIntegrationTest {
 
     @BeforeEach
     fun setUp() {
+        auctionRepository.deleteAll()
+        userRepository.deleteAll()
+
         seller = userRepository.save(User.create("query@test.com", "pw", "판매자", "서울"))
 
         saveAuction("아이폰 15", 1000000L, AuctionStatus.ONGOING, null)
