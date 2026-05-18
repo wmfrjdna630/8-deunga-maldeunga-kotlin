@@ -3,6 +3,7 @@ package com.team8.backend.domain.order.scheduler
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
+import com.team8.backend.domain.order.dto.payment.PaymentProvider // 추가된 import
 import com.team8.backend.domain.order.dto.request.OrderTrackingRequest
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
@@ -117,7 +118,7 @@ class OrderSchedulerConcurrencyTest {
             }
             executorService.submit {
                 try {
-                    orderFacade.payOrder(orderId, "imp_concurrency_test_123", bidderId)
+                    orderFacade.payOrder(orderId, "imp_concurrency_test_123", PaymentProvider.PORTONE_V2, bidderId)
                 } catch (ignored: Exception) {
                 } finally {
                     latch.countDown()

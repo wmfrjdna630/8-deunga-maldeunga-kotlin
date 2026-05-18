@@ -3,6 +3,7 @@ package com.team8.backend.domain.order.facade
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
+import com.team8.backend.domain.order.dto.payment.PaymentProvider
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.order.service.PortOneService
@@ -16,7 +17,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.BDDMockito.given
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -95,7 +95,7 @@ class OrderConcurrencyIntegrationTest {
         // PortOne Mock Setup
         given(portOneService.accessToken).willReturn("mock-token")
         given(
-            portOneService.getPaymentInfo(anyString(), anyString()),
+            portOneService.getPaymentInfo("payment_id_test", "mock-token"),
         ).willReturn(
             mapOf(
                 "transactions" to
@@ -117,8 +117,7 @@ class OrderConcurrencyIntegrationTest {
         repeat(threads) {
             es.execute {
                 try {
-                    // 중간에 임의의 paymentId(예: "payment_id_test")를 추가하여 시그니처를 맞춥니다
-                    orderFacade.payOrder(orderId, "payment_id_test", userId)
+                    orderFacade.payOrder(orderId, "payment_id_test", PaymentProvider.PORTONE_V2, userId)
                     success.incrementAndGet()
                 } catch (ignored: Exception) {
                     // 동시성 충돌 시 발생하는 OptimisticLockingFailureException 등이 여기서 잡힙니다

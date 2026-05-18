@@ -1,12 +1,13 @@
 package com.team8.backend.domain.order.facade
 
+import com.team8.backend.domain.order.dto.payment.PaymentProvider
 import com.team8.backend.domain.order.dto.request.OrderAddressRequest
 import com.team8.backend.domain.order.dto.request.OrderTrackingRequest
 import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.service.OrderService
-import com.team8.backend.domain.order.service.PortOneService
+import com.team8.backend.domain.order.service.payment.PaymentStrategyFactory
 import com.team8.backend.domain.order.validator.OrderAddressValidator
 import com.team8.backend.domain.order.validator.OrderPaymentValidator
 import com.team8.backend.domain.order.validator.OrderShippingValidator
@@ -24,9 +25,9 @@ class OrderFacade(
     private val userService: UserService,
     private val orderAddressValidator: OrderAddressValidator,
     private val paymentValidator: OrderPaymentValidator,
+    private val paymentStrategyFactory: PaymentStrategyFactory,
     private val shippingValidator: OrderShippingValidator,
     private val orderParticipantAuthorityValidator: OrderParticipantAuthorityValidator,
-    private val portOneService: PortOneService,
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(OrderFacade::class.java)
@@ -50,16 +51,16 @@ class OrderFacade(
         request: OrderAddressRequest,
         userId: Long,
     ) {
-        // 1. 낙관성 락을 적용한 조회 로직
+        // 낙관성 락을 적용한 주문 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
-        // 2. [구매자] 배송지 수정 가능 여부 검증
+        // [구매자] 배송지 수정 가능 여부 및 권한 검증
         orderAddressValidator.validate(order, userId)
 
-        // 3. [구매자] 배송지 수정
+        // 배송지 수정 적용
         orderService.updateAddress(order, request.shippingAddress)
 
-        // 4. 주문 과정에서 기본 배송지로 저장 시 업데이트
+        // 주문 과정에서 기본 배송지로 저장 요청 시 업데이트
         if (request.saveAsDefault) {
             userService.updateDefaultAddress(userId, request.shippingAddress)
         }
@@ -70,35 +71,35 @@ class OrderFacade(
     fun payOrder(
         orderId: Long,
         paymentId: String,
+        provider: PaymentProvider,
         userId: Long,
     ) {
-        log.info(
-            "[Payment-Start] PC 결제 요청 - orderId: $orderId, paymentId: $paymentId, userId: $userId",
-        )
-        // 1. 낙관성 락을 적용한 조회 로직
+        log.info("[Payment-Start] PC 결제 요청 - orderId: $orderId, paymentId: $paymentId, userId: $userId")
+
+        // 낙관성 락을 적용한 주문 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
-        // 2. [구매자] 결제 가능 여부 및 권한 체크
+        // [구매자] 결제 가능 여부 및 권한 체크
         paymentValidator.validate(order, userId)
 
-        // 3. [공통] 포트원 결제 정보 검증 및 주문 처리
-        validateAndProcessPayment(order, paymentId)
+        // [공통] 외부 결제 정보 검증 및 주문 처리
+        validateAndProcessPayment(order, paymentId, provider)
     }
 
-    // [판매자] 송장 번호 등록 및 배송 시작  (PAID-> DELIVERING)
+    // [판매자] 송장 번호 등록 및 배송 시작 (PAID -> DELIVERING)
     @Transactional
     fun registerTracking(
         orderId: Long,
         request: OrderTrackingRequest,
         userId: Long,
     ) {
-        // 낙관성 락을 적용한 조회 로직
+        // 낙관성 락을 적용한 주문 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
         // [판매자] 송장 등록 가능 여부 및 본인 확인 검증
         shippingValidator.validate(order, userId)
 
-        // [판매자] 송장 번호 등록 및 배송 시작  (PAID-> DELIVERING)
+        // [판매자] 송장 번호 등록 및 배송 상태 업데이트
         orderService.processShipping(order, request.trackingNumber)
     }
 
@@ -107,10 +108,11 @@ class OrderFacade(
     fun handleExternalPaymentNotification(
         orderId: Long,
         paymentId: String,
+        provider: PaymentProvider,
     ) {
         log.info("[Payment-Start] 외부 결제 알림 수신 - Order: $orderId, PaymentId: $paymentId")
 
-        // 낙관성 락을 적용한 조회 로직
+        // 낙관성 락을 적용한 주문 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
         // 이미 결제 완료된 건은 즉시 종료 (중복 처리 방지)
@@ -119,62 +121,37 @@ class OrderFacade(
             return
         }
 
-        // [공통] 포트원 결제 정보 검증 및 주문 처리
-        validateAndProcessPayment(order, paymentId)
+        // [공통] 외부 결제 정보 검증 및 주문 처리
+        validateAndProcessPayment(order, paymentId, provider)
     }
 
-    // [공통] 포트원 결제 정보 검증 및 주문 처리
+    // [공통] 외부 결제 정보 검증 및 주문 처리
     private fun validateAndProcessPayment(
         order: Order,
         paymentId: String,
+        provider: PaymentProvider,
     ) {
         log.info("[Payment-Validation] 결제 데이터 검증 시작 - Order: ${order.orderId}, PaymentId: $paymentId")
 
-        // 1. 포트원 API 연동을 위한 액세스 토큰 발급 (V2)
-        val accessToken = portOneService.accessToken
+        // 요청된 PG사(provider)에 맞는 결제 전략 객체 동적 획득
+        val paymentStrategy = paymentStrategyFactory.getStrategy(provider)
 
-        // 2. 결제 고유 번호(paymentId)로 외부 결제 정보 조회
-        val paymentData =
-            portOneService.getPaymentInfo(paymentId, accessToken)
-                ?: throw CustomException(ErrorCode.PORTONE_ERROR)
+        // 외부 PG사 API를 호출하여 결제 내역 조회 및 시스템 내부 공통 규격으로 변환
+        val paymentInfo = paymentStrategy.getPaymentInfo(paymentId)
 
-        // 3. 트랜잭션 목록 중 실제 결제 주체(is_primary) 데이터 추출
-        val transactions = paymentData["transactions"]
-        val primaryTx =
-            when (transactions) {
-                is List<*> ->
-                    transactions
-                        .filterIsInstance<Map<String, Any?>>()
-                        .find { (it["is_primary"] as? Boolean) == true }
-
-                else -> null
-            }
-
-        if (primaryTx == null) {
-            log.error("[Payment-Fail] 대표 결제 정보를 찾을 수 없습니다.")
-            throw CustomException(ErrorCode.PORTONE_ERROR)
-        }
-
-        // 4. 결제 상태 및 최종 결제 금액 데이터 추출
-        val status = primaryTx["status"] as? String
-
-        val amountMap = primaryTx["amount"] as? Map<String, Any?>
-        val paidAmount = (amountMap?.get("total") as? Number)?.toLong() ?: 0L
-
-        // 5. 외부 결제 결과 데이터 검증
-        // 포트원 실결제 상태가 완료(PAID)된 경우만 처리 가능
-        if (status != "PAID") {
-            log.warn("[Payment-Fail] 결제가 완료되지 않은 상태입니다: $status")
+        // 외부 결제 결과 데이터 검증 (실결제 완료 상태 확인)
+        if (!paymentInfo.isPaid) {
+            log.warn("[Payment-Fail] 결제가 완료되지 않은 상태입니다.")
             throw CustomException(ErrorCode.INVALID_ORDER_STATE) // 400-6
         }
 
-        // 결제 금액 불일치 (위변조 확인)
-        if (order.finalPrice != paidAmount) {
-            log.warn("[Payment-Fail] 결제 금액 불일치 - DB: ${order.finalPrice}, PortOne: $paidAmount")
-            throw CustomException(ErrorCode.PAYMENT_AMOUNT_MISMATCH) // 400-45
+        // 결제 금액 불일치 검증 (위변조 확인)
+        if (order.finalPrice != paymentInfo.paidAmount) {
+            log.warn("[Payment-Fail] 결제 금액 불일치 - DB: ${order.finalPrice}, PG: ${paymentInfo.paidAmount}")
+            throw CustomException(ErrorCode.PAYMENT_AMOUNT_MISMATCH) // 400-26
         }
 
-        // 6. [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID)
+        // [구매자] 결제 처리 및 상태 업데이트 (AWAITING_PAYMENT -> PAID)
         orderService.processPayment(order, paymentId)
         log.info("[Payment-Success] 검증 및 상태 업데이트 완료 - Order: ${order.orderId}")
     }

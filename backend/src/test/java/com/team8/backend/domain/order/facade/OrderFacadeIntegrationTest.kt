@@ -3,6 +3,7 @@ package com.team8.backend.domain.order.facade
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
+import com.team8.backend.domain.order.dto.payment.PaymentProvider
 import com.team8.backend.domain.order.dto.request.OrderAddressRequest
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.repository.OrderRepository
@@ -46,7 +47,6 @@ class OrderFacadeIntegrationTest {
         auctionRepository.deleteAll()
         userRepository.deleteAll()
 
-        // 제네릭 명시 <User> 등은 코틀린의 타입 추론 덕분에 생략 가능합니다.
         val seller = userRepository.save(User.create("s_f@t.com", "p", "S", "A"))
         val buyer = userRepository.save(User.create("b_f@t.com", "p", "B", "A"))
         val other = userRepository.save(User.create("o_f@t.com", "p", "O", "A"))
@@ -93,9 +93,9 @@ class OrderFacadeIntegrationTest {
     @DisplayName("구매자가 아닌 유저가 결제를 시도하면 ACCESS_DENIED(403-1)가 발생한다")
     fun payOrder_Unauthorized_Error() {
         assertThatThrownBy {
-            orderFacade.payOrder(orderId, "imp_unauthorized_test", unauthorizedUserId)
+            orderFacade.payOrder(orderId, "imp_unauthorized_test", PaymentProvider.PORTONE_V2, unauthorizedUserId)
         }.isInstanceOf(CustomException::class.java)
-            .hasMessage(ErrorCode.ACCESS_DENIED.message) // getMessage() 대신 property 접근
+            .hasMessage(ErrorCode.ACCESS_DENIED.message)
     }
 
     @Test
