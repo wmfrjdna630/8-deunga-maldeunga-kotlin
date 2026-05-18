@@ -1,7 +1,8 @@
 package com.team8.backend.global.sse
 
+import com.team8.backend.domain.auction.event.AuctionEvent
 import com.team8.backend.domain.order.service.PortOneService
-import com.team8.backend.global.realtime.AuctionRealtimeEvent.Companion.auctionClosed
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -40,6 +41,7 @@ internal class AuctionSseControllerIntegrationTest {
     @Autowired
     lateinit var auctionSsePublisher: AuctionSsePublisher
 
+
     @Test
     @DisplayName("SSE 연결 요청 시 emitter 저장")
     fun connectSse() {
@@ -52,6 +54,7 @@ internal class AuctionSseControllerIntegrationTest {
     @Test
     @DisplayName("이벤트 발생 시 모든 emitter에 전송")
     fun broadcastToMultipleClients() {
+        val event= AuctionEvent(auctionId = 1L,)
         val emitter1 = mock<SseEmitter>()
         val emitter2 = mock<SseEmitter>()
         val emitter3 = mock<SseEmitter>()
@@ -60,7 +63,7 @@ internal class AuctionSseControllerIntegrationTest {
         registry.save(1L, emitter2)
         registry.save(1L, emitter3)
 
-        auctionSsePublisher.publish(1L, auctionClosed(1L))
+        auctionSsePublisher.publish(1L, auctionClosed(event))
 
         verify(emitter1).send(any<SseEventBuilder>())
         verify(emitter2).send(any<SseEventBuilder>())

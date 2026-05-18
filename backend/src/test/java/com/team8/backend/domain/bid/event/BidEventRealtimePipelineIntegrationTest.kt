@@ -2,9 +2,9 @@ package com.team8.backend.domain.bid.event
 
 import com.team8.backend.domain.bid.event.publisher.BidPushPublisher
 import com.team8.backend.domain.bid.event.publisher.RealtimeBidPushPublisher
-import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster
-import com.team8.backend.global.realtime.AuctionRealtimeEvent
-import com.team8.backend.global.realtime.AuctionRealtimeEventType
+import com.team8.backend.global.realtime.broadcaster.RealtimeBroadcaster
+import com.team8.backend.global.realtime.event.RealtimeEvent
+import com.team8.backend.global.realtime.event.RealtimeEventType
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -25,12 +25,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 @DisplayName("입찰 실시간 파이프라인 (경량 스프링 컨텍스트)")
 internal class BidEventRealtimePipelineIntegrationTest {
     /** 테스트 간 공유 레코더이므로 [AfterEach]에서 비웁니다.  */
-    internal class RecordingBroadcaster : AuctionRealtimeBroadcaster {
-        val calls: MutableList<MutableMap.MutableEntry<Long?, AuctionRealtimeEvent?>?> =
-            CopyOnWriteArrayList<MutableMap.MutableEntry<Long?, AuctionRealtimeEvent?>?>()
+    internal class RecordingBroadcaster : RealtimeBroadcaster {
+        val calls: MutableList<MutableMap.MutableEntry<Long?, RealtimeEvent?>?> =
+            CopyOnWriteArrayList<MutableMap.MutableEntry<Long?, RealtimeEvent?>?>()
 
-        override fun broadcast(auctionId: Long, event: AuctionRealtimeEvent) {
-            calls.add(Map.entry<Long?, AuctionRealtimeEvent?>(auctionId, event))
+        override fun broadcast(auctionId: Long, event: RealtimeEvent) {
+            calls.add(Map.entry<Long?, RealtimeEvent?>(auctionId, event))
         }
 
         fun clear() {
@@ -41,12 +41,12 @@ internal class BidEventRealtimePipelineIntegrationTest {
     @Configuration
     internal class MinimalBidRealtimeConfig {
         @Bean
-        fun auctionRealtimeBroadcaster(): AuctionRealtimeBroadcaster {
+        fun auctionRealtimeBroadcaster(): RealtimeBroadcaster {
             return RECORDER
         }
 
         @Bean
-        fun bidPushPublisher(broadcaster: AuctionRealtimeBroadcaster): BidPushPublisher {
+        fun bidPushPublisher(broadcaster: RealtimeBroadcaster): BidPushPublisher {
             return RealtimeBidPushPublisher(broadcaster)
         }
 
@@ -75,7 +75,7 @@ internal class BidEventRealtimePipelineIntegrationTest {
             .isEqualTo(11L)
 
         Assertions.assertThat(RECORDER.calls[0]?.value?.type)
-            .isEqualTo(AuctionRealtimeEventType.BID_PLACED.name)
+            .isEqualTo(RealtimeEventType.BID_PLACED.name)
 
         Assertions.assertThat(RECORDER.calls[0]?.value?.data)
             .isSameAs(bidEvent)

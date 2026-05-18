@@ -1,8 +1,8 @@
 package com.team8.backend.domain.auction.event
 
-import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster
-import com.team8.backend.global.realtime.AuctionRealtimeEvent
-import com.team8.backend.global.realtime.AuctionRealtimeEventType
+import com.team8.backend.global.realtime.broadcaster.RealtimeBroadcaster
+import com.team8.backend.global.realtime.event.RealtimeEvent
+import com.team8.backend.global.realtime.event.RealtimeEventType
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -18,7 +18,7 @@ import org.mockito.kotlin.*
 internal class AuctionEventListenerTest {
 
     @Mock
-    private lateinit var broadcaster: AuctionRealtimeBroadcaster
+    private lateinit var broadcaster: RealtimeBroadcaster
 
     @InjectMocks
     private lateinit var listener: AuctionEventListener
@@ -33,10 +33,10 @@ internal class AuctionEventListenerTest {
         listener.handleAuctionEvent(domainEvent)
 
         // Then
-        val captor = argumentCaptor<AuctionRealtimeEvent>()
+        val captor = argumentCaptor<RealtimeEvent>()
         verify(broadcaster).broadcast(eq(77L), captor.capture())
 
-        assertThat(captor.firstValue.type).isEqualTo(AuctionRealtimeEventType.AUCTION_CLOSED.name)
+        assertThat(captor.firstValue.type).isEqualTo(RealtimeEventType.AUCTION_CLOSED.name)
         assertThat(captor.firstValue.data).isInstanceOf(Map::class.java)
 
         val body = captor.firstValue.data as Map<String, Any>

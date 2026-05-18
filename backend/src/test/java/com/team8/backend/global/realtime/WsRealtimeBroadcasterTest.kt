@@ -1,7 +1,9 @@
 package com.team8.backend.global.realtime
 
 import com.team8.backend.domain.bid.event.BidEvent
-import com.team8.backend.global.realtime.AuctionRealtimeEvent.Companion.bidPlaced
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.bidPlaced
+import com.team8.backend.global.realtime.broadcaster.WsRealtimeBroadcaster
+import com.team8.backend.global.realtime.event.RealtimeEvent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -25,7 +27,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate
  */
 @ExtendWith(MockitoExtension::class)
 @DisplayName("WsAuctionRealtimeBroadcaster")
-internal class WsAuctionRealtimeBroadcasterTest {
+internal class WsRealtimeBroadcasterTest {
 
     private val bid = BidEvent(
         auctionId = 99L,
@@ -39,7 +41,7 @@ internal class WsAuctionRealtimeBroadcasterTest {
     lateinit var messagingTemplate: SimpMessagingTemplate
 
     @InjectMocks
-    lateinit var broadcaster: WsAuctionRealtimeBroadcaster
+    lateinit var broadcaster: WsRealtimeBroadcaster
 
     @Test
     @DisplayName("convertAndSend 대상은 /topic/auction/{auctionId}")
@@ -48,7 +50,7 @@ internal class WsAuctionRealtimeBroadcasterTest {
 
         broadcaster.broadcast(5L, evt)
 
-        val captor = argumentCaptor<AuctionRealtimeEvent>()
+        val captor = argumentCaptor<RealtimeEvent>()
         verify(messagingTemplate).convertAndSend(eq("/topic/auction/5"), captor.capture())
         assertThat(captor.firstValue).isSameAs(evt)
     }

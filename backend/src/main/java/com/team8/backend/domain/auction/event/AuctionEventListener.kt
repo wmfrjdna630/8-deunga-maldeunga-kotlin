@@ -1,14 +1,14 @@
 package com.team8.backend.domain.auction.event
 
-import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster
-import com.team8.backend.global.realtime.AuctionRealtimeEvent.Companion.auctionClosed
+import com.team8.backend.global.realtime.broadcaster.RealtimeBroadcaster
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 @Component
 class AuctionEventListener(
-    private val realtimeBroadcaster: AuctionRealtimeBroadcaster
+    private val realtimeBroadcaster: RealtimeBroadcaster
 ) {
 
     @EventListener
@@ -16,7 +16,7 @@ class AuctionEventListener(
         runCatching {
             realtimeBroadcaster.broadcast(
                 event.auctionId,
-                auctionClosed(event.auctionId),
+                auctionClosed(event),
             )
         }.onFailure {
             log.error("[AuctionEventListener] 메시지 전송 실패", it)

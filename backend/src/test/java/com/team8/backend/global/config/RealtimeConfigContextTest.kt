@@ -1,9 +1,9 @@
 package com.team8.backend.global.config
 
 import com.team8.backend.domain.bid.event.publisher.BidPushPublisher
-import com.team8.backend.global.realtime.AuctionRealtimeBroadcaster
-import com.team8.backend.global.realtime.SseAuctionRealtimeBroadcaster
-import com.team8.backend.global.realtime.WsAuctionRealtimeBroadcaster
+import com.team8.backend.global.realtime.broadcaster.RealtimeBroadcaster
+import com.team8.backend.global.realtime.broadcaster.SseRealtimeBroadcaster
+import com.team8.backend.global.realtime.broadcaster.WsRealtimeBroadcaster
 import com.team8.backend.global.sse.AuctionSseEmitterRegistry
 import com.team8.backend.global.sse.AuctionSsePublisher
 import org.assertj.core.api.Assertions.assertThat
@@ -58,9 +58,9 @@ internal class RealtimeConfigContextTest {
     fun whenSse_thenBroadcasterIsSseImplementation() {
         runner.withPropertyValues("realtime.type=sse")
             .run { ctx: AssertableApplicationContext ->
-                assertThat(ctx).hasSingleBean(AuctionRealtimeBroadcaster::class.java)
-                assertThat(ctx.getBean<AuctionRealtimeBroadcaster>())
-                    .isInstanceOf(SseAuctionRealtimeBroadcaster::class.java)
+                assertThat(ctx).hasSingleBean(RealtimeBroadcaster::class.java)
+                assertThat(ctx.getBean<RealtimeBroadcaster>())
+                    .isInstanceOf(SseRealtimeBroadcaster::class.java)
                 assertThat(ctx).hasSingleBean(BidPushPublisher::class.java)
             }
     }
@@ -70,8 +70,8 @@ internal class RealtimeConfigContextTest {
     fun whenWebsocket_thenBroadcasterIsStompImplementation() {
         runner.withPropertyValues("realtime.type=websocket")
             .run { ctx: AssertableApplicationContext ->
-                assertThat(ctx.getBean<AuctionRealtimeBroadcaster>())
-                    .isInstanceOf(WsAuctionRealtimeBroadcaster::class.java)
+                assertThat(ctx.getBean<RealtimeBroadcaster>())
+                    .isInstanceOf(WsRealtimeBroadcaster::class.java)
             }
     }
 
@@ -80,8 +80,8 @@ internal class RealtimeConfigContextTest {
     fun whenWsAlias_thenWebsocketImplementation() {
         runner.withPropertyValues("realtime.type=WS")
             .run { ctx: AssertableApplicationContext ->
-                assertThat(ctx.getBean<AuctionRealtimeBroadcaster>())
-                    .isInstanceOf(WsAuctionRealtimeBroadcaster::class.java)
+                assertThat(ctx.getBean<RealtimeBroadcaster>())
+                    .isInstanceOf(WsRealtimeBroadcaster::class.java)
             }
     }
 }

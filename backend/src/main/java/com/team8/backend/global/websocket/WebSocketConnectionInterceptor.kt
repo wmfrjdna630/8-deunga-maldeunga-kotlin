@@ -1,14 +1,11 @@
 package com.team8.backend.global.websocket
 
-import lombok.Getter
-import lombok.extern.slf4j.Slf4j
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.server.ServerHttpRequest
 import org.springframework.http.server.ServerHttpResponse
 import org.springframework.stereotype.Component
 import org.springframework.web.socket.WebSocketHandler
 import org.springframework.web.socket.server.HandshakeInterceptor
-import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -27,9 +24,7 @@ class WebSocketConnectionInterceptor(
         wsHandler: WebSocketHandler,
         attributes: MutableMap<String, Any>
     ): Boolean {
-        val ip = request.remoteAddress
-            //test에선
-            ?.address
+        val ip = request.remoteAddress.address
             ?.hostAddress
             ?: run {
                 logger.warn("RemoteAddress is null")
@@ -56,7 +51,7 @@ class WebSocketConnectionInterceptor(
 //        logger.info("[WS-Interceptor] connection accepted: {} -> {}", ip, current)
 //        return true
 
-        var current = count.incrementAndGet()
+        val current = count.incrementAndGet()
         if(current > maxConnections) {
             count.decrementAndGet()
             logger.warn("[WS-Interceptor] connection limit exceeded: {}", ip)

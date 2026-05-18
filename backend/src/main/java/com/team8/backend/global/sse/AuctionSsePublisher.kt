@@ -1,6 +1,6 @@
 package com.team8.backend.global.sse
 
-import com.team8.backend.global.realtime.AuctionRealtimeEvent
+import com.team8.backend.global.realtime.event.RealtimeEvent
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -12,7 +12,7 @@ class AuctionSsePublisher(
 
     fun publish(
         auctionId: Long,
-        event: AuctionRealtimeEvent
+        event: RealtimeEvent
     ) {
         registry.get(auctionId)
             .forEach { emitter ->

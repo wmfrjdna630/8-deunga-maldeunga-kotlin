@@ -1,8 +1,9 @@
 package com.team8.backend.global.sse
 
+import com.team8.backend.domain.auction.event.AuctionEvent
 import com.team8.backend.domain.bid.event.BidEvent
-import com.team8.backend.global.realtime.AuctionRealtimeEvent.Companion.auctionClosed
-import com.team8.backend.global.realtime.AuctionRealtimeEvent.Companion.bidPlaced
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.bidPlaced
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -50,12 +51,13 @@ internal class AuctionSsePublisherTest {
     @Test
     @DisplayName("send 실패 시 dead emitter 제거")
     fun removeDeadEmitterWhenSendFails() {
+        val evt= AuctionEvent(auctionId = 8L,)
         whenever(registry.get(8L)).thenReturn(mutableSetOf(emitter))
 
         doThrow(IllegalStateException("broken pipe"))
             .whenever(emitter).send(any<SseEmitter.SseEventBuilder>())
 
-        publisher.publish(8L, auctionClosed(8L))
+        publisher.publish(8L, auctionClosed(evt))
 
         verify(registry).remove(8L, emitter)
     }
