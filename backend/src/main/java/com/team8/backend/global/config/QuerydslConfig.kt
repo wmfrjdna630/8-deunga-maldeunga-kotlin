@@ -12,8 +12,5 @@ class QuerydslConfig {
     private lateinit var entityManager: EntityManager
 
     @Bean
-    fun jpaQueryFactory(): JPAQueryFactory {
-        // RepositoryImpl에서 같은 EntityManager 기반으로 Querydsl 동적 쿼리를 만들 수 있도록 공통 빈으로 제공합니다.
-        return JPAQueryFactory(entityManager)
-    }
+    fun jpaQueryFactory(): JPAQueryFactory = JPAQueryFactory(entityManager)
 }

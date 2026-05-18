@@ -69,7 +69,7 @@ class MembershipApplication(
         reason: String?,
     ) {
         validatePending()
-        if (reason == null || reason.isBlank()) {
+        if (reason.isNullOrBlank()) {
             throw CustomException(ErrorCode.INVALID_REQUEST)
         }
         this.status = MembershipStatus.REJECTED

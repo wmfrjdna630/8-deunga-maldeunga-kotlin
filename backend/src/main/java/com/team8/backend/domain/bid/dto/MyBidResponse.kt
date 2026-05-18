@@ -19,7 +19,6 @@ data class MyBidResponse(
     val lastBidderId: Long?,
 ) {
     companion object {
-        @JvmStatic
         fun from(bid: Bid): MyBidResponse {
             val auction = bid.auction
             val seller = auction.seller

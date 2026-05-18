@@ -32,8 +32,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking 기반이므로)
-
+class BidQueryControllerTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
 
@@ -179,9 +178,6 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
         }
     }
 
-    // ═══════════════════════════════════════════════
-    // 헬퍼 메서드
-    // ═══════════════════════════════════════════════
     private fun sampleMyBidResponse(
         bidId: Long,
         auctionId: Long,
@@ -200,7 +196,7 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             "seller",
             LocalDateTime.now(),
             LocalDateTime.now().plusHours(1),
-            if (isWinning) USER_ID else 3L, // 💡 USER_ID(2)면 승리 중인 것으로 설정
+            if (isWinning) USER_ID else 3L,
         )
 
     private fun mockUserDetails(userId: Long): CustomUserDetails = CustomUserDetails(userId, "user@test.com", ROLE_USER, "nickname")

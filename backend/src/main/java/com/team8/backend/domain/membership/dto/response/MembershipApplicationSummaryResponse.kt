@@ -16,7 +16,6 @@ data class MembershipApplicationSummaryResponse(
     val reviewedBy: Long?,
 ) {
     companion object {
-        @JvmStatic
         fun from(application: MembershipApplication): MembershipApplicationSummaryResponse {
             val user = application.user
 

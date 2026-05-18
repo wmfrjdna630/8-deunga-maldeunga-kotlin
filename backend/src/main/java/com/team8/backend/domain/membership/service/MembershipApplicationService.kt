@@ -45,6 +45,7 @@ class MembershipApplicationService(
         if (hasPendingApplication) {
             throw CustomException(ErrorCode.ALREADY_APPLIED)
         }
+
         val application = MembershipApplication(user, LocalDateTime.now())
         val savedApplication = membershipApplicationRepository.save(application)
 
@@ -66,13 +67,13 @@ class MembershipApplicationService(
         val reviewerId = userDetails.userId
         val reviewedAt = LocalDateTime.now()
 
-        if (request.status == MembershipStatus.APPROVED) {
-            application.approve(reviewerId, reviewedAt)
-            application.user.grantPermission(UserPermission.SELLER)
-        } else if (request.status == MembershipStatus.REJECTED) {
-            application.reject(reviewerId, reviewedAt, request.reason)
-        } else {
-            throw CustomException(ErrorCode.INVALID_REQUEST)
+        when (request.status) {
+            MembershipStatus.APPROVED -> {
+                application.approve(reviewerId, reviewedAt)
+                application.user.grantPermission(UserPermission.SELLER)
+            }
+            MembershipStatus.REJECTED -> application.reject(reviewerId, reviewedAt, request.reason)
+            else -> throw CustomException(ErrorCode.INVALID_REQUEST)
         }
 
         return MembershipApplicationSummaryResponse.from(application)

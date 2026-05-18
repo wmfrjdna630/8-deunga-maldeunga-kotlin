@@ -66,7 +66,6 @@ class OrderQueryIntegrationTest {
         // 판매자 완료 내역
         val completed = orderService.getMyOrders(seller.userId!!, OrderHistoryRole.SELLER, OrderFilter.COMPLETED, 0, 10)
         assertThat(completed).hasSize(1)
-        // Record 접근자 status() 사용
         assertThat(completed.content[0].status).isEqualTo(OrderStatus.NOT_PAID)
     }
 

@@ -30,20 +30,20 @@ class MembershipApplicationController(
     @GetMapping
     fun getApplications(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-    ): ResponseEntity<ApiResponse<List<MembershipApplicationSummaryResponse>>> {
-        val response = membershipApplicationService.getApplications(userDetails)
-        return ResponseEntity.ok(ApiResponse.success(response))
-    }
+    ): ResponseEntity<ApiResponse<List<MembershipApplicationSummaryResponse>>> =
+        ResponseEntity.ok(
+            ApiResponse.success(membershipApplicationService.getApplications(userDetails)),
+        )
 
     @PreAuthorize("hasRole('USER')")
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @PostMapping("/apply")
     fun apply(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-    ): ResponseEntity<ApiResponse<MembershipApplyResponse>> {
-        val response = membershipApplicationService.apply(userDetails)
-        return ResponseEntity.ok(ApiResponse.success(response))
-    }
+    ): ResponseEntity<ApiResponse<MembershipApplyResponse>> =
+        ResponseEntity.ok(
+            ApiResponse.success(membershipApplicationService.apply(userDetails)),
+        )
 
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
@@ -52,8 +52,10 @@ class MembershipApplicationController(
         @PathVariable id: Long,
         @Valid @RequestBody request: MembershipReviewRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-    ): ResponseEntity<ApiResponse<MembershipApplicationSummaryResponse>> {
-        val response = membershipApplicationService.review(id, request, userDetails)
-        return ResponseEntity.ok(ApiResponse.success(response))
-    }
+    ): ResponseEntity<ApiResponse<MembershipApplicationSummaryResponse>> =
+        ResponseEntity.ok(
+            ApiResponse.success(
+                membershipApplicationService.review(id, request, userDetails),
+            ),
+        )
 }

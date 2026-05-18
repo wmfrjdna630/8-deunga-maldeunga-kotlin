@@ -153,6 +153,7 @@ class AuctionMyPageServiceUnitTest {
         return auction
     }
 
+    // Mockito matcher/captor는 null을 반환할 수 있어 Kotlin non-null 파라미터용 dummy 값을 돌려줍니다.
     private fun anyPageable(): Pageable {
         any(Pageable::class.java)
         return Pageable.unpaged()

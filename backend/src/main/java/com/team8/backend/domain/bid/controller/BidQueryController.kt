@@ -25,12 +25,12 @@ class BidQueryController(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
-    ): ApiResponse<PageResponse<MyBidResponse>> {
-        // 내 입찰 목록은 마이페이지에서 page/size 기반 페이지 응답으로 내려줍니다.
-        // 응답 DTO 내용은 기존 MyBidResponse를 유지하고, 목록 메타데이터만 PageResponse로 감쌉니다.
-        val myBids = bidService.getMyBids(userDetails.userId, page, size)
-        return ApiResponse.success(PageResponse.from(myBids))
-    }
+    ): ApiResponse<PageResponse<MyBidResponse>> =
+        ApiResponse.success(
+            PageResponse.from(
+                bidService.getMyBids(userDetails.userId, page, size),
+            ),
+        )
 
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @GetMapping("/me/{auctionId}")

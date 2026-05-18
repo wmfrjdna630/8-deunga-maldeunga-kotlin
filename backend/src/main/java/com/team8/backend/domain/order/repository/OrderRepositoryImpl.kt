@@ -76,18 +76,17 @@ class OrderRepositoryImpl(
     ): BooleanBuilder {
         val builder = BooleanBuilder()
 
-        if (role == OrderHistoryRole.BUYER) {
-            // BUYER는 입찰자 기준, SELLER는 판매자 기준으로 거래 내역을 조회합니다.
-            builder.and(order.bidder.userId.eq(userId))
-        } else if (role == OrderHistoryRole.SELLER) {
-            builder.and(order.seller.userId.eq(userId))
-        } else {
-            // role이 없으면 사용자가 구매자 또는 판매자로 참여한 모든 거래를 마이페이지에 노출합니다.
-            builder.and(
-                order.bidder.userId
-                    .eq(userId)
-                    .or(order.seller.userId.eq(userId)),
-            )
+        when (role) {
+            OrderHistoryRole.BUYER -> builder.and(order.bidder.userId.eq(userId))
+            OrderHistoryRole.SELLER -> builder.and(order.seller.userId.eq(userId))
+            null -> {
+                // role이 없으면 사용자가 구매자 또는 판매자로 참여한 모든 거래를 마이페이지에 노출합니다.
+                builder.and(
+                    order.bidder.userId
+                        .eq(userId)
+                        .or(order.seller.userId.eq(userId)),
+                )
+            }
         }
 
         if (statuses != null && statuses.isNotEmpty()) {
