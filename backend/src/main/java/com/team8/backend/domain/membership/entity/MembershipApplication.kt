@@ -22,7 +22,6 @@ class MembershipApplication(
     user: User,
     requestedAt: LocalDateTime,
 ) {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
@@ -53,7 +52,10 @@ class MembershipApplication(
     var reviewedBy: Long? = null
         protected set
 
-    fun approve(reviewerId: Long?, reviewedAt: LocalDateTime?) {
+    fun approve(
+        reviewerId: Long?,
+        reviewedAt: LocalDateTime?,
+    ) {
         validatePending()
         this.status = MembershipStatus.APPROVED
         this.reason = null
@@ -61,7 +63,11 @@ class MembershipApplication(
         this.reviewedAt = reviewedAt
     }
 
-    fun reject(reviewerId: Long?, reviewedAt: LocalDateTime?, reason: String?) {
+    fun reject(
+        reviewerId: Long?,
+        reviewedAt: LocalDateTime?,
+        reason: String?,
+    ) {
         validatePending()
         if (reason == null || reason.isBlank()) {
             throw CustomException(ErrorCode.INVALID_REQUEST)

@@ -13,13 +13,13 @@ import com.team8.backend.domain.order.validator.shipping.ShippingDuplicateStrate
 import com.team8.backend.domain.order.validator.shipping.ShippingStatusStrategy
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.BDDMockito.given
 import org.mockito.Mockito.mock
-import java.time.LocalDateTime
 
 internal class OrderValidatorTest {
     @Test
@@ -29,7 +29,8 @@ internal class OrderValidatorTest {
         val order = mock(Order::class.java)
         given(order.status).willReturn(OrderStatus.AWAITING_PAYMENT)
 
-        Assertions.assertThatCode { strategy.validate(order) }
+        Assertions
+            .assertThatCode { strategy.validate(order) }
             .doesNotThrowAnyException()
     }
 

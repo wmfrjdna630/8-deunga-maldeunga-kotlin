@@ -10,9 +10,8 @@ private val log = LoggerFactory.getLogger(ImageRollbackHandler::class.java)
 
 @Component
 class ImageRollbackHandler(
-    private val imageService: ImageService
+    private val imageService: ImageService,
 ) {
-
     @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
     fun handleRollback(event: ImageUploadEvent) {
         log.info("DB 롤백 감지. 고아 파일 삭제 시작: {}", event.imageUrl)

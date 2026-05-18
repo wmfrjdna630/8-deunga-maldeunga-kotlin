@@ -6,6 +6,8 @@ import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
+import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -15,13 +17,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.*
-import java.time.LocalDateTime
-import java.util.*
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @ExtendWith(MockitoExtension::class)
 internal class AuctionDomainServiceTest {
-
     @Mock
     private lateinit var auctionRepository: AuctionRepository
 
@@ -38,14 +41,24 @@ internal class AuctionDomainServiceTest {
         title: String = "테스트 경매 상품",
         startPrice: Long = 500000L,
         currentPrice: Long = 500000L,
-        status: AuctionStatus = AuctionStatus.ONGOING
-    ): Auction {
-        return Auction(
-            auctionId, seller, title, "/images/test_iphone.jpg", "상태 아주 좋은 리팩토링용 상품",
-            startPrice, currentPrice, null, 10000, status, LocalDateTime.now(),
-            LocalDateTime.now().plusDays(3), 0L, null
+        status: AuctionStatus = AuctionStatus.ONGOING,
+    ): Auction =
+        Auction(
+            auctionId,
+            seller,
+            title,
+            "/images/test_iphone.jpg",
+            "상태 아주 좋은 리팩토링용 상품",
+            startPrice,
+            currentPrice,
+            null,
+            10000,
+            status,
+            LocalDateTime.now(),
+            LocalDateTime.now().plusDays(3),
+            0L,
+            null,
         )
-    }
 
     @Nested
     @DisplayName("save 테스트")

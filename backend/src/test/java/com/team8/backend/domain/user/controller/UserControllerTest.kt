@@ -38,44 +38,64 @@ internal class UserControllerTest {
 
     @BeforeEach
     fun setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(wac)
-            .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
-            .build()
+        mockMvc =
+            MockMvcBuilders
+                .webAppContextSetup(wac)
+                .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
+                .build()
     }
 
     @Throws(Exception::class)
-    private fun signup(email: String, password: String, nickname: String) {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest(email, password, nickname, null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isCreated())
+    private fun signup(
+        email: String,
+        password: String,
+        nickname: String,
+    ) {
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest(email, password, nickname, null))),
+            ).andExpect(MockMvcResultMatchers.status().isCreated())
     }
 
     @Throws(Exception::class)
-    private fun login(email: String, password: String): String? {
-        val result = mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(email, password)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
-            .andReturn()
+    private fun login(
+        email: String,
+        password: String,
+    ): String? {
+        val result =
+            mockMvc
+                .perform(
+                    MockMvcRequestBuilders
+                        .post("/api/users/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(LoginRequest(email, password))),
+                ).andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
 
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("result").get("accessToken")
+        return objectMapper
+            .readTree(result.getResponse().getContentAsString())
+            .get("result")
+            .get("accessToken")
             .asText()
     }
 
     @Throws(Exception::class)
-    private fun loginAndGetRefreshTokenCookie(email: String, password: String): Cookie {
-        val result = mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(email, password)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
-            .andReturn()
+    private fun loginAndGetRefreshTokenCookie(
+        email: String,
+        password: String,
+    ): Cookie {
+        val result =
+            mockMvc
+                .perform(
+                    MockMvcRequestBuilders
+                        .post("/api/users/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(LoginRequest(email, password))),
+                ).andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
 
         return result.getResponse().getCookie("refreshToken")!!
     }
@@ -84,36 +104,39 @@ internal class UserControllerTest {
     @DisplayName("회원가입 성공")
     @Throws(Exception::class)
     fun signup_success() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, NICKNAME, null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isCreated())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, NICKNAME, null))),
+            ).andExpect(MockMvcResultMatchers.status().isCreated())
     }
 
     @Test
     @DisplayName("이메일 형식이 잘못된 경우 회원가입 실패")
     @Throws(Exception::class)
     fun signup_invalidEmail_fail() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest("not-an-email", PASSWORD, NICKNAME, null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest("not-an-email", PASSWORD, NICKNAME, null))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
     @DisplayName("닉네임 없는 경우 회원가입 실패")
     @Throws(Exception::class)
     fun signup_blankNickname_fail() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, "", null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, "", null))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
@@ -122,12 +145,13 @@ internal class UserControllerTest {
     fun signup_duplicateEmail_fail() {
         signup(EMAIL, PASSWORD, NICKNAME)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, "다른닉네임", null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest(EMAIL, PASSWORD, "다른닉네임", null))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
@@ -136,12 +160,13 @@ internal class UserControllerTest {
     fun login_success() {
         signup(EMAIL, PASSWORD, NICKNAME)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, PASSWORD)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, PASSWORD))),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.accessToken").isNotEmpty())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.refreshToken").doesNotExist())
             .andExpect(MockMvcResultMatchers.cookie().exists("refreshToken"))
@@ -154,26 +179,29 @@ internal class UserControllerTest {
     @DisplayName("로그인 요청 검증 실패")
     @Throws(Exception::class)
     fun login_invalidRequest_fail() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest("", PASSWORD)))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(LoginRequest("", PASSWORD))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, "")))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, ""))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest("not-an-email", PASSWORD)))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(LoginRequest("not-an-email", PASSWORD))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
@@ -182,12 +210,13 @@ internal class UserControllerTest {
     fun login_wrongPassword_fail() {
         signup(EMAIL, PASSWORD, NICKNAME)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, "wrongPassword")))
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, "wrongPassword"))),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
@@ -197,18 +226,21 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val refreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD)
 
-        val result = mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/refresh")
-                .cookie(refreshTokenCookie)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.jsonPath("$.result.accessToken").isNotEmpty())
-            .andExpect(MockMvcResultMatchers.cookie().exists("refreshToken"))
-            .andReturn()
+        val result =
+            mockMvc
+                .perform(
+                    MockMvcRequestBuilders
+                        .post("/api/users/refresh")
+                        .cookie(refreshTokenCookie),
+                ).andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.result.accessToken").isNotEmpty())
+                .andExpect(MockMvcResultMatchers.cookie().exists("refreshToken"))
+                .andReturn()
 
         val rotatedRefreshTokenCookie = result.getResponse().getCookie("refreshToken")
         Assertions.assertThat<Cookie?>(rotatedRefreshTokenCookie).isNotNull()
-        Assertions.assertThat(rotatedRefreshTokenCookie!!.getValue())
+        Assertions
+            .assertThat(rotatedRefreshTokenCookie!!.getValue())
             .isNotEqualTo(refreshTokenCookie!!.getValue())
         Assertions.assertThat(refreshTokenSessionRepository.count()).isEqualTo(2)
     }
@@ -220,24 +252,27 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val oldRefreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/refresh")
-                .cookie(oldRefreshTokenCookie)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/refresh")
+                    .cookie(oldRefreshTokenCookie),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/refresh")
-                .cookie(oldRefreshTokenCookie)
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/refresh")
+                    .cookie(oldRefreshTokenCookie),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
     @DisplayName("RefreshToken 쿠키 없이 재발급 시 400")
     @Throws(Exception::class)
     fun refresh_noCookie_fail() {
-        mockMvc.perform(MockMvcRequestBuilders.post("/api/users/refresh"))
+        mockMvc
+            .perform(MockMvcRequestBuilders.post("/api/users/refresh"))
             .andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
@@ -245,11 +280,12 @@ internal class UserControllerTest {
     @DisplayName("유효하지 않은 RefreshToken 쿠키로 재발급 시 401")
     @Throws(Exception::class)
     fun refresh_invalidCookie_unauthorized() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/refresh")
-                .cookie(Cookie("refreshToken", "invalid-refresh-token"))
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/refresh")
+                    .cookie(Cookie("refreshToken", "invalid-refresh-token")),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
@@ -259,11 +295,12 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/logout")
-                .header("Authorization", "Bearer " + token)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/logout")
+                    .header("Authorization", "Bearer " + token),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.cookie().maxAge("refreshToken", 0))
     }
 
@@ -275,25 +312,28 @@ internal class UserControllerTest {
         val refreshTokenCookie = loginAndGetRefreshTokenCookie(EMAIL, PASSWORD)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/logout")
-                .header("Authorization", "Bearer " + token)
-                .cookie(refreshTokenCookie)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/logout")
+                    .header("Authorization", "Bearer " + token)
+                    .cookie(refreshTokenCookie),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/refresh")
-                .cookie(refreshTokenCookie)
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/refresh")
+                    .cookie(refreshTokenCookie),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
     @DisplayName("토큰 없이 로그아웃 시 401")
     @Throws(Exception::class)
     fun logout_noToken_unauthorized() {
-        mockMvc.perform(MockMvcRequestBuilders.post("/api/users/logout"))
+        mockMvc
+            .perform(MockMvcRequestBuilders.post("/api/users/logout"))
             .andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
@@ -304,11 +344,12 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.get("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("/api/users/me")
+                    .header("Authorization", "Bearer " + token),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.email").value(EMAIL))
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.nickname").value(NICKNAME))
     }
@@ -317,7 +358,8 @@ internal class UserControllerTest {
     @DisplayName("토큰 없이 내 정보 조회 시 401")
     @Throws(Exception::class)
     fun getMe_noToken_unauthorized() {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/users/me"))
+        mockMvc
+            .perform(MockMvcRequestBuilders.get("/api/users/me"))
             .andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
@@ -325,11 +367,12 @@ internal class UserControllerTest {
     @DisplayName("유효하지 않은 토큰으로 내 정보 조회 시 401")
     @Throws(Exception::class)
     fun getMe_invalidToken_unauthorized() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.get("/api/users/me")
-                .header("Authorization", "Bearer invalid.token.value")
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("/api/users/me")
+                    .header("Authorization", "Bearer invalid.token.value"),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
@@ -339,13 +382,14 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산")))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산"))),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.email").value(EMAIL))
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.nickname").value("수정닉네임"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.address").value("부산"))
@@ -358,19 +402,21 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산")))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산"))),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.get("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("/api/users/me")
+                    .header("Authorization", "Bearer " + token),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.email").value(EMAIL))
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.nickname").value("수정닉네임"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.address").value("부산"))
@@ -380,12 +426,13 @@ internal class UserControllerTest {
     @DisplayName("토큰 없이 내 정보 수정 시 401")
     @Throws(Exception::class)
     fun updateMyInfo_noToken_unauthorized() {
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산")))
-        )
-            .andExpect(MockMvcResultMatchers.status().isUnauthorized())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "부산"))),
+            ).andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
     @Test
@@ -395,13 +442,14 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("", "부산")))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("", "부산"))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
@@ -411,13 +459,14 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("가".repeat(51), "부산")))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("가".repeat(51), "부산"))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     @Test
@@ -427,13 +476,14 @@ internal class UserControllerTest {
         signup(EMAIL, PASSWORD, NICKNAME)
         val token = login(EMAIL, PASSWORD)
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/users/me")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "가".repeat(256))))
-        )
-            .andExpect(MockMvcResultMatchers.status().is4xxClientError())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .put("/api/users/me")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(UserMeUpdateRequest("수정닉네임", "가".repeat(256)))),
+            ).andExpect(MockMvcResultMatchers.status().is4xxClientError())
     }
 
     companion object {

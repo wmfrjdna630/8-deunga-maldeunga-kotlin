@@ -22,9 +22,8 @@ import java.io.IOException
 class OAuth2AuthenticationSuccessHandler(
     private val oauthServiceProvider: ObjectProvider<OAuthService>,
     private val oauthLinkCookieService: OAuthLinkCookieService,
-    private val cookieProvider: CookieProvider
+    private val cookieProvider: CookieProvider,
 ) : AuthenticationSuccessHandler {
-
     @Value("\${custom.oauth.frontend-callback-url:http://localhost:3000/oauth/callback}")
     private val frontendCallbackUrl: String? = null
 
@@ -32,7 +31,7 @@ class OAuth2AuthenticationSuccessHandler(
     override fun onAuthenticationSuccess(
         request: HttpServletRequest,
         response: HttpServletResponse,
-        authentication: Authentication
+        authentication: Authentication,
     ) {
         if (authentication !is OAuth2AuthenticationToken || authentication.principal !is CustomOAuth2User) {
             response.sendRedirect(frontendRedirect("error", "UNSUPPORTED_OAUTH_PROVIDER"))
@@ -61,8 +60,8 @@ class OAuth2AuthenticationSuccessHandler(
                         "error",
                         "OAUTH_EMAIL_CONFLICT",
                         provider.pathName(),
-                        oauthUser.oauthUserInfo.email
-                    )
+                        oauthUser.oauthUserInfo.email,
+                    ),
                 )
                 return
             }
@@ -81,11 +80,13 @@ class OAuth2AuthenticationSuccessHandler(
         result: String,
         status: String,
         provider: String? = null,
-        email: String? = null
+        email: String? = null,
     ): String {
-        val builder = UriComponentsBuilder.fromUriString(frontendCallbackUrl!!)
-            .queryParam("result", result)
-            .queryParam("status", status)
+        val builder =
+            UriComponentsBuilder
+                .fromUriString(frontendCallbackUrl!!)
+                .queryParam("result", result)
+                .queryParam("status", status)
         if (provider != null) {
             builder.queryParam("provider", provider)
         }
@@ -95,7 +96,6 @@ class OAuth2AuthenticationSuccessHandler(
         return builder.build().encode().toUriString()
     }
 
-    private fun tokenMetadata(request: HttpServletRequest): RefreshTokenMetadata {
-        return RefreshTokenMetadata(request.getHeader("User-Agent"), request.remoteAddr)
-    }
+    private fun tokenMetadata(request: HttpServletRequest): RefreshTokenMetadata =
+        RefreshTokenMetadata(request.getHeader("User-Agent"), request.remoteAddr)
 }

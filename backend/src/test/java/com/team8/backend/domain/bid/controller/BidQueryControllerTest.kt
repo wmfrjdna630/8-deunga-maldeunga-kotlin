@@ -8,6 +8,7 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
 import com.team8.backend.global.security.JwtProvider
+import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -18,16 +19,15 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultHandlers.print
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.time.LocalDateTime
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,24 +46,24 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
     @Nested
     @DisplayName("GET /api/bids/me")
     inner class GetMyBids {
-
         @Test
         @DisplayName("GET /api/bids/me는 로그인 사용자의 입찰 내역을 PageResponse로 반환한다")
         fun `로그인 사용자의 입찰 내역을 page response로 반환한다`() {
             // Given: USER_ID(2)가 마지막 입찰자인 경우(true)와 아닌 경우(false)
-            val bids = listOf(
-                sampleMyBidResponse(1L, AUCTION_ID, 2000L, true),
-                sampleMyBidResponse(2L, 20L, 3000L, false),
-            )
+            val bids =
+                listOf(
+                    sampleMyBidResponse(1L, AUCTION_ID, 2000L, true),
+                    sampleMyBidResponse(2L, 20L, 3000L, false),
+                )
             given(bidService.getMyBids(USER_ID, 0, 10))
                 .willReturn(PageImpl(bids, PageRequest.of(0, 10), 2))
 
-            mockMvc.perform(
-                get("/api/bids/me")
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andDo(print())
+            mockMvc
+                .perform(
+                    get("/api/bids/me")
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.content").isArray())
                 .andExpect(jsonPath("$.result.content.length()").value(2))
@@ -86,14 +86,14 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             given(bidService.getMyBids(USER_ID, 1, 1))
                 .willReturn(PageImpl(bids, PageRequest.of(1, 1), 3))
 
-            mockMvc.perform(
-                get("/api/bids/me")
-                    .param("page", "1")
-                    .param("size", "1")
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andExpect(status().isOk())
+            mockMvc
+                .perform(
+                    get("/api/bids/me")
+                        .param("page", "1")
+                        .param("size", "1")
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.content.length()").value(1))
                 .andExpect(jsonPath("$.result.page").value(1))
                 .andExpect(jsonPath("$.result.size").value(1))
@@ -108,12 +108,12 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             given(bidService.getMyBids(USER_ID, 0, 10))
                 .willReturn(PageImpl(listOf(), PageRequest.of(0, 10), 0))
 
-            mockMvc.perform(
-                get("/api/bids/me")
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andExpect(status().isOk())
+            mockMvc
+                .perform(
+                    get("/api/bids/me")
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.content").isArray())
                 .andExpect(jsonPath("$.result.content.length()").value(0))
         }
@@ -124,14 +124,14 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             given(bidService.getMyBids(eq(USER_ID), eq(-1), eq(10)))
                 .willThrow(CustomException(ErrorCode.INVALID_REQUEST))
 
-            mockMvc.perform(
-                get("/api/bids/me")
-                    .param("page", "-1")
-                    .param("size", "10")
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andExpect(status().isBadRequest())
+            mockMvc
+                .perform(
+                    get("/api/bids/me")
+                        .param("page", "-1")
+                        .param("size", "10")
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("400-1"))
         }
 
@@ -141,14 +141,14 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             given(bidService.getMyBids(eq(USER_ID), eq(0), eq(0)))
                 .willThrow(CustomException(ErrorCode.INVALID_REQUEST))
 
-            mockMvc.perform(
-                get("/api/bids/me")
-                    .param("page", "0")
-                    .param("size", "0")
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andExpect(status().isBadRequest())
+            mockMvc
+                .perform(
+                    get("/api/bids/me")
+                        .param("page", "0")
+                        .param("size", "0")
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("400-1"))
         }
     }
@@ -156,22 +156,22 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
     @Nested
     @DisplayName("GET /api/bids/me/{auctionId} - 특정 경매 내 입찰 이력")
     inner class GetMyBidHistory {
-
         @Test
         @DisplayName("정상 조회 → 200 OK, 이력 반환")
         fun success() {
-            val history = listOf(
-                sampleMyBidResponse(3L, AUCTION_ID, 2000L, true),
-                sampleMyBidResponse(4L, AUCTION_ID, 1500L, false),
-            )
+            val history =
+                listOf(
+                    sampleMyBidResponse(3L, AUCTION_ID, 2000L, true),
+                    sampleMyBidResponse(4L, AUCTION_ID, 1500L, false),
+                )
             given(bidService.getMyBidHistory(USER_ID, AUCTION_ID)).willReturn(history)
 
-            mockMvc.perform(
-                get("/api/bids/me/{auctionId}", AUCTION_ID)
-                    .with(user(mockUserDetails(USER_ID)))
-                    .with(csrf()),
-            )
-                .andDo(print())
+            mockMvc
+                .perform(
+                    get("/api/bids/me/{auctionId}", AUCTION_ID)
+                        .with(user(mockUserDetails(USER_ID)))
+                        .with(csrf()),
+                ).andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.length()").value(2))
                 .andExpect(jsonPath("$.result[0].myBidPrice").value(2000))
@@ -187,8 +187,8 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
         auctionId: Long,
         bidPrice: Long,
         isWinning: Boolean,
-    ): MyBidResponse {
-        return MyBidResponse(
+    ): MyBidResponse =
+        MyBidResponse(
             bidId,
             auctionId,
             "테스트 경매",
@@ -202,11 +202,8 @@ class BidQueryControllerTest { // 💡 IntegrationTest 상속 제거 (Mocking �
             LocalDateTime.now().plusHours(1),
             if (isWinning) USER_ID else 3L, // 💡 USER_ID(2)면 승리 중인 것으로 설정
         )
-    }
 
-    private fun mockUserDetails(userId: Long): CustomUserDetails {
-        return CustomUserDetails(userId, "user@test.com", ROLE_USER, "nickname")
-    }
+    private fun mockUserDetails(userId: Long): CustomUserDetails = CustomUserDetails(userId, "user@test.com", ROLE_USER, "nickname")
 
     companion object {
         private const val USER_ID = 2L

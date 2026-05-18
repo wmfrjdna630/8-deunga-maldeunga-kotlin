@@ -16,7 +16,7 @@ import java.io.IOException
 
 @Component
 class JwtAuthenticationFilter(
-    private val jwtProvider: JwtProvider
+    private val jwtProvider: JwtProvider,
 ) : OncePerRequestFilter() {
     private val objectMapper = ObjectMapper()
 
@@ -24,7 +24,7 @@ class JwtAuthenticationFilter(
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
-        filterChain: FilterChain
+        filterChain: FilterChain,
     ) {
         // WebSocket 제외
         if (request.servletPath.startsWith("/ws")) {
@@ -32,7 +32,7 @@ class JwtAuthenticationFilter(
             return
         }
 
-        //sse 제외
+        // sse 제외
         if (request.servletPath.startsWith("/api/sse")) {
             filterChain.doFilter(request, response)
             return
@@ -48,7 +48,7 @@ class JwtAuthenticationFilter(
                 response.contentType = MediaType.APPLICATION_JSON_VALUE
                 response.characterEncoding = "UTF-8"
                 response.writer.write(
-                    objectMapper.writeValueAsString(error(errorCode))
+                    objectMapper.writeValueAsString(error(errorCode)),
                 )
                 return
             }

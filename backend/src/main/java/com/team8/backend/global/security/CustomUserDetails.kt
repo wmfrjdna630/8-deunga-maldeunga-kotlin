@@ -31,16 +31,10 @@ class CustomUserDetails : UserDetails {
     }
 
     @NullMarked
-    override fun getAuthorities(): Collection<GrantedAuthority> {
-        return listOf(SimpleGrantedAuthority(role.name))
-    }
+    override fun getAuthorities(): Collection<GrantedAuthority> = listOf(SimpleGrantedAuthority(role.name))
 
-    override fun getPassword(): String? {
-        return password
-    }
+    override fun getPassword(): String? = password
 
     @NullMarked
-    override fun getUsername(): String {
-        return email
-    }
+    override fun getUsername(): String = email
 }

@@ -8,9 +8,8 @@ import org.springframework.stereotype.Component
 
 @Component
 class AuctionEventListener(
-    private val realtimeBroadcaster: RealtimeBroadcaster
+    private val realtimeBroadcaster: RealtimeBroadcaster,
 ) {
-
     @EventListener
     fun handleAuctionEvent(event: AuctionEvent) {
         runCatching {
@@ -22,6 +21,7 @@ class AuctionEventListener(
             log.error("[AuctionEventListener] 메시지 전송 실패", it)
         }
     }
+
     companion object {
         private val log = LoggerFactory.getLogger(AuctionEventListener::class.java)
     }

@@ -9,12 +9,11 @@ import org.springframework.web.socket.server.HandshakeInterceptor
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-
 @Component
 class WebSocketConnectionInterceptor(
     // IP별 동시 연결 수
     @param:Value("\${websocket.max-connections-per-ip}")
-    private val maxConnections: Int
+    private val maxConnections: Int,
 ) : HandshakeInterceptor {
     val connectionCount: MutableMap<String, AtomicInteger> = ConcurrentHashMap<String, AtomicInteger>()
 
@@ -22,19 +21,24 @@ class WebSocketConnectionInterceptor(
         request: ServerHttpRequest,
         response: ServerHttpResponse,
         wsHandler: WebSocketHandler,
-        attributes: MutableMap<String, Any>
+        attributes: MutableMap<String, Any>,
     ): Boolean {
-        val ip = request.remoteAddress?.address?.hostAddress ?: run {
-            logger.warn("RemoteAddress is null")
-            return false
-        }
+        val ip =
+            request.remoteAddress
+                ?.address
+                ?.hostAddress
+                ?: run {
+                    logger.warn("RemoteAddress is null")
+                    return false
+                }
 
         attributes["ip"] = ip
 
-        //log
-        val count = connectionCount.computeIfAbsent(ip) {
-            AtomicInteger(0)
-        }
+        // log
+        val count =
+            connectionCount.computeIfAbsent(ip) {
+                AtomicInteger(0)
+            }
         logger.info("[WS-Interceptor] IP: {}, current: {}", ip, count.get())
 
 //        //check
@@ -50,7 +54,7 @@ class WebSocketConnectionInterceptor(
 //        return true
 
         val current = count.incrementAndGet()
-        if(current > maxConnections) {
+        if (current > maxConnections) {
             count.decrementAndGet()
             logger.warn("[WS-Interceptor] connection limit exceeded: {}", ip)
             return false
@@ -58,13 +62,13 @@ class WebSocketConnectionInterceptor(
 
         logger.info("[WS-Interceptor] connection accepted: {} -> {}", ip, current)
         return true
-
     }
+
     override fun afterHandshake(
         request: ServerHttpRequest,
         response: ServerHttpResponse,
         wsHandler: WebSocketHandler,
-        exception: Exception?
+        exception: Exception?,
     ) = Unit
 
     companion object {

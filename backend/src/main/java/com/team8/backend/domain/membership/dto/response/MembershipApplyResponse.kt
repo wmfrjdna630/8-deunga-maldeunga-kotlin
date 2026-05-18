@@ -6,7 +6,6 @@ data class MembershipApplyResponse(
 ) {
     companion object {
         @JvmStatic
-        fun of(applicationId: Long?): MembershipApplyResponse =
-            MembershipApplyResponse(applicationId, "블루체크 신청이 완료되었습니다.")
+        fun of(applicationId: Long?): MembershipApplyResponse = MembershipApplyResponse(applicationId, "블루체크 신청이 완료되었습니다.")
     }
 }

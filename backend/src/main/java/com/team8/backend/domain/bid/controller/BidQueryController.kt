@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController
 class BidQueryController(
     private val bidService: BidService,
 ) {
-
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @GetMapping("/me")
     fun getMyBids(
@@ -38,6 +37,5 @@ class BidQueryController(
     fun getMyBidHistory(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable auctionId: Long,
-    ): ApiResponse<List<MyBidResponse>> =
-        ApiResponse.success(bidService.getMyBidHistory(userDetails.userId, auctionId))
+    ): ApiResponse<List<MyBidResponse>> = ApiResponse.success(bidService.getMyBidHistory(userDetails.userId, auctionId))
 }

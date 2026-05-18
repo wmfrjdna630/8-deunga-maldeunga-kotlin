@@ -10,6 +10,7 @@ import com.team8.backend.domain.user.entity.UserPermission
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.security.CustomUserDetails
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -27,14 +28,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class MembershipApplicationControllerTest {
-
     @Autowired
     private lateinit var mockMvc: MockMvc
 
@@ -65,11 +64,11 @@ class MembershipApplicationControllerTest {
     @Test
     @DisplayName("POST /api/membership/apply 요청 시 PENDING 신청을 생성한다")
     fun `블루체크 신청 api는 pending 신청을 생성한다`() {
-        mockMvc.perform(
-            post("/api/membership/apply")
-                .with(SecurityMockMvcRequestPostProcessors.user(userDetails)),
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                post("/api/membership/apply")
+                    .with(SecurityMockMvcRequestPostProcessors.user(userDetails)),
+            ).andExpect(status().isOk())
             .andExpect(jsonPath("$.result.applicationId").isNumber())
 
         val application = membershipApplicationRepository.findAll().first()
@@ -85,11 +84,11 @@ class MembershipApplicationControllerTest {
         savePendingApplication(user)
 
         // when & then
-        mockMvc.perform(
-            post("/api/membership/apply")
-                .with(SecurityMockMvcRequestPostProcessors.user(userDetails)),
-        )
-            .andExpect(status().isBadRequest())
+        mockMvc
+            .perform(
+                post("/api/membership/apply")
+                    .with(SecurityMockMvcRequestPostProcessors.user(userDetails)),
+            ).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("400-3"))
     }
 
@@ -102,11 +101,11 @@ class MembershipApplicationControllerTest {
         savePendingApplication(secondUser, LocalDateTime.of(2026, 1, 2, 12, 0))
 
         // when & then
-        mockMvc.perform(
-            get("/api/membership")
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                get("/api/membership")
+                    .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isOk())
             .andExpect(jsonPath("$.result.length()").value(2))
             .andExpect(jsonPath("$.result[0].userId").value(secondUser.userId))
             .andExpect(jsonPath("$.result[1].userId").value(user.userId))
@@ -119,17 +118,16 @@ class MembershipApplicationControllerTest {
         val application = savePendingApplication(user)
 
         // when & then
-        mockMvc.perform(
-            patch("/api/membership/{id}", application.id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        MembershipReviewRequest(MembershipStatus.APPROVED, null),
-                    ),
-                )
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                patch("/api/membership/{id}", application.id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        objectMapper.writeValueAsString(
+                            MembershipReviewRequest(MembershipStatus.APPROVED, null),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isOk())
             .andExpect(jsonPath("$.result.applicationId").value(application.id))
             .andExpect(jsonPath("$.result.status").value("APPROVED"))
             .andExpect(jsonPath("$.result.reviewedBy").value(admin.userId))
@@ -149,17 +147,16 @@ class MembershipApplicationControllerTest {
         val reason = "정보 부족"
 
         // when & then
-        mockMvc.perform(
-            patch("/api/membership/{id}", application.id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        MembershipReviewRequest(MembershipStatus.REJECTED, reason),
-                    ),
-                )
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                patch("/api/membership/{id}", application.id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        objectMapper.writeValueAsString(
+                            MembershipReviewRequest(MembershipStatus.REJECTED, reason),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isOk())
             .andExpect(jsonPath("$.result.applicationId").value(application.id))
             .andExpect(jsonPath("$.result.status").value("REJECTED"))
             .andExpect(jsonPath("$.result.reason").value(reason))
@@ -176,17 +173,16 @@ class MembershipApplicationControllerTest {
     @Test
     @DisplayName("PATCH /api/membership/{id} 없는 신청 ID 요청 시 404를 반환한다")
     fun `없는 신청 id 요청은 404를 반환한다`() {
-        mockMvc.perform(
-            patch("/api/membership/{id}", 999_999L)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        MembershipReviewRequest(MembershipStatus.APPROVED, null),
-                    ),
-                )
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isNotFound())
+        mockMvc
+            .perform(
+                patch("/api/membership/{id}", 999_999L)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        objectMapper.writeValueAsString(
+                            MembershipReviewRequest(MembershipStatus.APPROVED, null),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("404-1"))
     }
 
@@ -197,17 +193,16 @@ class MembershipApplicationControllerTest {
         val application = savePendingApplication(user)
 
         // when & then
-        mockMvc.perform(
-            patch("/api/membership/{id}", application.id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        MembershipReviewRequest(MembershipStatus.PENDING, null),
-                    ),
-                )
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isBadRequest())
+        mockMvc
+            .perform(
+                patch("/api/membership/{id}", application.id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        objectMapper.writeValueAsString(
+                            MembershipReviewRequest(MembershipStatus.PENDING, null),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("400-1"))
     }
 
@@ -218,25 +213,24 @@ class MembershipApplicationControllerTest {
         val application = savePendingApplication(user)
 
         // when & then
-        mockMvc.perform(
-            patch("/api/membership/{id}", application.id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        MembershipReviewRequest(MembershipStatus.REJECTED, ""),
-                    ),
-                )
-                .with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
-        )
-            .andExpect(status().isBadRequest())
+        mockMvc
+            .perform(
+                patch("/api/membership/{id}", application.id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        objectMapper.writeValueAsString(
+                            MembershipReviewRequest(MembershipStatus.REJECTED, ""),
+                        ),
+                    ).with(SecurityMockMvcRequestPostProcessors.user(adminDetails)),
+            ).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("400-1"))
     }
 
-    private fun savePendingApplication(applicant: User): MembershipApplication {
-        return savePendingApplication(applicant, LocalDateTime.of(2026, 1, 1, 12, 0))
-    }
+    private fun savePendingApplication(applicant: User): MembershipApplication =
+        savePendingApplication(applicant, LocalDateTime.of(2026, 1, 1, 12, 0))
 
-    private fun savePendingApplication(applicant: User, requestedAt: LocalDateTime): MembershipApplication {
-        return membershipApplicationRepository.save(MembershipApplication(applicant, requestedAt))
-    }
+    private fun savePendingApplication(
+        applicant: User,
+        requestedAt: LocalDateTime,
+    ): MembershipApplication = membershipApplicationRepository.save(MembershipApplication(applicant, requestedAt))
 }

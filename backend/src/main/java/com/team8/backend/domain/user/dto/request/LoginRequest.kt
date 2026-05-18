@@ -8,8 +8,7 @@ data class LoginRequest(
     @field:NotBlank
     @JvmField
     val email: String,
-
     @field:NotBlank
     @JvmField
-    val password: String
+    val password: String,
 )

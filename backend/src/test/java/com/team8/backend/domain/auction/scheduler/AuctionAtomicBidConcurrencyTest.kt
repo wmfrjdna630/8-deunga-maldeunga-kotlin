@@ -8,6 +8,9 @@ import com.team8.backend.domain.bid.service.BidService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -17,9 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -55,24 +55,25 @@ class AuctionAtomicBidConcurrencyTest {
         }
 
         // 3. 넉넉한 기한의 경매 생성 (중간에 마감되지 않도록 함)
-        val auction = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "원자적 업데이트 입찰 테스트",
-                null,
-                null,
-                1000L,
-                1000L,
-                null,
-                100,
-                AuctionStatus.ONGOING,
-                LocalDateTime.now().minusHours(1),
-                LocalDateTime.now().plusHours(1),
-                0L,
-                null
+        val auction =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "원자적 업데이트 입찰 테스트",
+                    null,
+                    null,
+                    1000L,
+                    1000L,
+                    null,
+                    100,
+                    AuctionStatus.ONGOING,
+                    LocalDateTime.now().minusHours(1),
+                    LocalDateTime.now().plusHours(1),
+                    0L,
+                    null,
+                ),
             )
-        )
         this.auctionId = checkNotNull(auction.auctionId) { "테스트용 경매 ID 저장 실패" }
         tm.commit(status)
     }

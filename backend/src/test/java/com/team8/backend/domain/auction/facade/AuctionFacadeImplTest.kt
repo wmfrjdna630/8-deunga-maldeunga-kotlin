@@ -13,6 +13,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -23,19 +24,27 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.*
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import java.util.*
 
 @ExtendWith(MockitoExtension::class)
 internal class AuctionFacadeImplTest {
-
     @Mock private lateinit var auctionDomainService: AuctionDomainService
+
     @Mock private lateinit var imageService: ImageService
+
     @Mock private lateinit var userRepository: UserRepository
+
     @Mock private lateinit var eventPublisher: ApplicationEventPublisher
+
     @Mock private lateinit var auctionRepository: AuctionRepository
+
     @Mock private lateinit var orderService: OrderService
 
     @InjectMocks
@@ -108,9 +117,10 @@ internal class AuctionFacadeImplTest {
             whenever(otherSeller.userId).thenReturn(999L)
 
             // When & Then
-            val exception = assertThrows<CustomException> {
-                auctionFacade.deleteAuction(userId, 100L)
-            }
+            val exception =
+                assertThrows<CustomException> {
+                    auctionFacade.deleteAuction(userId, 100L)
+                }
             assertThat(exception.errorCode).isEqualTo(ErrorCode.ACCESS_DENIED)
         }
     }

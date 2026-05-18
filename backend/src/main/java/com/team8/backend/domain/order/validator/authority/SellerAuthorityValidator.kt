@@ -8,7 +8,10 @@ import org.springframework.stereotype.Component
 // [판매자] 권한 체크
 @Component
 class SellerAuthorityValidator {
-    fun validate(order: Order, userId: Long) {
+    fun validate(
+        order: Order,
+        userId: Long,
+    ) {
         if (!order.isSeller(userId)) {
             throw CustomException(ErrorCode.ACCESS_DENIED) // 403-1
         }

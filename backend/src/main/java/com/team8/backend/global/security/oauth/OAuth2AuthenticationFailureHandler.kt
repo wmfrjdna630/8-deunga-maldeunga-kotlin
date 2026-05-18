@@ -13,9 +13,8 @@ import java.io.IOException
 
 @Component
 class OAuth2AuthenticationFailureHandler(
-    private val oauthLinkCookieService: OAuthLinkCookieService
+    private val oauthLinkCookieService: OAuthLinkCookieService,
 ) : AuthenticationFailureHandler {
-
     @Value("\${custom.oauth.frontend-callback-url:http://localhost:3000/oauth/callback}")
     private val frontendCallbackUrl: String? = null
 
@@ -23,16 +22,17 @@ class OAuth2AuthenticationFailureHandler(
     override fun onAuthenticationFailure(
         request: HttpServletRequest,
         response: HttpServletResponse,
-        exception: AuthenticationException
+        exception: AuthenticationException,
     ) {
         oauthLinkCookieService.clear(response)
         response.sendRedirect(
-            UriComponentsBuilder.fromUriString(frontendCallbackUrl!!)
+            UriComponentsBuilder
+                .fromUriString(frontendCallbackUrl!!)
                 .queryParam("result", "error")
                 .queryParam("status", "OAUTH_AUTHENTICATION_FAILED")
                 .build()
                 .encode()
-                .toUriString()
+                .toUriString(),
         )
     }
 }

@@ -5,5 +5,5 @@ package com.team8.backend.global.realtime.event
  */
 enum class RealtimeEventType {
     BID_PLACED,
-    AUCTION_CLOSED
+    AUCTION_CLOSED,
 }

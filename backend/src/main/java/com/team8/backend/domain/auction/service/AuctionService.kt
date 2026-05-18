@@ -11,12 +11,19 @@ interface AuctionService {
         keyword: String?,
         minPrice: Long?,
         maxPrice: Long?,
-        statuses: List<AuctionStatus>?
+        statuses: List<AuctionStatus>?,
     ): Page<AuctionResponse>
 
     fun getAuction(auctionId: Long): AuctionResponse
 
-    fun getMyAuctions(userId: Long, page: Int, size: Int): Page<AuctionResponse>
+    fun getMyAuctions(
+        userId: Long,
+        page: Int,
+        size: Int,
+    ): Page<AuctionResponse>
 
-    fun getMyAuction(userId: Long, auctionId: Long): AuctionResponse
+    fun getMyAuction(
+        userId: Long,
+        auctionId: Long,
+    ): AuctionResponse
 }

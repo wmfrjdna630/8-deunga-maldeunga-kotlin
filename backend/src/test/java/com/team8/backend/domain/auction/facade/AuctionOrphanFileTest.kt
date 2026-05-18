@@ -10,8 +10,16 @@ import com.team8.backend.domain.auction.service.AuctionDomainService
 import com.team8.backend.domain.auction.service.ImageService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDateTime
+import kotlin.test.fail
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.*
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.spy
@@ -22,23 +30,22 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.Path
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 internal class AuctionOrphanFileTest {
-
     @Autowired private lateinit var auctionFacade: AuctionFacade
+
     @Autowired private lateinit var auctionRepository: AuctionRepository
+
     @Autowired private lateinit var userRepository: UserRepository
 
     @MockitoSpyBean private lateinit var auctionDomainService: AuctionDomainService
+
     @MockitoSpyBean private lateinit var imageService: ImageService
 
-    @Value("\${file.upload-dir}") private lateinit var uploadDir: String
+    @Value("\${file.upload-dir}")
+    private lateinit var uploadDir: String
 
     @BeforeEach
     fun cleanUp() {
@@ -49,7 +56,8 @@ internal class AuctionOrphanFileTest {
         if (Files.exists(path)) {
             Files.walk(path).use { stream ->
                 // 💡 [지적 반영] 람다 블록을 메서드 참조(Method Reference)로 더 깔끔하게 축소
-                stream.sorted(Comparator.reverseOrder())
+                stream
+                    .sorted(Comparator.reverseOrder())
                     .map(Path::toFile)
                     .forEach(File::delete)
             }
@@ -89,11 +97,23 @@ internal class AuctionOrphanFileTest {
         oldFile.parentFile.mkdirs()
         oldFile.createNewFile()
 
-        val auction = Auction(
-            null, seller, "기존제목", oldImageUrl, null,
-            1000L, 1000L, null, 100, AuctionStatus.ONGOING,
-            LocalDateTime.now(), LocalDateTime.now().plusDays(7), 0L, null
-        )
+        val auction =
+            Auction(
+                null,
+                seller,
+                "기존제목",
+                oldImageUrl,
+                null,
+                1000L,
+                1000L,
+                null,
+                100,
+                AuctionStatus.ONGOING,
+                LocalDateTime.now(),
+                LocalDateTime.now().plusDays(7),
+                0L,
+                null,
+            )
         val savedAuction = auctionRepository.save(auction)
 
         val newMockFile = MockMultipartFile("image", "new-image.jpg", "image/jpeg", "content".toByteArray())
@@ -101,7 +121,8 @@ internal class AuctionOrphanFileTest {
         val updateRequest = AuctionUpdateRequest("수정제목", "설명", null, 2000L, 200, 7L)
 
         doThrow(RuntimeException("기존 이미지 삭제 중 장애 발생!"))
-            .whenever(imageService).delete(oldImageUrl)
+            .whenever(imageService)
+            .delete(oldImageUrl)
 
         // 💡 [지적 반영] 프로퍼티 문법 + fail() 스마트 캐시 매핑
         val sellerId = seller.userId ?: fail("seller.userId가 null입니다")
@@ -126,11 +147,23 @@ internal class AuctionOrphanFileTest {
         oldFile.parentFile.mkdirs()
         oldFile.createNewFile()
 
-        val auction = Auction(
-            null, seller, "기존제목", oldImageUrl, null,
-            1000L, 1000L, null, 100, AuctionStatus.ONGOING,
-            LocalDateTime.now(), LocalDateTime.now().plusDays(7), 0L, null
-        )
+        val auction =
+            Auction(
+                null,
+                seller,
+                "기존제목",
+                oldImageUrl,
+                null,
+                1000L,
+                1000L,
+                null,
+                100,
+                AuctionStatus.ONGOING,
+                LocalDateTime.now(),
+                LocalDateTime.now().plusDays(7),
+                0L,
+                null,
+            )
         val savedAuction = auctionRepository.save(auction)
 
         val newMockFile = MockMultipartFile("image", "new-image.jpg", "image/jpeg", "content".toByteArray())
@@ -139,7 +172,8 @@ internal class AuctionOrphanFileTest {
 
         val spyAuction = spy(savedAuction)
         doThrow(RuntimeException("엔티티 수정 중 예기치 못한 에러!"))
-            .whenever(spyAuction).update(any())
+            .whenever(spyAuction)
+            .update(any())
 
         // 💡 [지적 반영]
         val auctionId = savedAuction.auctionId ?: fail("savedAuction.auctionId가 null입니다")

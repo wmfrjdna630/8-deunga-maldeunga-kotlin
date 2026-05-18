@@ -13,6 +13,8 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
+import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -23,14 +25,11 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.Page
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
-import java.util.UUID
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class OrderMyPageQueryIntegrationTest {
-
     @Autowired
     private lateinit var orderService: OrderService
 
@@ -72,13 +71,14 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("role BUYER returns only orders where current user is bidder")
     fun getMyOrders_BuyerRole() {
         // given 데이터에는 구매자/판매자/무관 주문이 섞여 있으므로 BUYER 조건만 분리되는지 검증합니다.
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            OrderHistoryRole.BUYER,
-            null,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                OrderHistoryRole.BUYER,
+                null,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(3)
         assertThat(result.content).allSatisfy { order ->
@@ -89,13 +89,14 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("role SELLER returns only orders where current user is seller")
     fun getMyOrders_SellerRole() {
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            OrderHistoryRole.SELLER,
-            null,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                OrderHistoryRole.SELLER,
+                null,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(3)
         assertThat(result.content).allSatisfy { order ->
@@ -107,13 +108,14 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("null role returns buyer or seller orders and excludes unrelated orders")
     fun getMyOrders_NullRole() {
         // role이 없으면 구매/판매 양쪽 참여 이력을 합쳐 조회하고, 무관한 주문은 제외해야 합니다.
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            null,
-            null,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                null,
+                null,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(6)
         assertThat(result.content).allSatisfy { order ->
@@ -124,13 +126,14 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("ONGOING filter returns only ongoing statuses")
     fun getMyOrders_OngoingFilter() {
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            null,
-            OrderFilter.ONGOING,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                null,
+                OrderFilter.ONGOING,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(3)
         assertThat(result.content)
@@ -141,13 +144,14 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("COMPLETED filter returns only completed statuses")
     fun getMyOrders_CompletedFilter() {
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            null,
-            OrderFilter.COMPLETED,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                null,
+                OrderFilter.COMPLETED,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(3)
         assertThat(result.content)
@@ -158,13 +162,14 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("null filter does not apply status condition")
     fun getMyOrders_NullFilter() {
-        val result: Page<OrderResponse> = orderService.getMyOrders(
-            currentUser.userId!!,
-            null,
-            null,
-            0,
-            10,
-        )
+        val result: Page<OrderResponse> =
+            orderService.getMyOrders(
+                currentUser.userId!!,
+                null,
+                null,
+                0,
+                10,
+            )
 
         assertThat(result.totalElements).isEqualTo(6)
     }
@@ -210,40 +215,51 @@ class OrderMyPageQueryIntegrationTest {
             .isEqualTo(ErrorCode.INVALID_REQUEST)
     }
 
-    private fun createOrder(bidder: User, seller: User, status: OrderStatus, createdAt: LocalDateTime): Order {
-        val auction = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "auction $status",
-                "/img.jpg",
-                "test auction",
-                1_000L,
-                1_000L,
-                null,
-                100,
-                AuctionStatus.WON,
-                createdAt.minusDays(1),
-                createdAt,
-                0L,
-                null,
-            ),
-        )
+    private fun createOrder(
+        bidder: User,
+        seller: User,
+        status: OrderStatus,
+        createdAt: LocalDateTime,
+    ): Order {
+        val auction =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "auction $status",
+                    "/img.jpg",
+                    "test auction",
+                    1_000L,
+                    1_000L,
+                    null,
+                    100,
+                    AuctionStatus.WON,
+                    createdAt.minusDays(1),
+                    createdAt,
+                    0L,
+                    null,
+                ),
+            )
 
-        val order = Order(
-            auction = auction,
-            bidder = bidder,
-            seller = seller,
-            finalPrice = 1_000L,
-            shippingAddress = "Seoul",
-            createdAt = createdAt,
-        )
+        val order =
+            Order(
+                auction = auction,
+                bidder = bidder,
+                seller = seller,
+                finalPrice = 1_000L,
+                shippingAddress = "Seoul",
+                createdAt = createdAt,
+            )
 
         applyStatus(order, status, createdAt)
         return orderRepository.save(order)
     }
 
-    private fun applyStatus(order: Order, status: OrderStatus, createdAt: LocalDateTime) {
+    private fun applyStatus(
+        order: Order,
+        status: OrderStatus,
+        createdAt: LocalDateTime,
+    ) {
         when (status) {
             OrderStatus.AWAITING_PAYMENT -> {
             }

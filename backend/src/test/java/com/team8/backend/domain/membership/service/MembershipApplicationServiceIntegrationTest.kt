@@ -13,6 +13,7 @@ import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -23,13 +24,11 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class MembershipApplicationServiceIntegrationTest {
-
     @Autowired
     private lateinit var membershipApplicationService: MembershipApplicationService
 
@@ -63,8 +62,10 @@ class MembershipApplicationServiceIntegrationTest {
         val response: MembershipApplyResponse = membershipApplicationService.apply(userDetails)
 
         // then
-        val application = membershipApplicationRepository.findById(response.applicationId!!)
-            .orElseThrow()
+        val application =
+            membershipApplicationRepository
+                .findById(response.applicationId!!)
+                .orElseThrow()
         assertThat(application.user.userId).isEqualTo(user.userId)
         assertThat(application.status).isEqualTo(MembershipStatus.PENDING)
         assertThat(application.requestedAt).isNotNull()
@@ -93,11 +94,12 @@ class MembershipApplicationServiceIntegrationTest {
         val application = savePendingApplication(user)
 
         // when
-        val response: MembershipApplicationSummaryResponse = membershipApplicationService.review(
-            application.id!!,
-            MembershipReviewRequest(MembershipStatus.APPROVED, null),
-            adminDetails,
-        )
+        val response: MembershipApplicationSummaryResponse =
+            membershipApplicationService.review(
+                application.id!!,
+                MembershipReviewRequest(MembershipStatus.APPROVED, null),
+                adminDetails,
+            )
 
         // then
         val reviewed = membershipApplicationRepository.findById(application.id!!).orElseThrow()
@@ -121,11 +123,12 @@ class MembershipApplicationServiceIntegrationTest {
         val reason = "판매자 조건 미충족"
 
         // when
-        val response: MembershipApplicationSummaryResponse = membershipApplicationService.review(
-            application.id!!,
-            MembershipReviewRequest(MembershipStatus.REJECTED, reason),
-            adminDetails,
-        )
+        val response: MembershipApplicationSummaryResponse =
+            membershipApplicationService.review(
+                application.id!!,
+                MembershipReviewRequest(MembershipStatus.REJECTED, reason),
+                adminDetails,
+            )
 
         // then
         val reviewed = membershipApplicationRepository.findById(application.id!!).orElseThrow()
@@ -159,8 +162,7 @@ class MembershipApplicationServiceIntegrationTest {
                 MembershipReviewRequest(MembershipStatus.REJECTED, "재심사"),
                 adminDetails,
             )
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_APPLICATION_STATE)
     }
@@ -176,8 +178,7 @@ class MembershipApplicationServiceIntegrationTest {
                 MembershipReviewRequest(MembershipStatus.APPROVED, null),
                 adminDetails,
             )
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND)
     }
@@ -196,8 +197,7 @@ class MembershipApplicationServiceIntegrationTest {
                 MembershipReviewRequest(MembershipStatus.REJECTED, " "),
                 adminDetails,
             )
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
     }
@@ -216,15 +216,13 @@ class MembershipApplicationServiceIntegrationTest {
                 MembershipReviewRequest(MembershipStatus.PENDING, null),
                 adminDetails,
             )
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
     }
 
-    private fun savePendingApplication(applicant: User): MembershipApplication {
-        return membershipApplicationRepository.save(
+    private fun savePendingApplication(applicant: User): MembershipApplication =
+        membershipApplicationRepository.save(
             MembershipApplication(applicant, LocalDateTime.of(2026, 1, 1, 12, 0)),
         )
-    }
 }

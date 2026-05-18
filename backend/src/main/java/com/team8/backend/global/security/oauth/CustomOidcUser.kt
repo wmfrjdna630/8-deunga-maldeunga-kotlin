@@ -8,19 +8,16 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
 class CustomOidcUser(
     private val delegate: OidcUser,
     oauthUserInfo: OAuthUserInfo,
-    status: OAuthLoginStatus
+    status: OAuthLoginStatus,
 ) : CustomOAuth2User(
-        delegate, oauthUserInfo, status
-    ), OidcUser {
-    override fun getClaims(): MutableMap<String, Any> {
-        return delegate.getClaims()
-    }
+        delegate,
+        oauthUserInfo,
+        status,
+    ),
+    OidcUser {
+    override fun getClaims(): MutableMap<String, Any> = delegate.getClaims()
 
-    override fun getUserInfo(): OidcUserInfo {
-        return delegate.getUserInfo()
-    }
+    override fun getUserInfo(): OidcUserInfo = delegate.getUserInfo()
 
-    override fun getIdToken(): OidcIdToken {
-        return delegate.getIdToken()
-    }
+    override fun getIdToken(): OidcIdToken = delegate.getIdToken()
 }

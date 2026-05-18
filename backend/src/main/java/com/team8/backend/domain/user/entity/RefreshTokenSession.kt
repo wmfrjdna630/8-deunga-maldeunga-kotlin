@@ -1,16 +1,27 @@
 package com.team8.backend.domain.user.entity
 
-import jakarta.persistence.*
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.FetchType
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.Index
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.Table
 import java.time.Instant
 
 @Entity
 @Table(
     name = "refresh_token_sessions",
-    indexes = [Index(
-        name = "idx_refresh_token_sessions_jti",
-        columnList = "jti",
-        unique = true
-    ), Index(name = "idx_refresh_token_sessions_user_id", columnList = "user_id")]
+    indexes = [
+        Index(
+            name = "idx_refresh_token_sessions_jti",
+            columnList = "jti",
+            unique = true,
+        ), Index(name = "idx_refresh_token_sessions_user_id", columnList = "user_id"),
+    ],
 )
 class RefreshTokenSession private constructor(
     user: User,
@@ -18,7 +29,7 @@ class RefreshTokenSession private constructor(
     tokenHash: String,
     expiresAt: Instant,
     userAgent: String?,
-    ipAddress: String?
+    ipAddress: String?,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,20 +78,25 @@ class RefreshTokenSession private constructor(
     var ipAddress: String? = ipAddress
         protected set
 
-    fun isActive(tokenHash: String?, now: Instant): Boolean {
-        return revokedAt == null && replacedByJti == null && expiresAt!!.isAfter(now)
-                && this.tokenHash == tokenHash
-    }
+    fun isActive(
+        tokenHash: String?,
+        now: Instant,
+    ): Boolean =
+        revokedAt == null &&
+            replacedByJti == null &&
+            expiresAt!!.isAfter(now) &&
+            this.tokenHash == tokenHash
 
-    fun isExpired(now: Instant): Boolean {
-        return !expiresAt!!.isAfter(now)
-    }
+    fun isExpired(now: Instant): Boolean = !expiresAt!!.isAfter(now)
 
     fun markUsed(usedAt: Instant?) {
         this.lastUsedAt = usedAt
     }
 
-    fun replace(newJti: String?, replacedAt: Instant?) {
+    fun replace(
+        newJti: String?,
+        replacedAt: Instant?,
+    ) {
         this.replacedByJti = newJti
         this.lastUsedAt = replacedAt
     }
@@ -98,9 +114,7 @@ class RefreshTokenSession private constructor(
             tokenHash: String,
             expiresAt: Instant,
             userAgent: String?,
-            ipAddress: String?
-        ): RefreshTokenSession {
-            return RefreshTokenSession(user, jti, tokenHash, expiresAt, userAgent, ipAddress)
-        }
+            ipAddress: String?,
+        ): RefreshTokenSession = RefreshTokenSession(user, jti, tokenHash, expiresAt, userAgent, ipAddress)
     }
 }

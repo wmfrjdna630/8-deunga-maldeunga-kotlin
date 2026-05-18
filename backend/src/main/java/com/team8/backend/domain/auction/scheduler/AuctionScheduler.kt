@@ -16,9 +16,9 @@ import java.util.function.Consumer
 @Component
 class AuctionScheduler(
     private val auctionRepository: AuctionRepository,
-    private val auctionFacade: AuctionFacade
+    private val auctionFacade: AuctionFacade,
 ) {
-    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행) 
+    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행)
     @Scheduled(fixedDelay = 1000)
     fun processExpiredAuctions() {
         val now = LocalDateTime.now()
@@ -27,17 +27,21 @@ class AuctionScheduler(
 
         while (true) {
             // Slice를 사용하여 0페이지부터 데이터를 100개씩 가져옴 (대용량 데이터 처리 최적화)
-            val expiredSlice: Slice<Auction> = auctionRepository.findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
-                AuctionStatus.ONGOING, now, PageRequest.of(0, pageSize)
-            )
+            val expiredSlice: Slice<Auction> =
+                auctionRepository.findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
+                    AuctionStatus.ONGOING,
+                    now,
+                    PageRequest.of(0, pageSize),
+                )
 
             if (expiredSlice.isEmpty) break
 
             // 각 경매에 대해 재시도 로직을 포함한 개별 마감 처리 실행
             expiredSlice.getContent().forEach(
-                Consumer { auction: Auction ->
-                    this.tryCloseAuction(auction)
-                }
+                Consumer
+                    { auction: Auction ->
+                        this.tryCloseAuction(auction)
+                    },
             )
 
             // 처리된 건수 합산
@@ -61,9 +65,11 @@ class AuctionScheduler(
                 break // 성공 시 루프 탈출
             } catch (e: OptimisticLockingFailureException) {
                 log.warn("낙관적 락 충돌 (재시도 ${i + 1}/$maxRetries): ${auction.id}")
-                if (i == maxRetries - 1)
+                if (i == maxRetries - 1) {
                     log.error("경매 ${auction.id} 마감 최종 실패")
-                else backoff(i)
+                } else {
+                    backoff(i)
+                }
             } catch (e: Exception) {
                 log.error("경매 ${auction.id} 처리 중 예상치 못한 오류: ${e.message}")
                 break

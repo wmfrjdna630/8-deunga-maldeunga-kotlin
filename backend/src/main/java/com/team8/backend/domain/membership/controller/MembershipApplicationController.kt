@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RestController
 class MembershipApplicationController(
     private val membershipApplicationService: MembershipApplicationService,
 ) {
-
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @GetMapping

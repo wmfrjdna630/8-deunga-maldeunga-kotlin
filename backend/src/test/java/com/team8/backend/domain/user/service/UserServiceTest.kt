@@ -9,12 +9,20 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
 import com.team8.backend.global.security.JwtProvider
+import java.time.Instant
+import java.time.LocalDateTime
+import java.util.Optional
 import org.assertj.core.api.Assertions
 import org.assertj.core.api.ThrowableAssert
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.*
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers
+import org.mockito.BDDMockito
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.invocation.InvocationOnMock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.stubbing.Answer
@@ -24,9 +32,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.util.ReflectionTestUtils
-import java.time.Instant
-import java.time.LocalDateTime
-import java.util.*
 
 @ExtendWith(MockitoExtension::class)
 internal class UserServiceTest {
@@ -56,7 +61,8 @@ internal class UserServiceTest {
     fun join_success() {
         BDDMockito.given<User>(userRepository.findByEmail(ArgumentMatchers.anyString())).willReturn(null)
         BDDMockito.given(passwordEncoder.encode(ArgumentMatchers.anyString())).willReturn("encodedPassword")
-        BDDMockito.given(userRepository.save(ArgumentMatchers.any(User::class.java)))
+        BDDMockito
+            .given(userRepository.save(ArgumentMatchers.any(User::class.java)))
             .willReturn(create("test@example.com", "encodedPassword", "테스터", null))
 
         userService.join("test@example.com", "password", "테스터", null)
@@ -69,7 +75,8 @@ internal class UserServiceTest {
     fun join_encodesPasswordBeforeSave() {
         BDDMockito.given(userRepository.findByEmail(ArgumentMatchers.anyString())).willReturn(null)
         BDDMockito.given(passwordEncoder.encode("password")).willReturn("encodedPassword")
-        BDDMockito.given(userRepository.save(ArgumentMatchers.any(User::class.java)))
+        BDDMockito
+            .given(userRepository.save(ArgumentMatchers.any(User::class.java)))
             .willAnswer(Answer { invocation: InvocationOnMock? -> invocation!!.getArgument<Any?>(0) })
 
         userService.join("test@example.com", "password", "테스터", "서울")
@@ -83,18 +90,21 @@ internal class UserServiceTest {
     @Test
     @DisplayName("이메일 중복 시 예외 발생")
     fun join_duplicateEmail_throwsException() {
-        BDDMockito.given(userRepository.findByEmail("test@example.com"))
+        BDDMockito
+            .given(userRepository.findByEmail("test@example.com"))
             .willReturn(create("test@example.com", "pw", "nick", null))
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            userService.join(
-                "test@example.com",
-                "password",
-                "테스터",
-                null
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    userService.join(
+                        "test@example.com",
+                        "password",
+                        "테스터",
+                        null,
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.DUPLICATE_EMAIL)
 
@@ -108,7 +118,8 @@ internal class UserServiceTest {
         val authentication: Authentication =
             UsernamePasswordAuthenticationToken(userDetails, "password", userDetails.getAuthorities())
         val expiresAt = Instant.now().plusSeconds(1209600)
-        BDDMockito.given(authenticationManager.authenticate(ArgumentMatchers.any()))
+        BDDMockito
+            .given(authenticationManager.authenticate(ArgumentMatchers.any()))
             .willReturn(authentication)
         BDDMockito.given(jwtProvider.generateToken(authentication)).willReturn("access-token")
         BDDMockito.given(jwtProvider.generateRefreshToken(authentication)).willReturn("refresh-token")
@@ -125,24 +136,27 @@ internal class UserServiceTest {
             ArgumentMatchers.eq("refresh-jti") ?: "refresh-jti",
             ArgumentMatchers.eq("refresh-token-hash") ?: "refresh-token-hash",
             ArgumentMatchers.eq(expiresAt) ?: expiresAt,
-            ArgumentMatchers.any(RefreshTokenMetadata::class.java) ?: RefreshTokenMetadata(null, null)
+            ArgumentMatchers.any(RefreshTokenMetadata::class.java) ?: RefreshTokenMetadata(null, null),
         )
     }
 
     @Test
     @DisplayName("잘못된 비밀번호로 로그인 시 예외 발생")
     fun login_wrongPassword_throwsException() {
-        BDDMockito.given(authenticationManager.authenticate(ArgumentMatchers.any()))
+        BDDMockito
+            .given(authenticationManager.authenticate(ArgumentMatchers.any()))
             .willThrow(BadCredentialsException("잘못된 인증 정보"))
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            userService.login(
-                "test@example.com",
-                "wrongPassword",
-                RefreshTokenMetadata(null, null)
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    userService.login(
+                        "test@example.com",
+                        "wrongPassword",
+                        RefreshTokenMetadata(null, null),
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_CREDENTIAL)
     }
@@ -156,9 +170,11 @@ internal class UserServiceTest {
         val expiresAt = Instant.now().plusSeconds(1209600)
         BDDMockito.given(jwtProvider.validateToken("valid-refresh-token")).willReturn(true)
         BDDMockito.given(jwtProvider.getTokenId("valid-refresh-token")).willReturn("old-jti")
-        BDDMockito.given(refreshTokenHasher.hash("valid-refresh-token"))
+        BDDMockito
+            .given(refreshTokenHasher.hash("valid-refresh-token"))
             .willReturn("valid-refresh-token-hash")
-        BDDMockito.given<RefreshTokenRecord?>(refreshTokenStore.findByJti("old-jti"))
+        BDDMockito
+            .given<RefreshTokenRecord?>(refreshTokenStore.findByJti("old-jti"))
             .willReturn(
                 RefreshTokenRecord(
                     1L,
@@ -166,10 +182,11 @@ internal class UserServiceTest {
                     "valid-refresh-token-hash",
                     expiresAt,
                     null,
-                    null
-                )
+                    null,
+                ),
             )
-        BDDMockito.given<Authentication>(jwtProvider.getAuthentication("valid-refresh-token"))
+        BDDMockito
+            .given<Authentication>(jwtProvider.getAuthentication("valid-refresh-token"))
             .willReturn(authentication)
         BDDMockito.given(jwtProvider.generateToken(authentication)).willReturn("new-access-token")
         BDDMockito.given(jwtProvider.generateRefreshToken(authentication)).willReturn("new-refresh-token")
@@ -186,7 +203,7 @@ internal class UserServiceTest {
         Mockito.verify(refreshTokenStore).replace(
             ArgumentMatchers.eq("old-jti") ?: "old-jti",
             ArgumentMatchers.eq("new-jti") ?: "new-jti",
-            instantCaptor.capture() ?: Instant.EPOCH
+            instantCaptor.capture() ?: Instant.EPOCH,
         )
     }
 
@@ -195,13 +212,15 @@ internal class UserServiceTest {
     fun refresh_invalidToken_throwsException() {
         BDDMockito.given(jwtProvider.validateToken("invalid-token")).willReturn(false)
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            userService.refresh(
-                "invalid-token",
-                RefreshTokenMetadata(null, null)
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    userService.refresh(
+                        "invalid-token",
+                        RefreshTokenMetadata(null, null),
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN)
     }
@@ -212,9 +231,11 @@ internal class UserServiceTest {
         val expiresAt = Instant.now().plusSeconds(1209600)
         BDDMockito.given(jwtProvider.validateToken("reused-refresh-token")).willReturn(true)
         BDDMockito.given(jwtProvider.getTokenId("reused-refresh-token")).willReturn("old-jti")
-        BDDMockito.given(refreshTokenHasher.hash("reused-refresh-token"))
+        BDDMockito
+            .given(refreshTokenHasher.hash("reused-refresh-token"))
             .willReturn("reused-refresh-token-hash")
-        BDDMockito.given<RefreshTokenRecord?>(refreshTokenStore.findByJti("old-jti"))
+        BDDMockito
+            .given<RefreshTokenRecord?>(refreshTokenStore.findByJti("old-jti"))
             .willReturn(
                 RefreshTokenRecord(
                     1L,
@@ -222,17 +243,19 @@ internal class UserServiceTest {
                     "reused-refresh-token-hash",
                     expiresAt,
                     null,
-                    "new-jti"
-                )
+                    "new-jti",
+                ),
             )
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            userService.refresh(
-                "reused-refresh-token",
-                RefreshTokenMetadata(null, null)
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    userService.refresh(
+                        "reused-refresh-token",
+                        RefreshTokenMetadata(null, null),
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.REUSED_REFRESH_TOKEN)
 
@@ -240,7 +263,7 @@ internal class UserServiceTest {
 
         Mockito.verify(refreshTokenStore).revokeTokenFamily(
             ArgumentMatchers.eq("old-jti") ?: "old-jti",
-            instantCaptor.capture() ?: Instant.EPOCH
+            instantCaptor.capture() ?: Instant.EPOCH,
         )
     }
 
@@ -263,7 +286,8 @@ internal class UserServiceTest {
         val userDetails = CustomUserDetails(1L, "ghost@example.com", UserRole.ROLE_USER, "ghost")
         BDDMockito.given(userRepository.findById(1L)).willReturn(Optional.empty())
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable { userService.getMe(userDetails) })
+        Assertions
+            .assertThatThrownBy(ThrowableAssert.ThrowingCallable { userService.getMe(userDetails) })
             .isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.USER_NOT_FOUND)
@@ -294,13 +318,15 @@ internal class UserServiceTest {
         val userDetails = CustomUserDetails(1L, "ghost@example.com", UserRole.ROLE_USER, "ghost")
         BDDMockito.given(userRepository.findById(1L)).willReturn(Optional.empty())
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            userService.updateMyInfo(
-                userDetails,
-                UserMeUpdateRequest("수정닉네임", "부산")
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    userService.updateMyInfo(
+                        userDetails,
+                        UserMeUpdateRequest("수정닉네임", "부산"),
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.USER_NOT_FOUND)
     }
@@ -322,7 +348,8 @@ internal class UserServiceTest {
     fun updateDefaultAddress_userNotFound_throwsException() {
         BDDMockito.given(userRepository.findById(1L)).willReturn(Optional.empty())
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable { userService.updateDefaultAddress(1L, "부산") })
+        Assertions
+            .assertThatThrownBy(ThrowableAssert.ThrowingCallable { userService.updateDefaultAddress(1L, "부산") })
             .isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.USER_NOT_FOUND)

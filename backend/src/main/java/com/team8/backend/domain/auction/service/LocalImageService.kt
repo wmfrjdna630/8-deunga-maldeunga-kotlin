@@ -9,15 +9,17 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.util.*
+import java.util.UUID
 
+// @Profile("dev")
 @Service
-//@Profile("dev")
 class LocalImageService(
-    @Value("\${file.upload-dir:uploads}") private val uploadDir: String
+    @Value("\${file.upload-dir:uploads}") private val uploadDir: String,
 ) : ImageService {
-
-    override fun upload(file: ImageFile, domain: String): String {
+    override fun upload(
+        file: ImageFile,
+        domain: String,
+    ): String {
         try {
             // 문자열 결합을 템플릿 리터럴로 변경
             val fileName = "${UUID.randomUUID()}_${file.originalFilename}"
@@ -42,7 +44,12 @@ class LocalImageService(
         try {
             // replace 대신 코틀린 확장함수인 removePrefix 사용
             val fileName = imageUrl.removePrefix("/images/")
-            val filePath = Path.of(uploadDir).resolve(fileName).toAbsolutePath().normalize()
+            val filePath =
+                Path
+                    .of(uploadDir)
+                    .resolve(fileName)
+                    .toAbsolutePath()
+                    .normalize()
 
             Files.deleteIfExists(filePath)
         } catch (e: IOException) {

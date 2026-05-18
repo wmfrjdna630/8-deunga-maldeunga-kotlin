@@ -32,16 +32,19 @@ internal class OAuthControllerTest {
 
     @BeforeEach
     fun setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(wac)
-            .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
-            .build()
+        mockMvc =
+            MockMvcBuilders
+                .webAppContextSetup(wac)
+                .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
+                .build()
     }
 
     @Test
     @DisplayName("OAuth 연동 시작은 인증이 필요하다")
     @Throws(Exception::class)
     fun oauthLinkStart_requiresAuthentication() {
-        mockMvc.perform(MockMvcRequestBuilders.post("/api/oauth/google/link/start"))
+        mockMvc
+            .perform(MockMvcRequestBuilders.post("/api/oauth/google/link/start"))
             .andExpect(MockMvcResultMatchers.status().isUnauthorized())
     }
 
@@ -52,40 +55,53 @@ internal class OAuthControllerTest {
         signup("link@example.com", "password123", "연동유저")
         val accessToken = login("link@example.com", "password123")
 
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/oauth/naver/link/start")
-                .header("Authorization", "Bearer " + accessToken)
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/oauth/naver/link/start")
+                    .header("Authorization", "Bearer " + accessToken),
+            ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.authorizationUrl").value("/oauth2/authorization/naver"))
             .andExpect(MockMvcResultMatchers.cookie().exists("oauthLink"))
             .andExpect(MockMvcResultMatchers.cookie().httpOnly("oauthLink", true))
     }
 
     @Throws(Exception::class)
-    private fun signup(email: String, password: String, nickname: String) {
-        mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(SignupRequest(email, password, nickname, null)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isCreated())
+    private fun signup(
+        email: String,
+        password: String,
+        nickname: String,
+    ) {
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/api/users/signup")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(SignupRequest(email, password, nickname, null))),
+            ).andExpect(MockMvcResultMatchers.status().isCreated())
     }
 
     @Throws(Exception::class)
-    private fun login(email: String, password: String): String {
-        val result = mockMvc.perform(
-            MockMvcRequestBuilders.post("/api/users/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(LoginRequest(email, password)))
-        )
-            .andExpect(MockMvcResultMatchers.status().isOk())
-            .andReturn()
+    private fun login(
+        email: String,
+        password: String,
+    ): String {
+        val result =
+            mockMvc
+                .perform(
+                    MockMvcRequestBuilders
+                        .post("/api/users/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(LoginRequest(email, password))),
+                ).andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
 
-        val accessToken = objectMapper.readTree(result.getResponse().getContentAsString())
-            .get("result")
-            .get("accessToken")
-            .asText()
+        val accessToken =
+            objectMapper
+                .readTree(result.getResponse().getContentAsString())
+                .get("result")
+                .get("accessToken")
+                .asText()
         Assertions.assertThat(accessToken).isNotBlank()
         return accessToken
     }

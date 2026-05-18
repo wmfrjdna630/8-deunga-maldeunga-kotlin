@@ -8,6 +8,10 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.order.service.PortOneService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -18,15 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 @SpringBootTest
 @ActiveProfiles("test")
 class OrderConcurrencyIntegrationTest {
-
     @Autowired
     private lateinit var orderFacade: OrderFacade
 
@@ -56,35 +55,37 @@ class OrderConcurrencyIntegrationTest {
         userId = b.userId!!
 
         // currentPrice 및 필수 시간/상태 필드 추가
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                s,
-                "T",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.WON,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    s,
+                    "T",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.WON,
+                    LocalDateTime.now(),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
 
-        val o = orderRepository.save(
-            Order(
-                auction = a,
-                bidder = b,
-                seller = s,
-                finalPrice = 1000L,
-                shippingAddress = "A",
-                createdAt = LocalDateTime.now()
+        val o =
+            orderRepository.save(
+                Order(
+                    auction = a,
+                    bidder = b,
+                    seller = s,
+                    finalPrice = 1000L,
+                    shippingAddress = "A",
+                    createdAt = LocalDateTime.now(),
+                ),
             )
-        )
         orderId = o.orderId
     }
 
@@ -94,17 +95,18 @@ class OrderConcurrencyIntegrationTest {
         // PortOne Mock Setup
         given(portOneService.accessToken).willReturn("mock-token")
         given(
-            portOneService.getPaymentInfo(anyString(), anyString())
+            portOneService.getPaymentInfo(anyString(), anyString()),
         ).willReturn(
             mapOf(
-                "transactions" to listOf(
-                    mapOf(
-                        "is_primary" to true,
-                        "status" to "PAID",
-                        "amount" to mapOf("total" to 1000)
-                    )
-                )
-            )
+                "transactions" to
+                    listOf(
+                        mapOf(
+                            "is_primary" to true,
+                            "status" to "PAID",
+                            "amount" to mapOf("total" to 1000),
+                        ),
+                    ),
+            ),
         )
 
         val threads = 10

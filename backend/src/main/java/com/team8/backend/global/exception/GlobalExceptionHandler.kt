@@ -29,9 +29,7 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
-    fun handleMethodArgumentTypeMismatchException(
-        e: MethodArgumentTypeMismatchException
-    ): ResponseEntity<ApiResponse<Void>> {
+    fun handleMethodArgumentTypeMismatchException(e: MethodArgumentTypeMismatchException): ResponseEntity<ApiResponse<Void>> {
         val errorCode = ErrorCode.INVALID_REQUEST
         return ResponseEntity.status(errorCode.httpStatus).body(ApiResponse.error(errorCode))
     }

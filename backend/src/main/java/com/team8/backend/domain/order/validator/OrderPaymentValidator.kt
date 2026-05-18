@@ -6,18 +6,22 @@ import com.team8.backend.domain.order.validator.payment.PaymentValidationStrateg
 import org.springframework.stereotype.Component
 import java.util.function.Consumer
 
-// [구매자] 권한 체크 및 결제 가능 여부 
+// [구매자] 권한 체크 및 결제 가능 여부
 @Component
 class OrderPaymentValidator(
     private val strategies: List<PaymentValidationStrategy>,
-    private val buyerAuthorityValidator: BuyerAuthorityValidator
+    private val buyerAuthorityValidator: BuyerAuthorityValidator,
 ) {
-    fun validate(order: Order, userId: Long) {
+    fun validate(
+        order: Order,
+        userId: Long,
+    ) {
         buyerAuthorityValidator.validate(order, userId)
         strategies.forEach(
             Consumer
-            { strategy: PaymentValidationStrategy ->
-                strategy.validate(order)
-            }) // 세부 전략 실행
+                { strategy: PaymentValidationStrategy ->
+                    strategy.validate(order)
+                },
+        ) // 세부 전략 실행
     }
 }

@@ -10,6 +10,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -19,13 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class OrderFacadeIntegrationTest {
-
     @Autowired
     private lateinit var orderFacade: OrderFacade
 
@@ -55,35 +54,37 @@ class OrderFacadeIntegrationTest {
         // 테스트용 다른 유저 아이디 저장
         unauthorizedUserId = other.userId!!
 
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "T",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.WON,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "T",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.WON,
+                    LocalDateTime.now(),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
 
-        val o = orderRepository.save(
-            Order(
-                auction = a,
-                bidder = buyer,
-                seller = seller,
-                finalPrice = 1000L,
-                shippingAddress = "A",
-                createdAt = LocalDateTime.now()
+        val o =
+            orderRepository.save(
+                Order(
+                    auction = a,
+                    bidder = buyer,
+                    seller = seller,
+                    finalPrice = 1000L,
+                    shippingAddress = "A",
+                    createdAt = LocalDateTime.now(),
+                ),
             )
-        )
 
         orderId = o.orderId
     }
@@ -93,8 +94,7 @@ class OrderFacadeIntegrationTest {
     fun payOrder_Unauthorized_Error() {
         assertThatThrownBy {
             orderFacade.payOrder(orderId, "imp_unauthorized_test", unauthorizedUserId)
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .hasMessage(ErrorCode.ACCESS_DENIED.message) // getMessage() 대신 property 접근
     }
 
@@ -121,8 +121,7 @@ class OrderFacadeIntegrationTest {
     fun getOrder_Unauthorized_Error() {
         assertThatThrownBy {
             orderFacade.getOrder(orderId, unauthorizedUserId)
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .hasMessage(ErrorCode.ACCESS_DENIED.message)
     }
 }

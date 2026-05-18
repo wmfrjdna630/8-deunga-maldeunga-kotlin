@@ -7,19 +7,22 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent
 import kotlin.jvm.java
 
 @Component
-class WebSocketDisconnectListener(private val interceptor: WebSocketConnectionInterceptor) {
+class WebSocketDisconnectListener(
+    private val interceptor: WebSocketConnectionInterceptor,
+) {
     @EventListener
     fun handleDisconnect(event: SessionDisconnectEvent) {
         val accessor = StompHeaderAccessor.wrap(event.message)
         val sessionAttributes = accessor.sessionAttributes ?: return
 
-        //String 으로 안전 캐스팅 후 실패-null이면 return
+        // String 으로 안전 캐스팅 후 실패-null이면 return
         val ip = sessionAttributes["ip"] as? String ?: return
 
-        val count= interceptor.connectionCount[ip]?: run{
-            logger.warn("[WS-Disconnect] no counter found for ip: {}", ip)
-            return
-        }
+        val count =
+            interceptor.connectionCount[ip] ?: run {
+                logger.warn("[WS-Disconnect] no counter found for ip: {}", ip)
+                return
+            }
 
         val updated = count.decrementAndGet()
         logger.info("[WS-Disconnect] disconnected ip: {}, remaining: {}", ip, updated)
@@ -29,7 +32,8 @@ class WebSocketDisconnectListener(private val interceptor: WebSocketConnectionIn
             interceptor.connectionCount.remove(ip)
         }
     }
+
     companion object {
-        private val logger = org.slf4j.LoggerFactory.getLogger(WebSocketDisconnectListener::class.java         )
+        private val logger = org.slf4j.LoggerFactory.getLogger(WebSocketDisconnectListener::class.java)
     }
 }

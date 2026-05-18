@@ -8,15 +8,12 @@ data class SignupRequest(
     @field:NotBlank
     @JvmField
     val email: String,
-
     @field:NotBlank
     @JvmField
     val password: String,
-
     @field:NotBlank
     @JvmField
     val nickname: String,
-
     @JvmField
-    val address: String?
+    val address: String?,
 )

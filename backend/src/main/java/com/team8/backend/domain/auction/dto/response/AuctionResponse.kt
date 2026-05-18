@@ -22,12 +22,12 @@ data class AuctionResponse(
     @JvmField val startedAt: LocalDateTime? = null,
     @JvmField val endedAt: LocalDateTime? = null,
     @JvmField val version: Long? = null,
-    @JvmField val deletedAt: LocalDateTime? = null
+    @JvmField val deletedAt: LocalDateTime? = null,
 ) {
     companion object {
         @JvmStatic
-        fun from(auction: Auction): AuctionResponse {
-            return with(auction) {
+        fun from(auction: Auction): AuctionResponse =
+            with(auction) {
                 AuctionResponse(
                     auctionId = auctionId,
                     sellerId = seller?.userId,
@@ -42,9 +42,8 @@ data class AuctionResponse(
                     startedAt = startedAt,
                     endedAt = endedAt,
                     version = version,
-                    deletedAt = deletedAt
+                    deletedAt = deletedAt,
                 )
             }
-        }
     }
 }

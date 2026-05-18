@@ -16,27 +16,31 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
-import java.util.*
+import java.util.EnumSet
 import kotlin.math.min
 
 @Service
 @Transactional(readOnly = true)
 class OrderService(
-    private val orderRepository: OrderRepository
+    private val orderRepository: OrderRepository,
 ) {
-
     // 경매 낙찰 시 주문 생성
     @Transactional
-    fun createOrder(auction: Auction, bidder: User, finalPrice: Long) {
+    fun createOrder(
+        auction: Auction,
+        bidder: User,
+        finalPrice: Long,
+    ) {
         // TODO Order 코틀린 변환시 수정 필요
-        val order = Order(
-            auction,
-            bidder,
-            auction.seller,
-            finalPrice,
-            bidder.address,
-            LocalDateTime.now()
-        )
+        val order =
+            Order(
+                auction,
+                bidder,
+                auction.seller,
+                finalPrice,
+                bidder.address,
+                LocalDateTime.now(),
+            )
         orderRepository.save(order)
     }
 
@@ -45,23 +49,26 @@ class OrderService(
         orderRepository.findByIdOrNull(orderId)
             ?: throw CustomException(ErrorCode.ORDER_NOT_FOUND)
 
-
     // [구매자] 배송지 수정
     @Transactional
-    fun updateAddress(order: Order, newAddress: String) =
-        order.updateShippingAddress(newAddress)
-
+    fun updateAddress(
+        order: Order,
+        newAddress: String,
+    ) = order.updateShippingAddress(newAddress)
 
     // [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID)
     @Transactional
-    fun processPayment(order: Order, paymentId: String) =
-        order.pay(LocalDateTime.now(), paymentId)
-
+    fun processPayment(
+        order: Order,
+        paymentId: String,
+    ) = order.pay(LocalDateTime.now(), paymentId)
 
     // [판매자] 송장 번호 등록 및 배송 시작 (PAID-> DELIVERING)
     @Transactional
-    fun processShipping(order: Order, trackingNumber: String) =
-        order.startDelivery(trackingNumber)
+    fun processShipping(
+        order: Order,
+        trackingNumber: String,
+    ) = order.startDelivery(trackingNumber)
 
     // TODO 이 밑에 코드 나중에 다시 봐야 됨
 
@@ -71,7 +78,7 @@ class OrderService(
         role: OrderHistoryRole?,
         filter: OrderFilter?,
         page: Int,
-        size: Int
+        size: Int,
     ): Page<OrderResponse> {
         validatePageRequest(page, size)
 
@@ -83,7 +90,10 @@ class OrderService(
         return orderRepository.findMyOrdersByCondition(userId, role, statuses, pageRequest)
     }
 
-    private fun validatePageRequest(page: Int, size: Int) {
+    private fun validatePageRequest(
+        page: Int,
+        size: Int,
+    ) {
         if (page < 0 || size < 1) {
             throw CustomException(ErrorCode.INVALID_REQUEST)
         }

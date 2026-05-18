@@ -13,21 +13,22 @@ data class UserMeResponse(
     @JvmField val address: String?,
     val permissions: MutableList<String>,
     val role: UserRole,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
 ) {
     companion object {
         @JvmStatic
-        fun from(user: User): UserMeResponse {
-            return UserMeResponse(
+        fun from(user: User): UserMeResponse =
+            UserMeResponse(
                 user.userId!!,
                 user.email,
                 user.nickname,
                 user.address,
-                user.permissions.stream().map { obj: UserPermission? -> obj!!.name }
+                user.permissions
+                    .stream()
+                    .map { obj: UserPermission? -> obj!!.name }
                     .collect(Collectors.toList()),
                 user.role,
-                user.createdAt
+                user.createdAt,
             )
-        }
     }
 }

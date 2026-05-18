@@ -9,6 +9,7 @@ plugins {
     kotlin("plugin.lombok") version "2.3.0"
     id("org.springframework.boot") version "4.0.5"
     id("io.spring.dependency-management") version "1.1.7"
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
 }
 
 group = "com.team8"
@@ -50,10 +51,10 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 
-    // TODO: query dsl kotlin 용 migration 후 활성화
-     kapt("com.querydsl:querydsl-apt:5.1.0:jakarta")
-     kapt("jakarta.persistence:jakarta.persistence-api")
-     kapt("jakarta.annotation:jakarta.annotation-api")
+    // Querydsl Q타입은 빌드 시 생성되며, 생성물은 backend/src/main/generated 하위에 둡니다.
+    kapt("com.querydsl:querydsl-apt:5.1.0:jakarta")
+    kapt("jakarta.persistence:jakarta.persistence-api")
+    kapt("jakarta.annotation:jakarta.annotation-api")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
@@ -63,12 +64,6 @@ dependencies {
     // TODO: lombok은 java 남아있는동안만 유지
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
-
-    // Querydsl Q타입은 빌드 시 생성되며, 생성물은 backend/src/main/generated 하위에 둡니다.
-//    // TODO: query dsl도 java 남아있는동안만 유지
-//    annotationProcessor("com.querydsl:querydsl-apt:5.1.0:jakarta")
-//    annotationProcessor("jakarta.persistence:jakarta.persistence-api")
-//    annotationProcessor("jakarta.annotation:jakarta.annotation-api")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 

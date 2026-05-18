@@ -1,18 +1,22 @@
-//package com.team8.backend.domain.auction.service
+package com.team8.backend.domain.auction.service
+
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.ActiveProfiles
+
 //
-//import com.team8.backend.domain.auction.dto.ImageFile
-//import org.junit.jupiter.api.DisplayName
-//import org.junit.jupiter.api.Test
-//import org.springframework.beans.factory.annotation.Autowired
-//import org.springframework.beans.factory.annotation.Qualifier
-//import org.springframework.boot.test.context.SpringBootTest
-//import org.springframework.test.context.ActiveProfiles
-//import org.springframework.util.StopWatch
-//import java.io.ByteArrayInputStream
+// import com.team8.backend.domain.auction.dto.ImageFile
+// import org.junit.jupiter.api.DisplayName
+// import org.junit.jupiter.api.Test
+// import org.springframework.beans.factory.annotation.Autowired
+// import org.springframework.beans.factory.annotation.Qualifier
+// import org.springframework.boot.test.context.SpringBootTest
+// import org.springframework.test.context.ActiveProfiles
+// import org.springframework.util.StopWatch
+// import java.io.ByteArrayInputStream
 //
-//@SpringBootTest
-//@ActiveProfiles("test")
-//internal class ImageStorageBenchmarkTest {
+@SpringBootTest
+@ActiveProfiles("test")
+internal class ImageStorageBenchmarkTest {
 //
 //    @Autowired
 //    @Qualifier("localImageService")
@@ -56,4 +60,4 @@
 //        localService.delete(localUrl)
 //        s3Service.delete(s3Url)
 //    }
-//}
+}

@@ -6,6 +6,7 @@ import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.user.entity.User
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -18,13 +19,15 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.data.domain.*
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.data.jpa.domain.Specification
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 internal class AuctionServiceTest {
-
     @Mock
     private lateinit var auctionRepository: AuctionRepository
 
@@ -41,11 +44,26 @@ internal class AuctionServiceTest {
         auctionService = AuctionServiceImpl(auctionRepository, orderService, eventPublisher)
     }
 
-    private fun stubAuction(title: String, price: Long): Auction {
+    private fun stubAuction(
+        title: String,
+        price: Long,
+    ): Auction {
         val seller = User.create("s@test.com", "pw", "판매자", "서울")
         return Auction(
-            null, seller, title, "/images/img1.jpg", "설명", price, price, null, 1000,
-            AuctionStatus.ONGOING, LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(3), 0L, null
+            null,
+            seller,
+            title,
+            "/images/img1.jpg",
+            "설명",
+            price,
+            price,
+            null,
+            1000,
+            AuctionStatus.ONGOING,
+            LocalDateTime.now().plusDays(1),
+            LocalDateTime.now().plusDays(3),
+            0L,
+            null,
         )
     }
 
@@ -87,7 +105,13 @@ internal class AuctionServiceTest {
         // Given
         val pageable: Pageable = PageRequest.of(0, 10)
         val auction = stubAuction("갤럭시", 300000L)
-        whenever(auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>())).thenReturn(PageImpl(listOf(auction)))
+        whenever(auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>())).thenReturn(
+            PageImpl(
+                listOf(
+                    auction,
+                ),
+            ),
+        )
 
         // When
         val result: Page<AuctionResponse> = auctionService.getAuctions(pageable, null, null, null, null)
@@ -118,11 +142,18 @@ internal class AuctionServiceTest {
     fun getAuctions_preservesPageMetadata() {
         // Given
         val pageable: Pageable = PageRequest.of(1, 2)
-        val auctions = listOf(
-            stubAuction("아이폰", 500000L),
-            stubAuction("맥북", 1200000L)
+        val auctions =
+            listOf(
+                stubAuction("아이폰", 500000L),
+                stubAuction("맥북", 1200000L),
+            )
+        whenever(auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>())).thenReturn(
+            PageImpl(
+                auctions,
+                pageable,
+                7,
+            ),
         )
-        whenever(auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>())).thenReturn(PageImpl(auctions, pageable, 7))
 
         // When
         val result: Page<AuctionResponse> = auctionService.getAuctions(pageable, null, null, null, null)

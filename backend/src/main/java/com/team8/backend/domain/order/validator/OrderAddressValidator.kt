@@ -10,14 +10,18 @@ import java.util.function.Consumer
 @Component
 class OrderAddressValidator(
     private val strategies: List<AddressValidationStrategy>,
-    private val buyerAuthorityValidator: BuyerAuthorityValidator
+    private val buyerAuthorityValidator: BuyerAuthorityValidator,
 ) {
-    fun validate(order: Order, userId: Long) {
+    fun validate(
+        order: Order,
+        userId: Long,
+    ) {
         buyerAuthorityValidator.validate(order, userId)
         strategies.forEach(
             Consumer
-            { strategy: AddressValidationStrategy ->
-                strategy.validate(order)
-            })
+                { strategy: AddressValidationStrategy ->
+                    strategy.validate(order)
+                },
+        )
     }
 }

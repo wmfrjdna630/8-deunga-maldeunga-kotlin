@@ -17,8 +17,9 @@ class CustomAuthenticationEntryPoint : AuthenticationEntryPoint {
 
     @Throws(IOException::class)
     override fun commence(
-        request: HttpServletRequest, response: HttpServletResponse,
-        authException: AuthenticationException
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        authException: AuthenticationException,
     ) {
         val errorCode = ErrorCode.UNAUTHORIZED
 
@@ -26,7 +27,7 @@ class CustomAuthenticationEntryPoint : AuthenticationEntryPoint {
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.characterEncoding = "UTF-8"
         response.writer.write(
-            objectMapper.writeValueAsString(error(errorCode))
+            objectMapper.writeValueAsString(error(errorCode)),
         )
     }
 }

@@ -14,7 +14,7 @@ import com.team8.backend.global.exception.ErrorCode
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.*
+import java.util.UUID
 import java.util.function.Supplier
 
 @Service
@@ -22,17 +22,19 @@ class OAuthService(
     private val oauthAccountRepository: OAuthAccountRepository,
     private val userRepository: UserRepository,
     private val userService: UserService,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
 ) {
-
     @Transactional
-    fun loginOrCreate(userInfo: OAuthUserInfo, metadata: RefreshTokenMetadata): TokenPair {
+    fun loginOrCreate(
+        userInfo: OAuthUserInfo,
+        metadata: RefreshTokenMetadata,
+    ): TokenPair {
         val account = oauthAccountRepository.findByProviderAndOauthId(userInfo.provider, userInfo.oauthId)
 
         if (account != null) {
             return userService.issueTokens(
                 account.user,
-                metadata
+                metadata,
             )
         }
 
@@ -40,7 +42,10 @@ class OAuthService(
     }
 
     @Transactional
-    fun link(userInfo: OAuthUserInfo, userId: Long) {
+    fun link(
+        userInfo: OAuthUserInfo,
+        userId: Long,
+    ) {
         val provider = userInfo.provider
         oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId)
 
@@ -52,50 +57,64 @@ class OAuthService(
             throw CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)
         }
 
-        val user = userRepository.findById(userId)
-            .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+        val user =
+            userRepository
+                .findById(userId)
+                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
         oauthAccountRepository.save(
             OAuthAccount.link(
                 provider,
                 userInfo.oauthId,
                 userInfo.email,
-                user
-            )
+                user,
+            ),
         )
     }
 
-    private fun createUserAndLogin(userInfo: OAuthUserInfo, metadata: RefreshTokenMetadata): TokenPair {
+    private fun createUserAndLogin(
+        userInfo: OAuthUserInfo,
+        metadata: RefreshTokenMetadata,
+    ): TokenPair {
         if (userInfo.email != null && userRepository.existsByEmail(userInfo.email)) {
             throw CustomException(ErrorCode.OAUTH_EMAIL_CONFLICT)
         }
 
-        val encodedPassword = passwordEncoder.encode(UUID.randomUUID().toString())
-            ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+        val encodedPassword =
+            passwordEncoder.encode(UUID.randomUUID().toString())
+                ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
 
         val email = userInfo.email ?: placeholderEmail(userInfo.provider, userInfo.oauthId)
-        val user = User.createOAuth(
-            email,
-            encodedPassword,
-            autoNickname()
-        )
+        val user =
+            User.createOAuth(
+                email,
+                encodedPassword,
+                autoNickname(),
+            )
         val savedUser = userRepository.save(user)
         oauthAccountRepository.save(
             OAuthAccount.link(
                 userInfo.provider,
                 userInfo.oauthId,
                 userInfo.email,
-                savedUser
-            )
+                savedUser,
+            ),
         )
 
         return userService.issueTokens(savedUser, metadata)
     }
 
-    private fun autoNickname(): String {
-        return "사용자_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
-    }
+    private fun autoNickname(): String =
+        "사용자_" +
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .substring(0, 8)
 
-    private fun placeholderEmail(provider: OAuthProvider, oauthId: String): String {
+    private fun placeholderEmail(
+        provider: OAuthProvider,
+        oauthId: String,
+    ): String {
         val sanitizedOauthId = oauthId.lowercase().replace("[^a-z0-9._-]".toRegex(), "_")
         return provider.pathName() + "_" + sanitizedOauthId + "@oauth.local"
     }

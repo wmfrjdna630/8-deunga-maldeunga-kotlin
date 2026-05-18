@@ -3,6 +3,7 @@ package com.team8.backend.domain.order.service
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.util.Optional
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -11,11 +12,9 @@ import org.mockito.BDDMockito.given
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import java.util.*
 
 @ExtendWith(MockitoExtension::class)
 class OrderServiceTest {
-
     @InjectMocks
     private lateinit var orderService: OrderService
 
@@ -32,8 +31,7 @@ class OrderServiceTest {
         // When & Then
         assertThatThrownBy {
             orderService.getOrderOrThrow(invalidOrderId)
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .hasMessage(ErrorCode.ORDER_NOT_FOUND.message)
     }
 }

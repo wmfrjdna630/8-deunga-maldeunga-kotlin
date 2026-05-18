@@ -10,6 +10,9 @@ import com.team8.backend.domain.bid.service.BidService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import org.assertj.core.api.AssertionsForClassTypes
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -20,9 +23,6 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 
 @Transactional
 @SpringBootTest
@@ -58,24 +58,25 @@ internal class AuctionSchedulerConcurrencyTest {
         val bidder = userRepository.save<User>(create("b@c.com", "p", "B", "서울"))
 
         // 마감 직전 상태의 경매 생성
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "동시성 경합 경매",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.ONGOING,
-                LocalDateTime.now().minusDays(1),
-                LocalDateTime.now().plusSeconds(1),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "동시성 경합 경매",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.ONGOING,
+                    LocalDateTime.now().minusDays(1),
+                    LocalDateTime.now().plusSeconds(1),
+                    0L,
+                    null,
+                ),
             )
-        )
 
         this.auctionId = checkNotNull(a.auctionId) { "테스트용 경매 ID 저장 실패" }
         this.bidderId = checkNotNull(bidder.userId) { "테스트용 입찰자 ID 저장 실패" }
@@ -121,7 +122,8 @@ internal class AuctionSchedulerConcurrencyTest {
         // 2. 마감이 먼저면 -> WON 또는 UNSOLD
         // 결과가 섞이거나 에러로 인해 데이터가 깨지면 안 됨
 
-        AssertionsForClassTypes.assertThat(result.status)
+        AssertionsForClassTypes
+            .assertThat(result.status)
             .isIn(AuctionStatus.ONGOING, AuctionStatus.WON, AuctionStatus.UNSOLD)
     }
 

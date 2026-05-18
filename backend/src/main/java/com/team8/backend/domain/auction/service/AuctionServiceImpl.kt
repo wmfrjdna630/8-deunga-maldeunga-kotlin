@@ -19,22 +19,23 @@ import org.springframework.transaction.annotation.Transactional
 class AuctionServiceImpl(
     private val auctionRepository: AuctionRepository,
     private val orderService: OrderService,
-    private val eventPublisher: ApplicationEventPublisher
+    private val eventPublisher: ApplicationEventPublisher,
 ) : AuctionService {
-
     override fun getAuctions(
         pageable: Pageable,
         keyword: String?,
         minPrice: Long?,
         maxPrice: Long?,
-        statuses: List<AuctionStatus>?
+        statuses: List<AuctionStatus>?,
     ): Page<AuctionResponse> {
         var spec = AuctionSpecification.notDeleted()
 
         // 코틀린 확장 함수 체이닝으로 자바 스트림 파이프라인을 단 한 줄로 축소
-        val allowedStatuses = statuses?.filter { it != AuctionStatus.CANCELED }
-            ?.ifEmpty { listOf(AuctionStatus.ONGOING) }
-            ?: listOf(AuctionStatus.ONGOING)
+        val allowedStatuses =
+            statuses
+                ?.filter { it != AuctionStatus.CANCELED }
+                ?.ifEmpty { listOf(AuctionStatus.ONGOING) }
+                ?: listOf(AuctionStatus.ONGOING)
 
         spec = spec.and(AuctionSpecification.statusIn(allowedStatuses))
 
@@ -53,30 +54,43 @@ class AuctionServiceImpl(
     }
 
     override fun getAuction(auctionId: Long): AuctionResponse {
-        val auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
-            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
+        val auction =
+            auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
+                ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
         return AuctionResponse.from(auction)
     }
 
-    override fun getMyAuctions(userId: Long, page: Int, size: Int): Page<AuctionResponse> {
+    override fun getMyAuctions(
+        userId: Long,
+        page: Int,
+        size: Int,
+    ): Page<AuctionResponse> {
         validatePageRequest(page, size)
 
         // java.lang.Math.min 대신 코틀린 내장 확장함수 coerceAtMost 사용
         val pageRequest = PageRequest.of(page, size.coerceAtMost(MAX_PAGE_SIZE))
 
-        return auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(
-            userId,
-            pageRequest
-        ).map(AuctionResponse::from)
+        return auctionRepository
+            .findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(
+                userId,
+                pageRequest,
+            ).map(AuctionResponse::from)
     }
 
-    override fun getMyAuction(userId: Long, auctionId: Long): AuctionResponse {
-        val auction = auctionRepository.findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId, userId)
-            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
+    override fun getMyAuction(
+        userId: Long,
+        auctionId: Long,
+    ): AuctionResponse {
+        val auction =
+            auctionRepository.findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId, userId)
+                ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
         return AuctionResponse.from(auction)
     }
 
-    private fun validatePageRequest(page: Int, size: Int) {
+    private fun validatePageRequest(
+        page: Int,
+        size: Int,
+    ) {
         if (page < 0 || size < 1) {
             throw CustomException(ErrorCode.INVALID_REQUEST)
         }

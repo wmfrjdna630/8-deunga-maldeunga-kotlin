@@ -14,6 +14,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.security.CustomUserDetails
+import java.time.LocalDateTime
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -33,14 +34,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 internal class OrderControllerE2ETest {
-
     @Autowired
     private lateinit var mockMvc: MockMvc
 
@@ -69,35 +68,37 @@ internal class OrderControllerE2ETest {
         testUser = CustomUserDetails(user.userId!!, user.email, UserRole.ROLE_USER, user.nickname)
 
         // 2. 경매 및 주문 생성
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                user,
-                "상품",
-                null,
-                null,
-                1000L,
-                1000L,
-                null,
-                100,
-                AuctionStatus.WON,
-                LocalDateTime.now().minusDays(1),
-                LocalDateTime.now(),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    user,
+                    "상품",
+                    null,
+                    null,
+                    1000L,
+                    1000L,
+                    null,
+                    100,
+                    AuctionStatus.WON,
+                    LocalDateTime.now().minusDays(1),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
 
-        val o = orderRepository.save(
-            Order(
-                auction = a,
-                bidder = user,
-                seller = user,
-                finalPrice = 1000L,
-                shippingAddress = "주소",
-                createdAt = LocalDateTime.now()
+        val o =
+            orderRepository.save(
+                Order(
+                    auction = a,
+                    bidder = user,
+                    seller = user,
+                    finalPrice = 1000L,
+                    shippingAddress = "주소",
+                    createdAt = LocalDateTime.now(),
+                ),
             )
-        )
 
         this.orderId = o.orderId
     }
@@ -105,11 +106,11 @@ internal class OrderControllerE2ETest {
     @Test
     @DisplayName("주문 상세 조회 API 테스트")
     fun getOrder_ApiTest() {
-        mockMvc.perform(
-            get("/api/orders/$orderId")
-                .with(user(testUser))
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                get("/api/orders/$orderId")
+                    .with(user(testUser)),
+            ).andExpect(status().isOk())
     }
 
     @Test
@@ -117,14 +118,14 @@ internal class OrderControllerE2ETest {
     fun updateAddress_ApiTest() {
         val request = OrderAddressRequest("서울시 강남구", false)
 
-        mockMvc.perform(
-            post("/api/orders/$orderId/shipping")
-                .with(user(testUser))
-                .with(csrf()) // 보안 설정 때문에 POST에는 CSRF 토큰이 필요합니다.
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                post("/api/orders/$orderId/shipping")
+                    .with(user(testUser))
+                    .with(csrf()) // 보안 설정 때문에 POST에는 CSRF 토큰이 필요합니다.
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)),
+            ).andExpect(status().isOk())
     }
 
     @Test
@@ -133,41 +134,42 @@ internal class OrderControllerE2ETest {
         // PortOne Mock Setup
         given(portOneService.accessToken).willReturn("mock-token")
         given(
-            portOneService.getPaymentInfo(anyString(), anyString())
+            portOneService.getPaymentInfo(anyString(), anyString()),
         ).willReturn(
             mapOf(
-                "transactions" to listOf(
-                    mapOf(
-                        "is_primary" to true,
-                        "status" to "PAID",
-                        "amount" to mapOf("total" to 1000)
-                    )
-                )
-            )
+                "transactions" to
+                    listOf(
+                        mapOf(
+                            "is_primary" to true,
+                            "status" to "PAID",
+                            "amount" to mapOf("total" to 1000),
+                        ),
+                    ),
+            ),
         )
 
         val request = PaymentRequest("payment_id_test")
 
-        mockMvc.perform(
-            post("/api/orders/$orderId/pay")
-                .with(user(testUser))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                post("/api/orders/$orderId/pay")
+                    .with(user(testUser))
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)),
+            ).andExpect(status().isOk())
     }
 
     @Test
     @DisplayName("내 거래 내역 조회 API 테스트")
     fun getMyOrders_ApiTest() {
-        mockMvc.perform(
-            get("/api/orders/me")
-                .param("role", "BUYER")
-                .param("filter", "ONGOING")
-                .with(user(testUser))
-        )
-            .andExpect(status().isOk())
+        mockMvc
+            .perform(
+                get("/api/orders/me")
+                    .param("role", "BUYER")
+                    .param("filter", "ONGOING")
+                    .with(user(testUser)),
+            ).andExpect(status().isOk())
     }
 
     @Test
@@ -176,27 +178,28 @@ internal class OrderControllerE2ETest {
         // given
         given(portOneService.accessToken).willReturn("mock-token")
         given(
-            portOneService.getPaymentInfo(anyString(), anyString())
+            portOneService.getPaymentInfo(anyString(), anyString()),
         ).willReturn(
             mapOf(
-                "transactions" to listOf(
-                    mapOf<String, Any?>(
-                        "is_primary" to true,
-                        "status" to "PAID",
-                        "amount" to mapOf("total" to 1000)
-                    )
-                )
-            )
+                "transactions" to
+                    listOf(
+                        mapOf<String, Any?>(
+                            "is_primary" to true,
+                            "status" to "PAID",
+                            "amount" to mapOf("total" to 1000),
+                        ),
+                    ),
+            ),
         )
 
         // when & then
-        mockMvc.perform(
-            get("/api/orders/payment/mobile-result")
-                .param("payment_id", "pay_mobile_123")
-                .param("merchant_uid", "order_$orderId")
-                .param("imp_success", "true")
-        )
-            .andExpect(status().is3xxRedirection())
+        mockMvc
+            .perform(
+                get("/api/orders/payment/mobile-result")
+                    .param("payment_id", "pay_mobile_123")
+                    .param("merchant_uid", "order_$orderId")
+                    .param("imp_success", "true"),
+            ).andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("http://localhost:3000/orders/$orderId/success"))
     }
 
@@ -204,12 +207,12 @@ internal class OrderControllerE2ETest {
     @DisplayName("[시스템] 모바일 결제 실패 시 주문 실패 페이지로 리다이렉트되어야 한다")
     fun handleMobileRedirect_Fail_ApiTest() {
         // when & then: imp_success를 false로 보냈을 때
-        mockMvc.perform(
-            get("/api/orders/payment/mobile-result")
-                .param("merchant_uid", "order_$orderId")
-                .param("imp_success", "false")
-        )
-            .andExpect(status().is3xxRedirection())
+        mockMvc
+            .perform(
+                get("/api/orders/payment/mobile-result")
+                    .param("merchant_uid", "order_$orderId")
+                    .param("imp_success", "false"),
+            ).andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("http://localhost:3000/orders/$orderId/failure"))
     }
 }

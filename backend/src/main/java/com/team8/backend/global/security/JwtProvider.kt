@@ -11,14 +11,15 @@ import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Component
 import java.nio.charset.StandardCharsets
 import java.time.Instant
-import java.util.*
+import java.util.Date
+import java.util.UUID
 import javax.crypto.SecretKey
 
 @Component
 class JwtProvider(
     @Value("\${custom.jwt.secretPattern}") secretPattern: String,
     @Value("\${custom.jwt.expireSeconds}") expireSeconds: Long,
-    @Value("\${custom.jwt.refreshExpireSeconds}") refreshExpireSeconds: Long
+    @Value("\${custom.jwt.refreshExpireSeconds}") refreshExpireSeconds: Long,
 ) {
     private val secretKey: SecretKey = Keys.hmacShaKeyFor(secretPattern.toByteArray(StandardCharsets.UTF_8))
     private val expireMillis: Long = expireSeconds * 1000L
@@ -27,11 +28,17 @@ class JwtProvider(
     fun generateToken(authentication: Authentication): String {
         val principal = authentication.principal as CustomUserDetails?
         val now = System.currentTimeMillis()
-        return Jwts.builder()
+        return Jwts
+            .builder()
             .subject(principal!!.userId.toString())
             .claim("email", principal.username)
-            .claim("role", principal.authorities.iterator().next().authority)
-            .claim("nickname", principal.nickname)
+            .claim(
+                "role",
+                principal.authorities
+                    .iterator()
+                    .next()
+                    .authority,
+            ).claim("nickname", principal.nickname)
             .issuedAt(Date(now))
             .expiration(Date(now + expireMillis))
             .signWith(secretKey)
@@ -41,21 +48,32 @@ class JwtProvider(
     fun generateRefreshToken(authentication: Authentication): String {
         val principal = authentication.principal as CustomUserDetails?
         val now = System.currentTimeMillis()
-        return Jwts.builder()
+        return Jwts
+            .builder()
             .subject(principal!!.userId.toString())
             .id(UUID.randomUUID().toString())
             .claim("email", principal.username)
-            .claim("role", principal.authorities.iterator().next().authority)
-            .claim("nickname", principal.nickname)
+            .claim(
+                "role",
+                principal.authorities
+                    .iterator()
+                    .next()
+                    .authority,
+            ).claim("nickname", principal.nickname)
             .issuedAt(Date(now))
             .expiration(Date(now + refreshExpireMillis))
             .signWith(secretKey)
             .compact()
     }
 
-    fun generateOAuthLinkToken(provider: String, userId: Long, expireSeconds: Long): String {
+    fun generateOAuthLinkToken(
+        provider: String,
+        userId: Long,
+        expireSeconds: Long,
+    ): String {
         val now = System.currentTimeMillis()
-        return Jwts.builder()
+        return Jwts
+            .builder()
             .subject(userId.toString())
             .claim("purpose", "oauth_link")
             .claim("provider", provider)
@@ -67,7 +85,11 @@ class JwtProvider(
 
     fun validateToken(token: String): Boolean {
         try {
-            Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token)
+            Jwts
+                .parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
             return true
         } catch (e: JwtException) {
             return false
@@ -77,11 +99,13 @@ class JwtProvider(
     }
 
     fun getAuthentication(token: String): Authentication {
-        val claims = Jwts.parser()
-            .verifyWith(secretKey)
-            .build()
-            .parseSignedClaims(token)
-            .getPayload()
+        val claims =
+            Jwts
+                .parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
 
         val userId = claims.subject.toLong()
         val email = claims.get("email", String::class.java)
@@ -92,28 +116,25 @@ class JwtProvider(
         return UsernamePasswordAuthenticationToken(userDetails, null, userDetails.authorities)
     }
 
-    fun getTokenId(token: String): String {
-        return getClaims(token).id
-    }
+    fun getTokenId(token: String): String = getClaims(token).id
 
     fun getExpiration(token: String): Instant {
         val expiration = getClaims(token).expiration
         return expiration.toInstant()
     }
 
-    fun getClaim(token: String, claimName: String): String {
-        return getClaims(token).get(claimName, String::class.java)
-    }
+    fun getClaim(
+        token: String,
+        claimName: String,
+    ): String = getClaims(token).get(claimName, String::class.java)
 
-    fun getSubjectAsLong(token: String): Long {
-        return getClaims(token).subject.toLong()
-    }
+    fun getSubjectAsLong(token: String): Long = getClaims(token).subject.toLong()
 
-    private fun getClaims(token: String): Claims {
-        return Jwts.parser()
+    private fun getClaims(token: String): Claims =
+        Jwts
+            .parser()
             .verifyWith(secretKey)
             .build()
             .parseSignedClaims(token)
             .getPayload()
-    }
 }

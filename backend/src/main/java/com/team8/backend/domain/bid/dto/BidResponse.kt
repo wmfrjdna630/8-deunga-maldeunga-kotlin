@@ -7,5 +7,5 @@ data class BidResponse(
     @JvmField val bidPrice: Long,
     val bidderId: Long,
     val bidedAt: LocalDateTime,
-    val nickname: String
+    val nickname: String,
 )

@@ -1,16 +1,19 @@
 package com.team8.backend.domain.auction.service
 
 import com.team8.backend.domain.auction.dto.ImageFile
-import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.*
-import org.junit.jupiter.api.io.TempDir
-import org.springframework.test.util.ReflectionTestUtils
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import org.springframework.test.util.ReflectionTestUtils
 
 internal class LocalImageServiceTest {
-
     private lateinit var localImageService: LocalImageService
 
     @TempDir
@@ -25,18 +28,18 @@ internal class LocalImageServiceTest {
     @Nested
     @DisplayName("upload 테스트")
     inner class UploadTest {
-
         @Test
         @DisplayName("성공: 파일을 임시 디렉토리에 저장하고 올바른 URL 경로를 반환한다")
         fun success() {
             val originalFileName = "test.jpg"
             val content = "test image content".toByteArray()
-            val imageFile = ImageFile(
-                ByteArrayInputStream(content),
-                originalFileName,
-                "image/jpeg",
-                content.size.toLong()
-            )
+            val imageFile =
+                ImageFile(
+                    ByteArrayInputStream(content),
+                    originalFileName,
+                    "image/jpeg",
+                    content.size.toLong(),
+                )
 
             val resultUrl = localImageService.upload(imageFile, "auction")
 
@@ -59,7 +62,6 @@ internal class LocalImageServiceTest {
     @Nested
     @DisplayName("delete 테스트")
     inner class DeleteTest {
-
         @Test
         @DisplayName("성공: 유효한 이미지 URL이 주어지면 파일을 물리적으로 삭제한다")
         fun success() {

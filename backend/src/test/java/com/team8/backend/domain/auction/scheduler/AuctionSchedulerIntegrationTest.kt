@@ -8,6 +8,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
 import jakarta.persistence.EntityManager
+import java.time.LocalDateTime
 import org.assertj.core.api.AssertionsForClassTypes
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -17,7 +18,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -58,24 +58,25 @@ internal class AuctionSchedulerIntegrationTest {
         val status = tm.getTransaction(DefaultTransactionDefinition())
         val seller = userRepository.save<User>(create("s@t.com", "p", "S", "A"))
 
-        val auctions = List(120) { i ->
-            Auction(
-                null,
-                seller,
-                "T$i",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.ONGOING,
-                LocalDateTime.now().minusDays(1),
-                LocalDateTime.now().minusMinutes(1),
-                0L,
-                null
-            )
-        }
+        val auctions =
+            List(120) { i ->
+                Auction(
+                    null,
+                    seller,
+                    "T$i",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.ONGOING,
+                    LocalDateTime.now().minusDays(1),
+                    LocalDateTime.now().minusMinutes(1),
+                    0L,
+                    null,
+                )
+            }
 
         // 💡 개별 save() 대신 saveAll() 사용 (속도 대폭 개선)
         auctionRepository.saveAll(auctions)
@@ -89,9 +90,10 @@ internal class AuctionSchedulerIntegrationTest {
         em.clear()
 
         // 💡 복잡한 자바 스트림 대신 코틀린 내장 확장 함수 count { ... } 활용
-        val ongoingCount = auctionRepository.findAll().count {
-            it.status == AuctionStatus.ONGOING
-        }
+        val ongoingCount =
+            auctionRepository.findAll().count {
+                it.status == AuctionStatus.ONGOING
+            }
 
         AssertionsForClassTypes.assertThat(ongoingCount).isEqualTo(0)
     }

@@ -16,7 +16,6 @@ import kotlin.jvm.JvmSuppressWildcards
 class OrderRepositoryImpl(
     private val queryFactory: JPAQueryFactory,
 ) : OrderRepositoryCustom {
-
     override fun findMyOrdersByCondition(
         userId: Long?,
         role: OrderHistoryRole?,
@@ -29,41 +28,42 @@ class OrderRepositoryImpl(
         val where = buildWhereCondition(order, userId, role, statuses)
 
         // 목록 화면에 필요한 필드만 OrderResponse로 바로 조회합니다.
-        val content = queryFactory
-            .select(
-                Projections.constructor(
-                    OrderResponse::class.java,
-                    order.orderId,
-                    auction.auctionId,
-                    auction.title,
-                    auction.imageUrl,
-                    order.bidder.userId,
-                    order.seller.userId,
-                    order.finalPrice,
-                    order.status,
-                    order.shippingAddress,
-                    order.trackingNumber,
-                    order.createdAt,
-                    order.paidAt,
-                    order.paymentDeadline,
-                    order.deliveryDeadline,
-                    order.version,
-                ),
-            )
-            .from(order)
-            .join(order.auction, auction)
-            .where(where)
-            .orderBy(order.createdAt.desc())
-            .offset(pageable.offset)
-            .limit(pageable.pageSize.toLong())
-            .fetch()
+        val content =
+            queryFactory
+                .select(
+                    Projections.constructor(
+                        OrderResponse::class.java,
+                        order.orderId,
+                        auction.auctionId,
+                        auction.title,
+                        auction.imageUrl,
+                        order.bidder.userId,
+                        order.seller.userId,
+                        order.finalPrice,
+                        order.status,
+                        order.shippingAddress,
+                        order.trackingNumber,
+                        order.createdAt,
+                        order.paidAt,
+                        order.paymentDeadline,
+                        order.deliveryDeadline,
+                        order.version,
+                    ),
+                ).from(order)
+                .join(order.auction, auction)
+                .where(where)
+                .orderBy(order.createdAt.desc())
+                .offset(pageable.offset)
+                .limit(pageable.pageSize.toLong())
+                .fetch()
 
         // content와 같은 조건으로 count해야 PageResponse의 전체 건수가 어긋나지 않습니다.
-        val total = queryFactory
-            .select(order.count())
-            .from(order)
-            .where(where)
-            .fetchOne()
+        val total =
+            queryFactory
+                .select(order.count())
+                .from(order)
+                .where(where)
+                .fetchOne()
 
         return PageImpl(content, pageable, total ?: 0L)
     }
@@ -83,7 +83,11 @@ class OrderRepositoryImpl(
             builder.and(order.seller.userId.eq(userId))
         } else {
             // role이 없으면 사용자가 구매자 또는 판매자로 참여한 모든 거래를 마이페이지에 노출합니다.
-            builder.and(order.bidder.userId.eq(userId).or(order.seller.userId.eq(userId)))
+            builder.and(
+                order.bidder.userId
+                    .eq(userId)
+                    .or(order.seller.userId.eq(userId)),
+            )
         }
 
         if (statuses != null && statuses.isNotEmpty()) {

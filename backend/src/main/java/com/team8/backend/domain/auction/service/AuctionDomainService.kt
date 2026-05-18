@@ -10,13 +10,15 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional
 class AuctionDomainService(
-    private val auctionRepository: AuctionRepository
+    private val auctionRepository: AuctionRepository,
 ) {
     fun save(auction: Auction): Auction = auctionRepository.save(auction)
 
     @Transactional(readOnly = true)
-    fun getById(id: Long): Auction = auctionRepository.findById(id)
-        .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
+    fun getById(id: Long): Auction =
+        auctionRepository
+            .findById(id)
+            .orElseThrow { CustomException(ErrorCode.AUCTION_NOT_FOUND) }
 
     fun delete(auction: Auction) = auctionRepository.delete(auction)
 }

@@ -14,40 +14,45 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import java.net.URI
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.*
+import java.util.UUID
 
+// @Profile("prod")
 @Service
 @Primary
-//@Profile("prod")
 class S3ImageService(
     private val s3Client: S3Client,
-    @Value("\${cloud.aws.s3.bucket}") private val bucket: String
+    @Value("\${cloud.aws.s3.bucket}") private val bucket: String,
 ) : ImageService {
-
     companion object {
         // 롬복 @Slf4j 대신 코틀린 표준 SLF4J 로거 선언
         private val log = LoggerFactory.getLogger(S3ImageService::class.java)
     }
 
-    override fun upload(file: ImageFile, domain: String): String {
+    override fun upload(
+        file: ImageFile,
+        domain: String,
+    ): String {
         val datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))
         // String.format 대신 코틀린 문자열 템플릿 사용
         val fileName = "$domain/$datePath/${UUID.randomUUID()}_${file.originalFilename}"
 
         try {
-            val putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucket)
-                .key(fileName)
-                .contentType(file.contentType)
-                .build()
+            val putObjectRequest =
+                PutObjectRequest
+                    .builder()
+                    .bucket(bucket)
+                    .key(fileName)
+                    .contentType(file.contentType)
+                    .build()
 
             s3Client.putObject(
                 putObjectRequest,
-                RequestBody.fromInputStream(file.inputStream, file.size)
+                RequestBody.fromInputStream(file.inputStream, file.size),
             )
 
             // 자바 Consumer 인터페이스를 코틀린 람다식으로 간결하게 변경
-            return s3Client.utilities()
+            return s3Client
+                .utilities()
                 .getUrl { builder -> builder.bucket(bucket).key(fileName) }
                 .toString()
         } catch (e: Exception) {
@@ -75,10 +80,12 @@ class S3ImageService(
                 throw CustomException(ErrorCode.INVALID_IMAGE_URL)
             }
 
-            val deleteObjectRequest = DeleteObjectRequest.builder()
-                .bucket(bucket)
-                .key(key)
-                .build()
+            val deleteObjectRequest =
+                DeleteObjectRequest
+                    .builder()
+                    .bucket(bucket)
+                    .key(key)
+                    .build()
 
             s3Client.deleteObject(deleteObjectRequest)
         } catch (e: IllegalArgumentException) {

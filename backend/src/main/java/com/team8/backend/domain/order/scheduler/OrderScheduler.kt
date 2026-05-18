@@ -9,9 +9,9 @@ import java.time.LocalDateTime
 
 @Component
 class OrderScheduler(
-    private val orderRepository: OrderRepository
+    private val orderRepository: OrderRepository,
 ) {
-    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행) 
+    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행)
     @Scheduled(fixedDelay = 1000)
     @Transactional // 벌크 업데이트는 하나의 트랜잭션으로 묶어 실행
     fun handleOrderTimeouts() {

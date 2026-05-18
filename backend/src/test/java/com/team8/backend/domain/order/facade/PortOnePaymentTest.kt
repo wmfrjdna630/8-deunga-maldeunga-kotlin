@@ -19,12 +19,13 @@ import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.BDDMockito.given
 import org.mockito.Mock
-import org.mockito.Mockito.*
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.verify
 
 @ExtendWith(MockitoExtension::class)
 internal class PortOnePaymentTest {
-
     @Mock
     private lateinit var orderService: OrderService
 
@@ -38,15 +39,16 @@ internal class PortOnePaymentTest {
 
     @BeforeEach
     fun setUp() {
-        orderFacade = OrderFacade(
-            orderService,
-            mock(UserService::class.java),
-            mock(OrderAddressValidator::class.java),
-            paymentValidator,
-            mock(OrderShippingValidator::class.java),
-            mock(OrderParticipantAuthorityValidator::class.java),
-            portOneService
-        )
+        orderFacade =
+            OrderFacade(
+                orderService,
+                mock(UserService::class.java),
+                mock(OrderAddressValidator::class.java),
+                paymentValidator,
+                mock(OrderShippingValidator::class.java),
+                mock(OrderParticipantAuthorityValidator::class.java),
+                portOneService,
+            )
     }
 
     @Test
@@ -64,14 +66,15 @@ internal class PortOnePaymentTest {
         given(portOneService.getPaymentInfo(paymentId, "token"))
             .willReturn(
                 mapOf(
-                    "transactions" to listOf(
-                        mapOf(
-                            "is_primary" to true,
-                            "status" to "PAID",
-                            "amount" to mapOf("total" to 10000)
-                        )
-                    )
-                )
+                    "transactions" to
+                        listOf(
+                            mapOf(
+                                "is_primary" to true,
+                                "status" to "PAID",
+                                "amount" to mapOf("total" to 10000),
+                            ),
+                        ),
+                ),
             )
 
         // When
@@ -92,21 +95,21 @@ internal class PortOnePaymentTest {
         given(portOneService.getPaymentInfo(anyString(), anyString()))
             .willReturn(
                 mapOf(
-                    "transactions" to listOf(
-                        mapOf(
-                            "is_primary" to true,
-                            "status" to "PAID",
-                            "amount" to mapOf("total" to 100)
-                        )
-                    )
-                )
+                    "transactions" to
+                        listOf(
+                            mapOf(
+                                "is_primary" to true,
+                                "status" to "PAID",
+                                "amount" to mapOf("total" to 100),
+                            ),
+                        ),
+                ),
             )
 
         // When & Then
         assertThatThrownBy {
             orderFacade.payOrder(1L, "payment_id", 10L)
-        }
-            .isInstanceOf(CustomException::class.java)
+        }.isInstanceOf(CustomException::class.java)
             .hasFieldOrPropertyWithValue("errorCode.code", "400-26")
     }
 
@@ -126,14 +129,15 @@ internal class PortOnePaymentTest {
         given(portOneService.getPaymentInfo(paymentId, "token"))
             .willReturn(
                 mapOf(
-                    "transactions" to listOf(
-                        mapOf(
-                            "is_primary" to true,
-                            "status" to "PAID",
-                            "amount" to mapOf("total" to 10000)
-                        )
-                    )
-                )
+                    "transactions" to
+                        listOf(
+                            mapOf(
+                                "is_primary" to true,
+                                "status" to "PAID",
+                                "amount" to mapOf("total" to 10000),
+                            ),
+                        ),
+                ),
             )
 
         // When

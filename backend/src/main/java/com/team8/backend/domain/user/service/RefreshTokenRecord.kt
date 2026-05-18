@@ -9,27 +9,30 @@ data class RefreshTokenRecord(
     @JvmField val tokenHash: String,
     @JvmField val expiresAt: Instant,
     @JvmField val revokedAt: Instant?,
-    @JvmField val replacedByJti: String?
+    @JvmField val replacedByJti: String?,
 ) {
-    fun isActive(tokenHash: String, now: Instant): Boolean {
-        return revokedAt == null && replacedByJti == null && expiresAt.isAfter(now)
-                && this.tokenHash == tokenHash
-    }
+    fun isActive(
+        tokenHash: String,
+        now: Instant,
+    ): Boolean =
+        revokedAt == null &&
+            replacedByJti == null &&
+            expiresAt.isAfter(now) &&
+            this.tokenHash == tokenHash
 
     val isReusedOrRevoked: Boolean
         get() = revokedAt != null || replacedByJti != null
 
     companion object {
         @JvmStatic
-        fun from(session: RefreshTokenSession): RefreshTokenRecord {
-            return RefreshTokenRecord(
+        fun from(session: RefreshTokenSession): RefreshTokenRecord =
+            RefreshTokenRecord(
                 session.user.userId!!,
                 session.jti,
                 session.tokenHash,
                 session.expiresAt,
                 session.revokedAt,
-                session.replacedByJti
+                session.replacedByJti,
             )
-        }
     }
 }

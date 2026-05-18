@@ -6,12 +6,10 @@ import org.springframework.data.jpa.domain.Specification
 import java.time.LocalDateTime
 
 object AuctionSpecification {
-
     /**
      * 삭제되지 않은(soft delete가 적용되지 않은) 경매 조건
      */
-    fun notDeleted(): Specification<Auction> =
-        Specification { root, _, cb -> cb.isNull(root.get<LocalDateTime?>("deletedAt")) }
+    fun notDeleted(): Specification<Auction> = Specification { root, _, cb -> cb.isNull(root.get<LocalDateTime?>("deletedAt")) }
 
     /**
      * 특정 경매 상태 목록에 포함되는지 여부 조건
@@ -40,6 +38,5 @@ object AuctionSpecification {
     /**
      * 경매 현재가가 최대 금액 이하인지 조건
      */
-    fun maxPrice(max: Long): Specification<Auction> =
-        Specification { root, _, cb -> cb.lessThanOrEqualTo(root.get("currentPrice"), max) }
+    fun maxPrice(max: Long): Specification<Auction> = Specification { root, _, cb -> cb.lessThanOrEqualTo(root.get("currentPrice"), max) }
 }

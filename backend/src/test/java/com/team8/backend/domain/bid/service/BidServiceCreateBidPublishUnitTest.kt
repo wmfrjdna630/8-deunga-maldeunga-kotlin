@@ -9,6 +9,7 @@ import com.team8.backend.domain.bid.event.BidEvent
 import com.team8.backend.domain.bid.repository.BidRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -25,13 +26,11 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.quality.Strictness
 import org.springframework.context.ApplicationEventPublisher
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("BidService createBid → BidEvent 발행 (단위)")
 internal class BidServiceCreateBidPublishUnitTest {
-
     @Mock
     lateinit var bidRepository: BidRepository
 
@@ -56,35 +55,37 @@ internal class BidServiceCreateBidPublishUnitTest {
         seller = mockUser(1L, "seller")
         bidder = mockUser(USER_ID, "bidder")
 
-        auction = mockAuction(
-            auctionId = AUCTION_ID,
-            seller = seller,
-            lastBidder = bidder,
-            currentPrice = 1000L,
-            bidUnit = 500L,
-            endedAt = FIXED_END.plusMinutes(30)
-        )
+        auction =
+            mockAuction(
+                auctionId = AUCTION_ID,
+                seller = seller,
+                lastBidder = bidder,
+                currentPrice = 1000L,
+                bidUnit = 500L,
+                endedAt = FIXED_END.plusMinutes(30),
+            )
     }
 
     @Test
     @DisplayName("정상 입찰 시 BidEvent 한 건 publish")
     fun createBid_publishesBidEventForRealtimePipeline() {
         // given
-        val request = BidRequest(
-            auctionId = AUCTION_ID,
-            bidPrice = 2000L
-        )
+        val request =
+            BidRequest(
+                auctionId = AUCTION_ID,
+                bidPrice = 2000L,
+            )
 
         given(
-            auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID)
+            auctionRepository.findByAuctionIdAndDeletedAtIsNull(AUCTION_ID),
         ).willReturn(auction)
 
         given(
-            userRepository.getReferenceById(USER_ID)
+            userRepository.getReferenceById(USER_ID),
         ).willReturn(bidder)
 
         given(
-            bidRepository.save(any(Bid::class.java))
+            bidRepository.save(any(Bid::class.java)),
         ).willAnswer { invocation ->
             invocation.arguments[0] as Bid
         }
@@ -117,7 +118,7 @@ internal class BidServiceCreateBidPublishUnitTest {
 
         private fun mockUser(
             userId: Long,
-            nickname: String
+            nickname: String,
         ): User {
             val user = Mockito.mock(User::class.java)
 
@@ -134,9 +135,8 @@ internal class BidServiceCreateBidPublishUnitTest {
             lastBidder: User,
             currentPrice: Long,
             bidUnit: Long,
-            endedAt: LocalDateTime
+            endedAt: LocalDateTime,
         ): Auction {
-
             val auction = Mockito.mock(Auction::class.java)
 
             given(auction.id).willReturn(auctionId)

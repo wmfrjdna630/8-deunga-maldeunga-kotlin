@@ -26,15 +26,17 @@ class OrderFacade(
     private val paymentValidator: OrderPaymentValidator,
     private val shippingValidator: OrderShippingValidator,
     private val orderParticipantAuthorityValidator: OrderParticipantAuthorityValidator,
-    private val portOneService: PortOneService
-
+    private val portOneService: PortOneService,
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(OrderFacade::class.java)
     }
 
     // [참여자] 주문 상세 조회
-    fun getOrder(orderId: Long, userId: Long): OrderResponse {
+    fun getOrder(
+        orderId: Long,
+        userId: Long,
+    ): OrderResponse {
         val order = orderService.getOrderOrThrow(orderId)
         // [참여자] 권한 체크
         orderParticipantAuthorityValidator.validate(order, userId)
@@ -43,7 +45,11 @@ class OrderFacade(
 
     // [구매자] 배송 정보 입력
     @Transactional
-    fun updateAddress(orderId: Long, request: OrderAddressRequest, userId: Long) {
+    fun updateAddress(
+        orderId: Long,
+        request: OrderAddressRequest,
+        userId: Long,
+    ) {
         // 1. 낙관성 락을 적용한 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
@@ -61,9 +67,13 @@ class OrderFacade(
 
     // [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID)
     @Transactional
-    fun payOrder(orderId: Long, paymentId: String, userId: Long) {
+    fun payOrder(
+        orderId: Long,
+        paymentId: String,
+        userId: Long,
+    ) {
         log.info(
-            "[Payment-Start] PC 결제 요청 - orderId: $orderId, paymentId: $paymentId, userId: $userId"
+            "[Payment-Start] PC 결제 요청 - orderId: $orderId, paymentId: $paymentId, userId: $userId",
         )
         // 1. 낙관성 락을 적용한 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
@@ -77,7 +87,11 @@ class OrderFacade(
 
     // [판매자] 송장 번호 등록 및 배송 시작  (PAID-> DELIVERING)
     @Transactional
-    fun registerTracking(orderId: Long, request: OrderTrackingRequest, userId: Long) {
+    fun registerTracking(
+        orderId: Long,
+        request: OrderTrackingRequest,
+        userId: Long,
+    ) {
         // 낙관성 락을 적용한 조회 로직
         val order = orderService.getOrderOrThrow(orderId)
 
@@ -90,7 +104,10 @@ class OrderFacade(
 
     // [시스템] 모바일 리다이렉트 및 웹훅 처리 (AWAITING_PAYMENT -> PAID)
     @Transactional
-    fun handleExternalPaymentNotification(orderId: Long, paymentId: String) {
+    fun handleExternalPaymentNotification(
+        orderId: Long,
+        paymentId: String,
+    ) {
         log.info("[Payment-Start] 외부 결제 알림 수신 - Order: $orderId, PaymentId: $paymentId")
 
         // 낙관성 락을 적용한 조회 로직
@@ -107,24 +124,31 @@ class OrderFacade(
     }
 
     // [공통] 포트원 결제 정보 검증 및 주문 처리
-    private fun validateAndProcessPayment(order: Order, paymentId: String) {
+    private fun validateAndProcessPayment(
+        order: Order,
+        paymentId: String,
+    ) {
         log.info("[Payment-Validation] 결제 데이터 검증 시작 - Order: ${order.orderId}, PaymentId: $paymentId")
 
         // 1. 포트원 API 연동을 위한 액세스 토큰 발급 (V2)
         val accessToken = portOneService.accessToken
 
         // 2. 결제 고유 번호(paymentId)로 외부 결제 정보 조회
-        val paymentData = portOneService.getPaymentInfo(paymentId, accessToken)
-            ?: throw CustomException(ErrorCode.PORTONE_ERROR)
+        val paymentData =
+            portOneService.getPaymentInfo(paymentId, accessToken)
+                ?: throw CustomException(ErrorCode.PORTONE_ERROR)
 
         // 3. 트랜잭션 목록 중 실제 결제 주체(is_primary) 데이터 추출
         val transactions = paymentData["transactions"]
-        val primaryTx = when (transactions) {
-            is List<*> -> transactions.filterIsInstance<Map<String, Any?>>()
-                .find { (it["is_primary"] as? Boolean) == true }
+        val primaryTx =
+            when (transactions) {
+                is List<*> ->
+                    transactions
+                        .filterIsInstance<Map<String, Any?>>()
+                        .find { (it["is_primary"] as? Boolean) == true }
 
-            else -> null
-        }
+                else -> null
+            }
 
         if (primaryTx == null) {
             log.error("[Payment-Fail] 대표 결제 정보를 찾을 수 없습니다.")
@@ -150,7 +174,7 @@ class OrderFacade(
             throw CustomException(ErrorCode.PAYMENT_AMOUNT_MISMATCH) // 400-45
         }
 
-        // 6. [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID) 
+        // 6. [구매자] 결제 처리 (AWAITING_PAYMENT -> PAID)
         orderService.processPayment(order, paymentId)
         log.info("[Payment-Success] 검증 및 상태 업데이트 완료 - Order: ${order.orderId}")
     }

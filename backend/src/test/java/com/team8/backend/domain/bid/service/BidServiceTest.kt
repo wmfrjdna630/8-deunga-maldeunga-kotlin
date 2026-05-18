@@ -9,6 +9,7 @@ import com.team8.backend.domain.bid.repository.BidRepository
 import com.team8.backend.domain.order.service.PortOneService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -25,12 +26,10 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import software.amazon.awssdk.services.s3.S3Client
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 internal class BidServiceTest {
-
     @MockitoBean
     lateinit var portOneService: PortOneService
 
@@ -59,56 +58,57 @@ internal class BidServiceTest {
 
     @BeforeEach
     fun setUp() {
-
         seller = mockUser(1L, "seller")
 
-        bidder = mockUser(
-            USER_ID,
-            "bidder"
-        )
+        bidder =
+            mockUser(
+                USER_ID,
+                "bidder",
+            )
 
-        auction = mockAuction(
-            auctionId = AUCTION_ID,
-            seller = seller,
-            currentPrice = 1000L,
-            bidUnit = 500L,
-            endedAt = FIXED_TIME.plusMinutes(30)
-        )
+        auction =
+            mockAuction(
+                auctionId = AUCTION_ID,
+                seller = seller,
+                currentPrice = 1000L,
+                bidUnit = 500L,
+                endedAt = FIXED_TIME.plusMinutes(30),
+            )
 
-        bid = mockBid(
-            bidId = 1L,
-            bidder = bidder,
-            auction = auction,
-            bidPrice = 1100L,
-            bidedAt = FIXED_TIME
-        )
+        bid =
+            mockBid(
+                bidId = 1L,
+                bidder = bidder,
+                auction = auction,
+                bidPrice = 1100L,
+                bidedAt = FIXED_TIME,
+            )
     }
 
     @Nested
     @DisplayName("입찰생성")
     inner class CreateBid {
-
         @Test
         @DisplayName("정상 입찰 → 저장")
         fun success() {
-
-            val req = BidRequest(
-                AUCTION_ID,
-                2000L
-            )
+            val req =
+                BidRequest(
+                    AUCTION_ID,
+                    2000L,
+                )
 
             given(
                 auctionRepository.findByAuctionIdAndDeletedAtIsNull(
-                    AUCTION_ID
-                )
+                    AUCTION_ID,
+                ),
             ).willReturn(auction)
 
             given(
-                userRepository.getReferenceById(USER_ID)
+                userRepository.getReferenceById(USER_ID),
             ).willReturn(bidder)
 
             given(
-                bidRepository.save(any())
+                bidRepository.save(any()),
             ).willAnswer { invocation ->
                 invocation.arguments[0] as Bid
             }
@@ -121,20 +121,20 @@ internal class BidServiceTest {
             val bidCaptor =
                 ArgumentCaptor.forClass(Bid::class.java)
 
-            Mockito.verify(bidRepository)
+            Mockito
+                .verify(bidRepository)
                 .save(bidCaptor.capture())
 
             assertThat(
-                bidCaptor.value.bidPrice
+                bidCaptor.value.bidPrice,
             ).isEqualTo(2000L)
         }
     }
 
     private fun mockUser(
         userId: Long,
-        nickname: String
+        nickname: String,
     ): User {
-
         val user = Mockito.mock(User::class.java)
 
         given(user.userId)
@@ -154,9 +154,8 @@ internal class BidServiceTest {
         seller: User,
         currentPrice: Long,
         bidUnit: Long,
-        endedAt: LocalDateTime
+        endedAt: LocalDateTime,
     ): Auction {
-
         val auction =
             Mockito.mock(Auction::class.java)
 
@@ -177,16 +176,16 @@ internal class BidServiceTest {
         given(auction.endedAt)
             .willAnswer { holder[0] }
 
-        Mockito.doAnswer { invocation ->
+        Mockito
+            .doAnswer { invocation ->
 
-            holder[0] =
-                holder[0].plusMinutes(
-                    invocation.getArgument(0)
-                )
+                holder[0] =
+                    holder[0].plusMinutes(
+                        invocation.getArgument(0),
+                    )
 
-            null
-
-        }.`when`(auction)
+                null
+            }.`when`(auction)
             .extendEndTime(anyLong())
 
         given(auction.lastBidder)
@@ -203,9 +202,8 @@ internal class BidServiceTest {
         bidder: User,
         auction: Auction,
         bidPrice: Long,
-        bidedAt: LocalDateTime
+        bidedAt: LocalDateTime,
     ): Bid {
-
         val bid =
             Mockito.mock(Bid::class.java)
 
@@ -228,7 +226,6 @@ internal class BidServiceTest {
     }
 
     companion object {
-
         private const val USER_ID = 2L
         private const val AUCTION_ID = 10L
 

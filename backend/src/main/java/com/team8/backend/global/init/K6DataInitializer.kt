@@ -18,22 +18,21 @@ import java.time.LocalDateTime
 class K6DataInitializer(
     private val userRepository: UserRepository,
     private val auctionRepository: AuctionRepository,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
 ) : ApplicationRunner {
-
     @Transactional
     override fun run(args: ApplicationArguments) {
         if (userRepository.count() > 0) {
-            return  // 재시작 시 중복 시딩 방지 (ddl-auto: update 환경)
+            return // 재시작 시 중복 시딩 방지 (ddl-auto: update 환경)
         }
-        val encodedPw = passwordEncoder.encode("Test1234!")?: throw IllegalStateException("Password encoding failed")
+        val encodedPw = passwordEncoder.encode("Test1234!") ?: throw IllegalStateException("Password encoding failed")
 
         val seller = User.create("seller@k6.test", encodedPw, "K6Seller", "Seoul")
         userRepository.save(seller)
 
         for (i in 1..10) {
             userRepository.save(
-                User.create("buyer$i@k6.test", encodedPw, "Buyer$i", "Seoul")
+                User.create("buyer$i@k6.test", encodedPw, "Buyer$i", "Seoul"),
             )
         }
 
@@ -54,8 +53,8 @@ class K6DataInitializer(
                     now.minusHours(1),
                     now.plusHours(48),
                     0L,
-                    null
-                )
+                    null,
+                ),
             )
         }
     }

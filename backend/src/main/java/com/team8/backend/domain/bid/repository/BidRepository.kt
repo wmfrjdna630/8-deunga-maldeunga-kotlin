@@ -8,10 +8,9 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
 interface BidRepository : JpaRepository<Bid, Long> {
-
     //  마이페이지에서는 같은 경매에 여러 번 입찰했더라도
     //  경매별 최신 입찰 1건만 조회합니다.
-     // 동일 시간 입찰이 있을 수 있어 bidId MAX로 결과를 안정화합니다.
+    // 동일 시간 입찰이 있을 수 있어 bidId MAX로 결과를 안정화합니다.
     @Query(
         value = """
             SELECT b FROM Bid b
@@ -49,11 +48,11 @@ interface BidRepository : JpaRepository<Bid, Long> {
                       AND b3.auction.auctionId = b.auction.auctionId
                   )
               )
-        """
+        """,
     )
     fun findLatestByBidderUserId(
         @Param("userId") userId: Long,
-        pageable: Pageable
+        pageable: Pageable,
     ): Page<Bid>
 
     @Query(
@@ -65,14 +64,12 @@ interface BidRepository : JpaRepository<Bid, Long> {
             WHERE b.bidder.userId = :userId
               AND a.auctionId = :auctionId
             ORDER BY b.bidedAt DESC, b.bidId DESC
-        """
+        """,
     )
     fun findAllByBidderUserIdAndAuctionIdOrderByBidedAtDesc(
         @Param("userId") userId: Long,
-        @Param("auctionId") auctionId: Long
+        @Param("auctionId") auctionId: Long,
     ): List<Bid>
 
-    fun findByAuctionAuctionIdOrderByBidedAtDesc(
-        auctionId: Long
-    ): List<Bid>
+    fun findByAuctionAuctionIdOrderByBidedAtDesc(auctionId: Long): List<Bid>
 }

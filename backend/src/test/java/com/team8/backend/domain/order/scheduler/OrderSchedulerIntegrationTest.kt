@@ -9,6 +9,7 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import jakarta.persistence.EntityManager
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -18,12 +19,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 internal class OrderSchedulerIntegrationTest {
-
     @Autowired
     private lateinit var orderScheduler: OrderScheduler
 
@@ -68,42 +67,45 @@ internal class OrderSchedulerIntegrationTest {
 
         // (1) 결제 기한 만료 케이스: 49시간 전 생성된 주문
         val a1 = createAuction("상품1")
-        val o1 = orderRepository.save(
+        val o1 =
+            orderRepository.save(
+                Order(
+                    auction = a1,
+                    bidder = bidder,
+                    seller = seller,
+                    finalPrice = 1000L,
+                    shippingAddress = "서울",
+                    createdAt = LocalDateTime.now().minusHours(49),
+                ),
+            )
+
+        // (2) 출고 기한 만료 케이스: 73시간 전 결제 완료된 주문
+        val a2 = createAuction("상품2")
+        var o2 =
             Order(
-                auction = a1,
+                auction = a2,
                 bidder = bidder,
                 seller = seller,
                 finalPrice = 1000L,
                 shippingAddress = "서울",
-                createdAt = LocalDateTime.now().minusHours(49)
+                createdAt = LocalDateTime.now().minusHours(100),
             )
-        )
-
-        // (2) 출고 기한 만료 케이스: 73시간 전 결제 완료된 주문
-        val a2 = createAuction("상품2")
-        var o2 = Order(
-            auction = a2,
-            bidder = bidder,
-            seller = seller,
-            finalPrice = 1000L,
-            shippingAddress = "서울",
-            createdAt = LocalDateTime.now().minusHours(100)
-        )
         o2.pay(LocalDateTime.now().minusHours(73), "imp_timeout_test_73")
         o2 = orderRepository.save(o2)
 
         // (3) 정상 주문 케이스: 현재 시점에 생성된 주문
         val a3 = createAuction("상품3")
-        val o3 = orderRepository.save(
-            Order(
-                auction = a3,
-                bidder = bidder,
-                seller = seller,
-                finalPrice = 1000L,
-                shippingAddress = "서울",
-                createdAt = LocalDateTime.now()
+        val o3 =
+            orderRepository.save(
+                Order(
+                    auction = a3,
+                    bidder = bidder,
+                    seller = seller,
+                    finalPrice = 1000L,
+                    shippingAddress = "서울",
+                    createdAt = LocalDateTime.now(),
+                ),
             )
-        )
 
         tm.commit(status)
 
@@ -121,8 +123,8 @@ internal class OrderSchedulerIntegrationTest {
         assertThat(result3.status).isEqualTo(OrderStatus.AWAITING_PAYMENT) // 기한 내 -> 상태 유지
     }
 
-    private fun createAuction(title: String): Auction {
-        return auctionRepository.save(
+    private fun createAuction(title: String): Auction =
+        auctionRepository.save(
             Auction(
                 null,
                 seller,
@@ -137,8 +139,7 @@ internal class OrderSchedulerIntegrationTest {
                 LocalDateTime.now(),
                 LocalDateTime.now(),
                 0L,
-                null
-            )
+                null,
+            ),
         )
-    }
 }

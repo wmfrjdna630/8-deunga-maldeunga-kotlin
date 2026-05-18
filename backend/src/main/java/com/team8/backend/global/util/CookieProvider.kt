@@ -15,7 +15,10 @@ class CookieProvider {
     @Value("\${custom.jwt.refreshExpireSeconds}")
     private val refreshExpireSeconds: Long = 0
 
-    fun setRefreshTokenCookie(response: HttpServletResponse, token: String?) {
+    fun setRefreshTokenCookie(
+        response: HttpServletResponse,
+        token: String?,
+    ) {
         setHttpOnlyCookie(response, REFRESH_TOKEN_COOKIE, token, Duration.ofSeconds(refreshExpireSeconds))
     }
 
@@ -23,25 +26,37 @@ class CookieProvider {
         clearHttpOnlyCookie(response, REFRESH_TOKEN_COOKIE)
     }
 
-    fun setHttpOnlyCookie(response: HttpServletResponse, name: String, value: String?, maxAge: Duration) {
-        val cookie = ResponseCookie.from(name, value)
-            .httpOnly(true)
-            .secure(secure)
-            .path("/")
-            .sameSite("Lax")
-            .maxAge(maxAge)
-            .build()
+    fun setHttpOnlyCookie(
+        response: HttpServletResponse,
+        name: String,
+        value: String?,
+        maxAge: Duration,
+    ) {
+        val cookie =
+            ResponseCookie
+                .from(name, value)
+                .httpOnly(true)
+                .secure(secure)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(maxAge)
+                .build()
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
     }
 
-    fun clearHttpOnlyCookie(response: HttpServletResponse, name: String) {
-        val cookie = ResponseCookie.from(name, "")
-            .httpOnly(true)
-            .secure(secure)
-            .path("/")
-            .sameSite("Lax")
-            .maxAge(0)
-            .build()
+    fun clearHttpOnlyCookie(
+        response: HttpServletResponse,
+        name: String,
+    ) {
+        val cookie =
+            ResponseCookie
+                .from(name, "")
+                .httpOnly(true)
+                .secure(secure)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(0)
+                .build()
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
     }
 

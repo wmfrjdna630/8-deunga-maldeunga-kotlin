@@ -8,6 +8,7 @@ import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -17,18 +18,21 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.*
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 internal class AuctionServiceImplTest {
-
     @Mock
     private lateinit var auctionRepository: AuctionRepository
 
@@ -48,14 +52,24 @@ internal class AuctionServiceImplTest {
     private fun createAuction(
         auctionId: Long = 1L,
         seller: User,
-        title: String = "테스트 경매 상품"
-    ): Auction {
-        return Auction(
-            auctionId, seller, title, "/images/test_macbook.jpg", "M3 Max 최고사양 리팩토링 머신",
-            2500000L, 2500000L, null, 50000, AuctionStatus.ONGOING,
-            LocalDateTime.now(), LocalDateTime.now().plusDays(5), 0L, null
+        title: String = "테스트 경매 상품",
+    ): Auction =
+        Auction(
+            auctionId,
+            seller,
+            title,
+            "/images/test_macbook.jpg",
+            "M3 Max 최고사양 리팩토링 머신",
+            2500000L,
+            2500000L,
+            null,
+            50000,
+            AuctionStatus.ONGOING,
+            LocalDateTime.now(),
+            LocalDateTime.now().plusDays(5),
+            0L,
+            null,
         )
-    }
 
     @Nested
     @DisplayName("getAuctions 테스트")

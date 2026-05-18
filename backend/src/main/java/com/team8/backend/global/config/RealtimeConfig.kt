@@ -14,9 +14,9 @@ import org.springframework.messaging.simp.SimpMessagingTemplate
 class RealtimeConfig {
     @Bean // AuctionRealtimeBroadcaster Bean 등록
     fun broadcaster(
-        properties: RealtimeProperties,  // 현재 실시간 통신 모드(SSE/WebSocket) 설정값
-        ssePublisher: AuctionSsePublisher,  // SSE 이벤트 전송 객체
-        messagingTemplate: SimpMessagingTemplate // WebSocket(STOMP) 메시지 전송 객체
+        properties: RealtimeProperties, // 현재 실시간 통신 모드(SSE/WebSocket) 설정값
+        ssePublisher: AuctionSsePublisher, // SSE 이벤트 전송 객체
+        messagingTemplate: SimpMessagingTemplate, // WebSocket(STOMP) 메시지 전송 객체
     ): RealtimeBroadcaster {
         // 설정값이 websocket이면 STOMP(WebSocket) 기반 broadcaster 생성
 
@@ -30,7 +30,7 @@ class RealtimeConfig {
 
     @Bean // BidPushPublisher Bean 등록
     fun bidPushPublisher(
-        realtimeBroadcaster: RealtimeBroadcaster // 현재 선택된 broadcaster 주입
+        realtimeBroadcaster: RealtimeBroadcaster, // 현재 선택된 broadcaster 주입
     ): BidPushPublisher {
         // 입찰 이벤트 발생 시 실시간 브로드캐스팅 수행 객체 생성
 

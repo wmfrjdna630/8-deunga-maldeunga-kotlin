@@ -2,6 +2,7 @@ package com.team8.backend.domain.auction.repository
 
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
+import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -10,10 +11,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
-import java.time.LocalDateTime
 
-interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExecutor<Auction> {
-
+interface AuctionRepository :
+    JpaRepository<Auction, Long>,
+    JpaSpecificationExecutor<Auction> {
     fun findAllByDeletedAtIsNull(pageable: Pageable): Page<Auction>
 
     /**
@@ -22,13 +23,16 @@ interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExec
      */
     fun findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(
         userId: Long,
-        pageable: Pageable
+        pageable: Pageable,
     ): Page<Auction>
 
     /**
      * 판매자 기준 마이페이지 경매 단건 상세 조회
      */
-    fun findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(auctionId: Long, userId: Long): Auction?
+    fun findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull(
+        auctionId: Long,
+        userId: Long,
+    ): Auction?
 
     /**
      * ID 기반 단건 조회 (Soft Delete 제외)
@@ -38,7 +42,10 @@ interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExec
     /**
      * 상태가 ONGOING이고 종료 시간이 현재 시간보다 이전인 경매 목록 조회
      */
-    fun findByStatusAndEndedAtBeforeAndDeletedAtIsNull(status: AuctionStatus, now: LocalDateTime): List<Auction>
+    fun findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
+        status: AuctionStatus,
+        now: LocalDateTime,
+    ): List<Auction>
 
     /**
      * [청크 조회] Slice를 사용하여 마감 대상 경매를 효율적으로 배치 조회
@@ -46,7 +53,7 @@ interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExec
     fun findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
         status: AuctionStatus,
         now: LocalDateTime,
-        pageable: Pageable
+        pageable: Pageable,
     ): Slice<Auction>
 
     /**
@@ -74,13 +81,13 @@ interface AuctionRepository : JpaRepository<Auction, Long>, JpaSpecificationExec
               AND ended_at     > :now
               AND deleted_at   IS NULL
         """,
-        nativeQuery = true
+        nativeQuery = true,
     )
     fun atomicBidUpdate(
         @Param("auctionId") auctionId: Long,
         @Param("newPrice") newPrice: Long,
         @Param("bidderId") bidderId: Long,
         @Param("now") now: LocalDateTime,
-        @Param("nowPlus5") nowPlus5: LocalDateTime
+        @Param("nowPlus5") nowPlus5: LocalDateTime,
     ): Int
 }

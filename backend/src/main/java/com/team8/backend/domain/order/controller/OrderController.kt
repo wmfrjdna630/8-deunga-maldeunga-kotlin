@@ -18,14 +18,20 @@ import jakarta.validation.Valid
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
 import java.io.IOException
 
 @RestController
 @RequestMapping("/api/orders")
 class OrderController(
     private val orderService: OrderService,
-    private val orderFacade: OrderFacade
+    private val orderFacade: OrderFacade,
 ) {
     // TODO 패턴 적용한 뒤 제거
     companion object {
@@ -37,10 +43,8 @@ class OrderController(
     @GetMapping("/{orderId}")
     fun getOrder(
         @PathVariable orderId: Long,
-        @AuthenticationPrincipal userDetails: CustomUserDetails
-    ): ApiResponse<OrderResponse> {
-        return ApiResponse.success(orderFacade.getOrder(orderId, userDetails.userId))
-    }
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+    ): ApiResponse<OrderResponse> = ApiResponse.success(orderFacade.getOrder(orderId, userDetails.userId))
 
     // [구매자] 배송 정보 입력 /api/orders/{orderId}/shipping
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
@@ -48,7 +52,7 @@ class OrderController(
     fun updateAddress(
         @PathVariable orderId: Long,
         @RequestBody @Valid request: OrderAddressRequest,
-        @AuthenticationPrincipal userDetails: CustomUserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
     ): ApiResponse<Unit> {
         orderFacade.updateAddress(orderId, request, userDetails.userId)
         return ApiResponse.success(Unit)
@@ -60,7 +64,7 @@ class OrderController(
     fun payOrder(
         @PathVariable orderId: Long,
         @RequestBody @Valid request: PaymentRequest,
-        @AuthenticationPrincipal userDetails: CustomUserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
     ): ApiResponse<Unit> {
         orderFacade.payOrder(orderId, request.paymentId, userDetails.userId)
         return ApiResponse.success(Unit)
@@ -72,7 +76,7 @@ class OrderController(
     fun registerTracking(
         @PathVariable orderId: Long,
         @RequestBody @Valid request: OrderTrackingRequest,
-        @AuthenticationPrincipal userDetails: CustomUserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
     ): ApiResponse<Unit> {
         orderFacade.registerTracking(orderId, request, userDetails.userId)
         return ApiResponse.success(Unit)
@@ -87,7 +91,7 @@ class OrderController(
         @RequestParam(value = "payment_id", required = false) paymentId: String?,
         @RequestParam("merchant_uid") merchantUid: String,
         @RequestParam("imp_success") success: Boolean,
-        response: HttpServletResponse
+        response: HttpServletResponse,
     ) {
         // 1. 주문 ID 추출 (merchantUid 예: order_2_1714...)
         val orderId = merchantUid.split("_")[1].toLong()
@@ -113,7 +117,9 @@ class OrderController(
 
     // [시스템] 포트원 V2 웹훅 처리 (상태 동기화 및 재시도 대응)
     @PostMapping("/webhook")
-    fun portoneWebhook(@RequestBody payload: Map<String, Any>): ApiResponse<Unit> {
+    fun portoneWebhook(
+        @RequestBody payload: Map<String, Any>,
+    ): ApiResponse<Unit> {
         // 1. 페이로드 추출 (V2 paymentId 우선 확인)
         val paymentId = (payload["paymentId"] ?: payload["payment_id"]) as? String
         val merchantUid = payload["merchant_uid"] as? String
@@ -145,7 +151,7 @@ class OrderController(
         @RequestParam(required = false) role: OrderHistoryRole?,
         @RequestParam(required = false) filter: OrderFilter?,
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int
+        @RequestParam(defaultValue = "10") size: Int,
     ): ApiResponse<PageResponse<OrderResponse>> {
         // page/size와 role/filter 조건을 Service에 넘겨 Repository 조회 조건으로 사용합니다.
         // Controller는 API 파라미터를 수집하고, 실제 BUYER/SELLER/status 조건 해석은 Service/Repository 계층에 위임합니다.

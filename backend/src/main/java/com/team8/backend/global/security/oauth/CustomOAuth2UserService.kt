@@ -19,9 +19,8 @@ import org.springframework.transaction.annotation.Transactional
 class CustomOAuth2UserService(
     private val oauthUserInfoExtractor: OAuthUserInfoExtractor,
     private val oauthAccountRepository: OAuthAccountRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
 ) : OAuth2UserService<OAuth2UserRequest, OAuth2User> {
-
     private val delegate = DefaultOAuth2UserService()
     private val oidcDelegate = OidcUserService()
 
@@ -43,14 +42,18 @@ class CustomOAuth2UserService(
     }
 
     @Transactional(readOnly = true)
-    fun resolve(registrationId: String, user: OAuth2User): CustomOAuth2User {
+    fun resolve(
+        registrationId: String,
+        user: OAuth2User,
+    ): CustomOAuth2User {
         val userInfo = userInfo(registrationId, user)
         return CustomOAuth2User(user, userInfo, status(userInfo))
     }
 
-    private fun userInfo(registrationId: String, user: OAuth2User): OAuthUserInfo {
-        return oauthUserInfoExtractor.extract(registrationId, user)
-    }
+    private fun userInfo(
+        registrationId: String,
+        user: OAuth2User,
+    ): OAuthUserInfo = oauthUserInfoExtractor.extract(registrationId, user)
 
     private fun status(userInfo: OAuthUserInfo): OAuthLoginStatus {
         if (oauthAccountRepository.findByProviderAndOauthId(userInfo.provider, userInfo.oauthId) != null) {

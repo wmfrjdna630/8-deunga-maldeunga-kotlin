@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus
 enum class ErrorCode(
     val httpStatus: HttpStatus,
     val code: String,
-    val message: String
+    val message: String,
 ) {
     // COMMON
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "400-1", "잘못된 요청입니다."),
@@ -63,5 +63,5 @@ enum class ErrorCode(
     IMAGE_REQUIRED(HttpStatus.BAD_REQUEST, "400-23", "상품 이미지는 필수입니다."),
     INVALID_IMAGE_URL(HttpStatus.BAD_REQUEST, "400-24", "유효하지 않은 이미지 URL 형식입니다."),
     IMAGE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-3", "이미지 업로드에 실패했습니다."),
-    IMAGE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-2", "이미지 파일 삭제에 실패했습니다.")
+    IMAGE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "500-2", "이미지 파일 삭제에 실패했습니다."),
 }

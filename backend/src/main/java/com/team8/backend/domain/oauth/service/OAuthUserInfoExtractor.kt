@@ -9,7 +9,10 @@ import org.springframework.stereotype.Component
 
 @Component
 class OAuthUserInfoExtractor {
-    fun extract(registrationId: String, principal: OAuth2User): OAuthUserInfo {
+    fun extract(
+        registrationId: String,
+        principal: OAuth2User,
+    ): OAuthUserInfo {
         val provider = OAuthProvider.from(registrationId)
         val attributes = principal.attributes
 
@@ -24,7 +27,7 @@ class OAuthUserInfoExtractor {
         return OAuthUserInfo(
             OAuthProvider.GOOGLE,
             oauthId,
-            string(attributes["email"])
+            string(attributes["email"]),
         )
     }
 
@@ -37,7 +40,7 @@ class OAuthUserInfoExtractor {
         return OAuthUserInfo(
             OAuthProvider.NAVER,
             oauthId,
-            string(responseObject["email"])
+            string(responseObject["email"]),
         )
     }
 

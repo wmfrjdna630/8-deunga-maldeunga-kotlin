@@ -10,6 +10,9 @@ import com.team8.backend.domain.order.facade.OrderFacade
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -19,14 +22,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 
 @SpringBootTest
 @ActiveProfiles("test")
 class OrderSchedulerConcurrencyTest {
-
     @Autowired
     private lateinit var orderScheduler: OrderScheduler
 
@@ -71,35 +70,37 @@ class OrderSchedulerConcurrencyTest {
         val s = userRepository.findById(sellerId).orElseThrow()
         val b = userRepository.findById(bidderId).orElseThrow()
 
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                s,
-                "경매1",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.WON,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    s,
+                    "경매1",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.WON,
+                    LocalDateTime.now(),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
 
-        val o = orderRepository.save(
-            Order(
-                auction = a,
-                bidder = b,
-                seller = s,
-                finalPrice = 10000L,
-                shippingAddress = "서울",
-                createdAt = LocalDateTime.now().minusHours(49)
+        val o =
+            orderRepository.save(
+                Order(
+                    auction = a,
+                    bidder = b,
+                    seller = s,
+                    finalPrice = 10000L,
+                    shippingAddress = "서울",
+                    createdAt = LocalDateTime.now().minusHours(49),
+                ),
             )
-        )
         tm.commit(status)
 
         val orderId = o.orderId
@@ -134,7 +135,7 @@ class OrderSchedulerConcurrencyTest {
                 "사용자 결제",
                 "스케줄러 타임아웃",
                 result.status.name,
-                "결제 금액: ${result.finalPrice}원"
+                "결제 금액: ${result.finalPrice}원",
             )
         } else {
             printTestResult(
@@ -142,7 +143,7 @@ class OrderSchedulerConcurrencyTest {
                 "결제 기한 마감 스케줄러",
                 "사용자 결제 요청",
                 result.status.name,
-                "결제 금액: ${result.finalPrice}원"
+                "결제 금액: ${result.finalPrice}원",
             )
         }
 
@@ -156,33 +157,35 @@ class OrderSchedulerConcurrencyTest {
         val s = userRepository.findById(sellerId).orElseThrow()
         val b = userRepository.findById(bidderId).orElseThrow()
 
-        val a = auctionRepository.save(
-            Auction(
-                null,
-                s,
-                "경매2",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.WON,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                0L,
-                null
+        val a =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    s,
+                    "경매2",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.WON,
+                    LocalDateTime.now(),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
 
-        var o = Order(
-            auction = a,
-            bidder = b,
-            seller = s,
-            finalPrice = 1000L,
-            shippingAddress = "주소",
-            createdAt = LocalDateTime.now().minusHours(100)
-        )
+        var o =
+            Order(
+                auction = a,
+                bidder = b,
+                seller = s,
+                finalPrice = 1000L,
+                shippingAddress = "주소",
+                createdAt = LocalDateTime.now().minusHours(100),
+            )
 
         o.pay(LocalDateTime.now().minusHours(73), "imp_shipping_concurrency_test")
 
@@ -222,7 +225,7 @@ class OrderSchedulerConcurrencyTest {
                 "판매자 발송(운송장 등록)",
                 "스케줄러 타임아웃",
                 result.status.name,
-                "📦 등록된 운송장: ${result.trackingNumber}"
+                "📦 등록된 운송장: ${result.trackingNumber}",
             )
         } else {
             printTestResult("발송 vs 발송 기한 마감", "발송 기한 마감 스케줄러", "판매자 운송장 등록", result.status.name, "미발송 처리됨")
@@ -239,7 +242,7 @@ class OrderSchedulerConcurrencyTest {
         winner: String,
         loser: String,
         finalStatus: String,
-        extraInfo: String?
+        extraInfo: String?,
     ) {
         println("\n=================================================")
         println("========== [$title 경합 결과] ==========")

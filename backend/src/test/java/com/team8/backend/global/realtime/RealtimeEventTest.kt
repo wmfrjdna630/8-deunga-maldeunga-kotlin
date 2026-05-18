@@ -15,14 +15,14 @@ import org.junit.jupiter.api.Test
  */
 @DisplayName("AuctionRealtimeEvent 테스트")
 internal class RealtimeEventTest {
-
-    private val bid = BidEvent(
-        auctionId = 99L,
-        bidPrice = 5000L,
-        bidderId = 7L,
-        bidedAt = "2026-01-01T00:00:00",
-        nickname = "nick"
-    )
+    private val bid =
+        BidEvent(
+            auctionId = 99L,
+            bidPrice = 5000L,
+            bidderId = 7L,
+            bidedAt = "2026-01-01T00:00:00",
+            nickname = "nick",
+        )
 
     @Test
     @DisplayName("입찰 이벤트 생성")
@@ -36,9 +36,10 @@ internal class RealtimeEventTest {
     @Test
     @DisplayName("경매 종료 이벤트 생성")
     fun createAuctionClosedEvent() {
-        val auction= AuctionEvent(
-            auctionId = 42L,
-        )
+        val auction =
+            AuctionEvent(
+                auctionId = 42L,
+            )
         val event = auctionClosed(auction)
 
         assertThat(event.type).isEqualTo(RealtimeEventType.AUCTION_CLOSED.name)

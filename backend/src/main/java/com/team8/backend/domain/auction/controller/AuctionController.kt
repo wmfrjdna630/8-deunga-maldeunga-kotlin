@@ -24,7 +24,15 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.validation.BindingResult
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RequestPart
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import java.io.IOException
 
@@ -32,9 +40,8 @@ import java.io.IOException
 @RequestMapping("/api/auctions")
 class AuctionController(
     private val auctionService: AuctionService,
-    private val auctionFacade: AuctionFacade
+    private val auctionFacade: AuctionFacade,
 ) {
-
     /**
      * 경매 목록 조회 (비인증 허용)
      */
@@ -44,18 +51,19 @@ class AuctionController(
         @RequestParam(required = false) keyword: String?,
         @RequestParam(required = false) minPrice: Long?,
         @RequestParam(required = false) maxPrice: Long?,
-        @RequestParam(required = false) statuses: List<AuctionStatus>?
+        @RequestParam(required = false) statuses: List<AuctionStatus>?,
     ): ResponseEntity<ApiResponse<Page<AuctionResponse>>> =
         ResponseEntity.ok(
-            ApiResponse.success(auctionService.getAuctions(pageable, keyword, minPrice, maxPrice, statuses))
+            ApiResponse.success(auctionService.getAuctions(pageable, keyword, minPrice, maxPrice, statuses)),
         )
 
     /**
      * 경매 상세 조회 (비인증 허용)
      */
     @GetMapping("/{auctionId}")
-    fun getAuction(@PathVariable auctionId: Long): ResponseEntity<ApiResponse<AuctionResponse>> =
-        ResponseEntity.ok(ApiResponse.success(auctionService.getAuction(auctionId)))
+    fun getAuction(
+        @PathVariable auctionId: Long,
+    ): ResponseEntity<ApiResponse<AuctionResponse>> = ResponseEntity.ok(ApiResponse.success(auctionService.getAuction(auctionId)))
 
     /**
      * 내 경매 목록 조회 (판매자 전용)
@@ -65,7 +73,7 @@ class AuctionController(
     fun getMyAuctions(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int
+        @RequestParam(defaultValue = "10") size: Int,
     ): ResponseEntity<ApiResponse<PageResponse<AuctionResponse>>> {
         val myAuctions = auctionService.getMyAuctions(userDetails.userId, page, size)
         return ResponseEntity.ok(ApiResponse.success(PageResponse.from(myAuctions)))
@@ -78,7 +86,7 @@ class AuctionController(
     @GetMapping("/me/{auctionId}")
     fun getMyAuction(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @PathVariable auctionId: Long
+        @PathVariable auctionId: Long,
     ): ResponseEntity<ApiResponse<AuctionResponse>> =
         ResponseEntity.ok(ApiResponse.success(auctionService.getMyAuction(userDetails.userId, auctionId)))
 
@@ -91,14 +99,15 @@ class AuctionController(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @RequestPart("request") @Valid request: AuctionCreateRequest,
         bindingResult: BindingResult,
-        @RequestPart(value = "image") image: MultipartFile
+        @RequestPart(value = "image") image: MultipartFile,
     ): ResponseEntity<ApiResponse<*>> {
         if (bindingResult.hasErrors()) {
             return handleValidationErrors(bindingResult)
         }
 
-        val imageFile = toImageFile(image)
-            ?: throw CustomException(ErrorCode.IMAGE_REQUIRED)
+        val imageFile =
+            toImageFile(image)
+                ?: throw CustomException(ErrorCode.IMAGE_REQUIRED)
         val response = auctionFacade.createAuction(userDetails.userId, request, imageFile)
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response))
@@ -111,7 +120,7 @@ class AuctionController(
     @DeleteMapping("/{auctionId}")
     fun deleteAuction(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @PathVariable auctionId: Long
+        @PathVariable auctionId: Long,
     ): ResponseEntity<ApiResponse<*>> {
         auctionFacade.deleteAuction(userDetails.userId, auctionId)
         return ResponseEntity.ok(ApiResponse.success("경매가 성공적으로 삭제되었습니다."))
@@ -127,7 +136,7 @@ class AuctionController(
         @PathVariable auctionId: Long,
         @RequestPart(value = "request", required = false) @Valid request: AuctionUpdateRequest?,
         bindingResult: BindingResult,
-        @RequestPart(value = "image", required = false) image: MultipartFile?
+        @RequestPart(value = "image", required = false) image: MultipartFile?,
     ): ResponseEntity<ApiResponse<*>> {
         if (bindingResult.hasErrors()) {
             return handleValidationErrors(bindingResult)
@@ -145,13 +154,15 @@ class AuctionController(
     private fun handleValidationErrors(bindingResult: BindingResult): ResponseEntity<ApiResponse<*>> {
         val errors = bindingResult.fieldErrors.associate { it.field to it.defaultMessage }
 
-        val code = if (bindingResult.hasFieldErrors("bidUnitMultipleOf100")) {
-            ErrorCode.BID_UNIT_NOT_MULTIPLE
-        } else {
-            ErrorCode.VALIDATION_ERROR
-        }
+        val code =
+            if (bindingResult.hasFieldErrors("bidUnitMultipleOf100")) {
+                ErrorCode.BID_UNIT_NOT_MULTIPLE
+            } else {
+                ErrorCode.VALIDATION_ERROR
+            }
 
-        return ResponseEntity.status(code.httpStatus)
+        return ResponseEntity
+            .status(code.httpStatus)
             .body(ApiResponse(code.code, code.message, errors))
     }
 
@@ -165,7 +176,7 @@ class AuctionController(
                 inputStream = file.inputStream,
                 originalFilename = file.originalFilename,
                 contentType = file.contentType,
-                size = file.size
+                size = file.size,
             )
         } catch (e: IOException) {
             throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)

@@ -18,7 +18,6 @@ import org.springframework.data.domain.SliceImpl
 
 @ExtendWith(MockitoExtension::class)
 internal class AuctionSchedulerRetryTest {
-
     @InjectMocks
     private lateinit var auctionScheduler: AuctionScheduler
 
@@ -44,15 +43,17 @@ internal class AuctionSchedulerRetryTest {
             auctionRepository.findByStatusAndEndedAtBeforeAndDeletedAtIsNull(
                 any(),
                 any(),
-                any()
-            )
+                any(),
+            ),
         ).willReturn(mockSlice)
 
         // 두 번 실패 후 세 번째에 성공하도록 설정
-        Mockito.doThrow(OptimisticLockingFailureException("충돌"))
+        Mockito
+            .doThrow(OptimisticLockingFailureException("충돌"))
             .doThrow(OptimisticLockingFailureException("충돌"))
             .doNothing()
-            .`when`(auctionFacade).closeAuction(1L)
+            .`when`(auctionFacade)
+            .closeAuction(1L)
 
         // When
         auctionScheduler.processExpiredAuctions()

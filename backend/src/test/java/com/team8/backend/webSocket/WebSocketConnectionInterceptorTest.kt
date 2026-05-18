@@ -1,6 +1,8 @@
 package com.team8.backend.webSocket
 
 import com.team8.backend.global.websocket.WebSocketConnectionInterceptor
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -12,8 +14,6 @@ import org.springframework.http.server.ServerHttpRequest
 import org.springframework.http.server.ServerHttpResponse
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.socket.WebSocketHandler
-import java.net.InetAddress
-import java.net.InetSocketAddress
 
 internal class WebSocketConnectionInterceptorTest {
     private lateinit var interceptor: WebSocketConnectionInterceptor

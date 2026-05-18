@@ -2,7 +2,18 @@ package com.team8.backend.domain.auction.entity
 
 import com.team8.backend.domain.auction.dto.request.AuctionUpdateRequest
 import com.team8.backend.domain.user.entity.User
-import jakarta.persistence.*
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.time.LocalDateTime
 
 @Entity
@@ -12,11 +23,9 @@ class Auction(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "auction_id")
     val auctionId: Long? = null,
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seller_id", nullable = false)
     val seller: User,
-
     title: String,
     imageUrl: String? = null,
     description: String? = null,
@@ -28,7 +37,7 @@ class Auction(
     startedAt: LocalDateTime,
     endedAt: LocalDateTime,
     version: Long = 0L,
-    deletedAt: LocalDateTime? = null
+    deletedAt: LocalDateTime? = null,
 ) {
     val id: Long
         get() = requireNotNull(auctionId) { "영속화되지 않은 경매 엔티티는 ID를 참조할 수 없습니다." }
@@ -87,7 +96,10 @@ class Auction(
         private set
 
     // ── 비즈니스 로직 ───────────────────────────────────────────
-    fun placeBid(bidder: User, bidPrice: Long) {
+    fun placeBid(
+        bidder: User,
+        bidPrice: Long,
+    ) {
         this.lastBidder = bidder
         this.currentPrice = bidPrice
     }
@@ -114,10 +126,21 @@ class Auction(
         this.endedAt = this.endedAt.plusMinutes(minutes)
     }
 
-    fun markWon() { this.status = AuctionStatus.WON }
-    fun markUnsold() { this.status = AuctionStatus.UNSOLD }
-    fun cancel() { this.status = AuctionStatus.CANCELED }
-    fun softDelete(deletedAt: LocalDateTime) { this.deletedAt = deletedAt }
+    fun markWon() {
+        this.status = AuctionStatus.WON
+    }
+
+    fun markUnsold() {
+        this.status = AuctionStatus.UNSOLD
+    }
+
+    fun cancel() {
+        this.status = AuctionStatus.CANCELED
+    }
+
+    fun softDelete(deletedAt: LocalDateTime) {
+        this.deletedAt = deletedAt
+    }
 
     fun close() {
         if (this.status != AuctionStatus.ONGOING || this.endedAt.isAfter(LocalDateTime.now())) {

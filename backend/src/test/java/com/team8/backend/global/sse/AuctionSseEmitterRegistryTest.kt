@@ -7,7 +7,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 
 @DisplayName("AuctionSseEmitterRegistry")
 internal class AuctionSseEmitterRegistryTest {
-
     private val registry = AuctionSseEmitterRegistry()
 
     @Test

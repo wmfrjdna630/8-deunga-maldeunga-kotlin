@@ -22,10 +22,10 @@ class MembershipApplicationService(
     private val membershipApplicationRepository: MembershipApplicationRepository,
     private val userRepository: UserRepository,
 ) {
-
     @PreAuthorize("hasRole('ADMIN')")
     fun getApplications(userDetails: CustomUserDetails): List<MembershipApplicationSummaryResponse> =
-        membershipApplicationRepository.findAllByOrderByRequestedAtDesc()
+        membershipApplicationRepository
+            .findAllByOrderByRequestedAtDesc()
             .map(MembershipApplicationSummaryResponse::from)
 
     @PreAuthorize("hasRole('USER')")
@@ -33,11 +33,14 @@ class MembershipApplicationService(
     fun apply(userDetails: CustomUserDetails): MembershipApplyResponse {
         val userId = userDetails.userId
 
-        val user = userRepository.findById(userId)
-            .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
+        val user =
+            userRepository
+                .findById(userId)
+                .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
 
-        val hasPendingApplication = membershipApplicationRepository
-            .existsByUser_UserIdAndStatus(userId, MembershipStatus.PENDING)
+        val hasPendingApplication =
+            membershipApplicationRepository
+                .existsByUser_UserIdAndStatus(userId, MembershipStatus.PENDING)
 
         if (hasPendingApplication) {
             throw CustomException(ErrorCode.ALREADY_APPLIED)
@@ -55,8 +58,10 @@ class MembershipApplicationService(
         request: MembershipReviewRequest,
         userDetails: CustomUserDetails,
     ): MembershipApplicationSummaryResponse {
-        val application = membershipApplicationRepository.findById(applicationId)
-            .orElseThrow { CustomException(ErrorCode.RESOURCE_NOT_FOUND) }
+        val application =
+            membershipApplicationRepository
+                .findById(applicationId)
+                .orElseThrow { CustomException(ErrorCode.RESOURCE_NOT_FOUND) }
 
         val reviewerId = userDetails.userId
         val reviewedAt = LocalDateTime.now()

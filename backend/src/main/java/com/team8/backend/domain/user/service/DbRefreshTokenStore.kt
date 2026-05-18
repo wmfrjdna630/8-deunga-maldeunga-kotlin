@@ -12,18 +12,19 @@ import java.util.function.Supplier
 @Component
 class DbRefreshTokenStore(
     private val refreshTokenSessionRepository: RefreshTokenSessionRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
 ) : RefreshTokenStore {
-
     override fun save(
         userId: Long,
         jti: String,
         tokenHash: String,
         expiresAt: Instant,
-        metadata: RefreshTokenMetadata
+        metadata: RefreshTokenMetadata,
     ) {
-        val user = userRepository.findById(userId)
-            .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+        val user =
+            userRepository
+                .findById(userId)
+                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
         refreshTokenSessionRepository.save(
             RefreshTokenSession.create(
                 user,
@@ -31,8 +32,8 @@ class DbRefreshTokenStore(
                 tokenHash,
                 expiresAt,
                 metadata.userAgent,
-                metadata.ipAddress
-            )
+                metadata.ipAddress,
+            ),
         )
     }
 
@@ -41,19 +42,32 @@ class DbRefreshTokenStore(
         return RefreshTokenRecord.from(refreshToken)
     }
 
-    override fun markUsed(jti: String, usedAt: Instant) {
+    override fun markUsed(
+        jti: String,
+        usedAt: Instant,
+    ) {
         refreshTokenSessionRepository.findByJti(jti)?.markUsed(usedAt)
     }
 
-    override fun replace(oldJti: String, newJti: String, replacedAt: Instant) {
+    override fun replace(
+        oldJti: String,
+        newJti: String,
+        replacedAt: Instant,
+    ) {
         refreshTokenSessionRepository.findByJti(oldJti)?.replace(newJti, replacedAt)
     }
 
-    override fun revoke(jti: String, revokedAt: Instant) {
+    override fun revoke(
+        jti: String,
+        revokedAt: Instant,
+    ) {
         refreshTokenSessionRepository.findByJti(jti)?.revoke(revokedAt)
     }
 
-    override fun revokeTokenFamily(jti: String, revokedAt: Instant) {
+    override fun revokeTokenFamily(
+        jti: String,
+        revokedAt: Instant,
+    ) {
         var currentJti: String? = jti
         while (currentJti != null) {
             val session = refreshTokenSessionRepository.findByJti(currentJti) ?: return

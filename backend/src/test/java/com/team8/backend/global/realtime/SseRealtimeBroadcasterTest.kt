@@ -1,8 +1,8 @@
 package com.team8.backend.global.realtime
 
 import com.team8.backend.domain.auction.event.AuctionEvent
-import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
 import com.team8.backend.global.realtime.broadcaster.SseRealtimeBroadcaster
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
 import com.team8.backend.global.sse.AuctionSsePublisher
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -20,16 +20,17 @@ import org.mockito.kotlin.eq
 @ExtendWith(MockitoExtension::class)
 @DisplayName("SseAuctionRealtimeBroadcaster")
 internal class SseRealtimeBroadcasterTest {
-
     @Mock
     lateinit var ssePublisher: AuctionSsePublisher
 
     @InjectMocks
     lateinit var broadcaster: SseRealtimeBroadcaster
 
-    private val auction= AuctionEvent(
-        auctionId = 8L,
-    )
+    private val auction =
+        AuctionEvent(
+            auctionId = 8L,
+        )
+
     @Test
     @DisplayName("broadcast는 동일 auctionId·이벤트로 SsePublisher.publish 호출")
     fun delegatesToSsePublisher() {

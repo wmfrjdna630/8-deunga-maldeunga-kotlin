@@ -9,11 +9,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 @RestController
 @RequestMapping("/api/sse/auction")
 class AuctionSseController(
-    private val registry: AuctionSseEmitterRegistry
+    private val registry: AuctionSseEmitterRegistry,
 ) {
-
     @GetMapping("/{auctionId}")
-    fun connect(@PathVariable auctionId: Long): SseEmitter {
+    fun connect(
+        @PathVariable auctionId: Long,
+    ): SseEmitter {
         val emitter = SseEmitter(Long.MAX_VALUE)
 
         registry.save(auctionId, emitter)
@@ -32,10 +33,11 @@ class AuctionSseController(
 
         runCatching {
             emitter.send(
-                SseEmitter.event()
+                SseEmitter
+                    .event()
                     .name("connect")
                     .comment("keep-alive")
-                    .data("connected")
+                    .data("connected"),
             )
         }.onFailure {
             registry.remove(auctionId, emitter)

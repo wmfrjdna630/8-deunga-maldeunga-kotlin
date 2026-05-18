@@ -17,8 +17,9 @@ class CustomAccessDeniedHandler : AccessDeniedHandler {
 
     @Throws(IOException::class)
     override fun handle(
-        request: HttpServletRequest, response: HttpServletResponse,
-        accessDeniedException: AccessDeniedException
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        accessDeniedException: AccessDeniedException,
     ) {
         val errorCode = ErrorCode.ACCESS_DENIED
 
@@ -26,7 +27,7 @@ class CustomAccessDeniedHandler : AccessDeniedHandler {
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.characterEncoding = "UTF-8"
         response.writer.write(
-            objectMapper.writeValueAsString(error(errorCode))
+            objectMapper.writeValueAsString(error(errorCode)),
         )
     }
 }

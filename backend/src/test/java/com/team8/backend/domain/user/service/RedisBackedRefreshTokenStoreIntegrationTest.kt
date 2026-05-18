@@ -1,5 +1,6 @@
 package com.team8.backend.domain.user.service
 
+import java.time.Instant
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -17,7 +18,6 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
-import java.time.Instant
 
 @Testcontainers
 @ExtendWith(MockitoExtension::class)
@@ -31,16 +31,20 @@ internal class RedisBackedRefreshTokenStoreIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        val configuration = RedisStandaloneConfiguration(
-            redis.host,
-            redis.getMappedPort(6379)
-        )
+        val configuration =
+            RedisStandaloneConfiguration(
+                redis.host,
+                redis.getMappedPort(6379),
+            )
         connectionFactory = LettuceConnectionFactory(configuration)
         connectionFactory.afterPropertiesSet()
 
         redisTemplate = StringRedisTemplate(connectionFactory)
         redisTemplate.afterPropertiesSet()
-        redisTemplate.connectionFactory!!.connection.serverCommands().flushAll()
+        redisTemplate.connectionFactory!!
+            .connection
+            .serverCommands()
+            .flushAll()
 
         refreshTokenStore = RedisBackedRefreshTokenStore(dbRefreshTokenStore, redisTemplate)
     }
@@ -48,14 +52,15 @@ internal class RedisBackedRefreshTokenStoreIntegrationTest {
     @Test
     @DisplayName("DB 조회 결과를 Redis에 TTL과 함께 캐시하고 다음 조회는 Redis에서 반환한다")
     fun findByJti_cacheMiss_cachesWithTtlThenHitsRedis() {
-        val record = RefreshTokenRecord(
-            1L,
-            "jti",
-            "token-hash",
-            Instant.ofEpochMilli(System.currentTimeMillis() + 60000),
-            null,
-            null
-        )
+        val record =
+            RefreshTokenRecord(
+                1L,
+                "jti",
+                "token-hash",
+                Instant.ofEpochMilli(System.currentTimeMillis() + 60000),
+                null,
+                null,
+            )
         BDDMockito.given(dbRefreshTokenStore.findByJti("jti")).willReturn(record)
 
         val firstResult = refreshTokenStore.findByJti("jti")
@@ -70,23 +75,26 @@ internal class RedisBackedRefreshTokenStoreIntegrationTest {
     @Test
     @DisplayName("replace는 Redis 키를 삭제하고 이후 조회는 DB로 fallback한다")
     fun replace_deletesRedisKeyAndFallsBackToDb() {
-        val activeRecord = RefreshTokenRecord(
-            1L,
-            "old-jti",
-            "token-hash",
-            Instant.ofEpochMilli(System.currentTimeMillis() + 60000),
-            null,
-            null
-        )
-        val replacedRecord = RefreshTokenRecord(
-            1L,
-            "old-jti",
-            "token-hash",
-            activeRecord.expiresAt,
-            null,
-            "new-jti"
-        )
-        BDDMockito.given(dbRefreshTokenStore.findByJti("old-jti"))
+        val activeRecord =
+            RefreshTokenRecord(
+                1L,
+                "old-jti",
+                "token-hash",
+                Instant.ofEpochMilli(System.currentTimeMillis() + 60000),
+                null,
+                null,
+            )
+        val replacedRecord =
+            RefreshTokenRecord(
+                1L,
+                "old-jti",
+                "token-hash",
+                activeRecord.expiresAt,
+                null,
+                "new-jti",
+            )
+        BDDMockito
+            .given(dbRefreshTokenStore.findByJti("old-jti"))
             .willReturn(activeRecord)
             .willReturn(replacedRecord)
 
@@ -102,8 +110,8 @@ internal class RedisBackedRefreshTokenStoreIntegrationTest {
             ArgumentMatchers.eq("old-jti") ?: "old-jti",
             ArgumentMatchers.eq("new-jti") ?: "new-jti",
             ArgumentMatchers.any(
-                Instant::class.java
-            ) ?: Instant.EPOCH
+                Instant::class.java,
+            ) ?: Instant.EPOCH,
         )
     }
 
@@ -111,7 +119,8 @@ internal class RedisBackedRefreshTokenStoreIntegrationTest {
         private val REDIS_IMAGE: DockerImageName = DockerImageName.parse("redis:7-alpine")
 
         @Container
-        private val redis: GenericContainer<*> = GenericContainer(REDIS_IMAGE)
-            .withExposedPorts(6379)
+        private val redis: GenericContainer<*> =
+            GenericContainer(REDIS_IMAGE)
+                .withExposedPorts(6379)
     }
 }

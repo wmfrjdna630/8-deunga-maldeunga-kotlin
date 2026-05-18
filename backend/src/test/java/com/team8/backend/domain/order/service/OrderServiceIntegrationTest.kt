@@ -11,6 +11,7 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -20,13 +21,11 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.Page
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class OrderServiceIntegrationTest {
-
     @Autowired
     private lateinit var orderService: OrderService
 
@@ -53,24 +52,25 @@ class OrderServiceIntegrationTest {
         bidder = userRepository.save(create("b1@t.com", "pw", "낙찰자", "주소"))
 
         // Auction.builder() 대신 자바 엔티티의 전체 생성자를 직접 사용하도록 변경합니다.
-        auction = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "상품",
-                null,
-                null,
-                1000L,
-                10000L,
-                bidder,
-                100,
-                AuctionStatus.WON,
-                LocalDateTime.now().minusDays(1),
-                LocalDateTime.now(),
-                0L,
-                null
+        auction =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "상품",
+                    null,
+                    null,
+                    1000L,
+                    10000L,
+                    bidder,
+                    100,
+                    AuctionStatus.WON,
+                    LocalDateTime.now().minusDays(1),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
             )
-        )
     }
 
     @Test

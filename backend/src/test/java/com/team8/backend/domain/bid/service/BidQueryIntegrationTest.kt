@@ -11,6 +11,7 @@ import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -20,16 +21,17 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class BidQueryIntegrationTest {
-
     @Autowired private lateinit var bidService: BidService
+
     @Autowired private lateinit var bidRepository: BidRepository
+
     @Autowired private lateinit var auctionRepository: AuctionRepository
+
     @Autowired private lateinit var userRepository: UserRepository
 
     private lateinit var buyer: User
@@ -45,14 +47,14 @@ class BidQueryIntegrationTest {
         auctionRepository.deleteAll()
         userRepository.deleteAll()
 
-        val seller    = userRepository.save(create("bid-query-seller@test.com",       "pw", "seller",     "Seoul"))
-        buyer         = userRepository.save(create("bid-query-buyer@test.com",         "pw", "buyer",      "Seoul"))
-        otherBuyer    = userRepository.save(create("bid-query-other-buyer@test.com",   "pw", "otherBuyer", "Seoul"))
+        val seller = userRepository.save(create("bid-query-seller@test.com", "pw", "seller", "Seoul"))
+        buyer = userRepository.save(create("bid-query-buyer@test.com", "pw", "buyer", "Seoul"))
+        otherBuyer = userRepository.save(create("bid-query-other-buyer@test.com", "pw", "otherBuyer", "Seoul"))
 
-        auctionA      = auctionRepository.save(createAuction(seller, "auction A",     1_000L))
-        auctionB      = auctionRepository.save(createAuction(seller, "auction B",     2_000L))
-        auctionC      = auctionRepository.save(createAuction(seller, "auction C",     3_000L))
-        otherAuction  = auctionRepository.save(createAuction(seller, "other auction", 4_000L))
+        auctionA = auctionRepository.save(createAuction(seller, "auction A", 1_000L))
+        auctionB = auctionRepository.save(createAuction(seller, "auction B", 2_000L))
+        auctionC = auctionRepository.save(createAuction(seller, "auction C", 3_000L))
+        otherAuction = auctionRepository.save(createAuction(seller, "other auction", 4_000L))
 
         val base = LocalDateTime.of(2026, 1, 1, 12, 0)
 
@@ -166,13 +168,24 @@ class BidQueryIntegrationTest {
 
     // ── 헬퍼 ──────────────────────────────────────────────────────────────────
 
-    private fun saveBid(auction: Auction, bidPrice: Long, bidedAt: LocalDateTime): Bid =
-        saveBid(buyer, auction, bidPrice, bidedAt)
+    private fun saveBid(
+        auction: Auction,
+        bidPrice: Long,
+        bidedAt: LocalDateTime,
+    ): Bid = saveBid(buyer, auction, bidPrice, bidedAt)
 
-    private fun saveBid(bidder: User, auction: Auction, bidPrice: Long, bidedAt: LocalDateTime): Bid =
-        bidRepository.save(Bid(bidder, auction, bidPrice, bidedAt))
+    private fun saveBid(
+        bidder: User,
+        auction: Auction,
+        bidPrice: Long,
+        bidedAt: LocalDateTime,
+    ): Bid = bidRepository.save(Bid(bidder, auction, bidPrice, bidedAt))
 
-    private fun createAuction(seller: User, title: String, price: Long): Auction =
+    private fun createAuction(
+        seller: User,
+        title: String,
+        price: Long,
+    ): Auction =
         Auction(
             null,
             seller,
@@ -187,6 +200,6 @@ class BidQueryIntegrationTest {
             LocalDateTime.now().minusDays(1),
             LocalDateTime.now().plusDays(1),
             0L,
-            null
+            null,
         )
 }

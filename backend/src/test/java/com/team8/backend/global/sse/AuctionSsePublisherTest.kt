@@ -20,7 +20,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 @ExtendWith(MockitoExtension::class)
 @DisplayName("AuctionSsePublisher")
 internal class AuctionSsePublisherTest {
-
     @Mock
     lateinit var registry: AuctionSseEmitterRegistry
 
@@ -33,13 +32,14 @@ internal class AuctionSsePublisherTest {
     @Test
     @DisplayName("모든 emitter 에 이벤트 전송")
     fun publishToAllEmitters() {
-        val bid = BidEvent(
-            auctionId = 99L,
-            bidPrice = 5000L,
-            bidderId = 7L,
-            bidedAt = "2026-01-01T00:00:00",
-            nickname = "nick"
-        )
+        val bid =
+            BidEvent(
+                auctionId = 99L,
+                bidPrice = 5000L,
+                bidderId = 7L,
+                bidedAt = "2026-01-01T00:00:00",
+                nickname = "nick",
+            )
 
         whenever(registry.get(1L)).thenReturn(mutableSetOf(emitter))
 
@@ -51,11 +51,12 @@ internal class AuctionSsePublisherTest {
     @Test
     @DisplayName("send 실패 시 dead emitter 제거")
     fun removeDeadEmitterWhenSendFails() {
-        val evt= AuctionEvent(auctionId = 8L,)
+        val evt = AuctionEvent(auctionId = 8L)
         whenever(registry.get(8L)).thenReturn(mutableSetOf(emitter))
 
         doThrow(IllegalStateException("broken pipe"))
-            .whenever(emitter).send(any<SseEmitter.SseEventBuilder>())
+            .whenever(emitter)
+            .send(any<SseEmitter.SseEventBuilder>())
 
         publisher.publish(8L, auctionClosed(evt))
 

@@ -24,7 +24,6 @@ import software.amazon.awssdk.services.s3.S3Client
 @AutoConfigureMockMvc
 @DisplayName("AuctionSseController 통합 테스트")
 internal class AuctionSseControllerIntegrationTest {
-
     @MockitoBean
     lateinit var portOneService: PortOneService
 
@@ -41,11 +40,11 @@ internal class AuctionSseControllerIntegrationTest {
     @Autowired
     lateinit var auctionSsePublisher: AuctionSsePublisher
 
-
     @Test
     @DisplayName("SSE 연결 요청 시 emitter 저장")
     fun connectSse() {
-        mockMvc.perform(get("/api/sse/auction/1"))
+        mockMvc
+            .perform(get("/api/sse/auction/1"))
             .andExpect(status().isOk())
 
         assertThat(registry.get(1L)).isNotEmpty()
@@ -54,7 +53,7 @@ internal class AuctionSseControllerIntegrationTest {
     @Test
     @DisplayName("이벤트 발생 시 모든 emitter에 전송")
     fun broadcastToMultipleClients() {
-        val event= AuctionEvent(auctionId = 1L,)
+        val event = AuctionEvent(auctionId = 1L)
         val emitter1 = mock<SseEmitter>()
         val emitter2 = mock<SseEmitter>()
         val emitter3 = mock<SseEmitter>()

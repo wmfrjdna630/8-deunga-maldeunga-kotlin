@@ -9,5 +9,5 @@ data class ImageFile(
     @JvmField val inputStream: InputStream?,
     @JvmField val originalFilename: String?,
     @JvmField val contentType: String?,
-    @JvmField val size: Long = 0L
+    @JvmField val size: Long = 0L,
 )

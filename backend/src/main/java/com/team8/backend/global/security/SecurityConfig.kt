@@ -29,9 +29,8 @@ class SecurityConfig(
     private val accessDeniedHandler: CustomAccessDeniedHandler,
     private val oauth2AuthenticationSuccessHandler: OAuth2AuthenticationSuccessHandler,
     private val oauth2AuthenticationFailureHandler: OAuth2AuthenticationFailureHandler,
-    private val customOAuth2UserService: CustomOAuth2UserService
+    private val customOAuth2UserService: CustomOAuth2UserService,
 ) {
-
     @Bean
     @Throws(Exception::class)
     fun filterChain(http: HttpSecurity): SecurityFilterChain? {
@@ -40,43 +39,58 @@ class SecurityConfig(
             .csrf { it.disable() }
             .sessionManagement {
                 it.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            }
-            .authorizeHttpRequests {
-                it.requestMatchers("/actuator/health").permitAll()
-                    .requestMatchers("/favicon.ico").permitAll()
-                    .requestMatchers("/uploads/**").permitAll()
-                    .requestMatchers("/h2-console/**").permitAll()
-                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                    .requestMatchers("/api/sse/**").permitAll()
-                    .requestMatchers("/ws/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/users/signup", "/api/users/login", "/api/users/refresh").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/auctions/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/orders/payment/mobile-result").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/orders/webhook").permitAll()
-                    .requestMatchers("/api/auth/**", "/ws-auction/**", "/images/**").permitAll()
-                    .requestMatchers("/admin/**").hasRole("ADMIN")
-                    .requestMatchers("/api/**").authenticated()
-                    .anyRequest().authenticated()
-            }
-            .exceptionHandling {
-                it.authenticationEntryPoint(authenticationEntryPoint)
+            }.authorizeHttpRequests {
+                it
+                    .requestMatchers("/actuator/health")
+                    .permitAll()
+                    .requestMatchers("/favicon.ico")
+                    .permitAll()
+                    .requestMatchers("/uploads/**")
+                    .permitAll()
+                    .requestMatchers("/h2-console/**")
+                    .permitAll()
+                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html")
+                    .permitAll()
+                    .requestMatchers("/api/sse/**")
+                    .permitAll()
+                    .requestMatchers("/ws/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/users/signup", "/api/users/login", "/api/users/refresh")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/oauth2/authorization/**", "/login/oauth2/code/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/auctions/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/orders/payment/mobile-result")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/orders/webhook")
+                    .permitAll()
+                    .requestMatchers("/api/auth/**", "/ws-auction/**", "/images/**")
+                    .permitAll()
+                    .requestMatchers("/admin/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers("/api/**")
+                    .authenticated()
+                    .anyRequest()
+                    .authenticated()
+            }.exceptionHandling {
+                it
+                    .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
-            }
-            .oauth2Login {
+            }.oauth2Login {
                 it.userInfoEndpoint { userInfo ->
-                    userInfo.userService(customOAuth2UserService)
+                    userInfo
+                        .userService(customOAuth2UserService)
                         .oidcUserService { userRequest -> customOAuth2UserService.loadOidcUser(userRequest) }
                 }
-                it.successHandler(oauth2AuthenticationSuccessHandler)
+                it
+                    .successHandler(oauth2AuthenticationSuccessHandler)
                     .failureHandler(oauth2AuthenticationFailureHandler)
-            }
-            .headers {
+            }.headers {
                 it.addHeaderWriter(
-                    XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.SAMEORIGIN)
+                    XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.SAMEORIGIN),
                 )
-            }
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
+            }.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 
         return http.build()
     }
@@ -95,15 +109,10 @@ class SecurityConfig(
     }
 
     @Bean
-    fun passwordEncoder(): PasswordEncoder {
-        return BCryptPasswordEncoder()
-    }
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
     @Bean
     @Throws(Exception::class)
-    fun authenticationManager(
-        authenticationConfiguration: AuthenticationConfiguration
-    ): AuthenticationManager? {
-        return authenticationConfiguration.getAuthenticationManager()
-    }
+    fun authenticationManager(authenticationConfiguration: AuthenticationConfiguration): AuthenticationManager? =
+        authenticationConfiguration.getAuthenticationManager()
 }

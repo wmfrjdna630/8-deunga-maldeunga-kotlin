@@ -8,6 +8,7 @@ import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
@@ -24,19 +25,18 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 class AuctionMyPageServiceUnitTest {
-
     private val auctionRepository = mock(AuctionRepository::class.java)
     private val orderService = mock(OrderService::class.java)
     private val eventPublisher = mock(ApplicationEventPublisher::class.java)
-    private val auctionService = AuctionServiceImpl(
-        auctionRepository,
-        orderService,
-        eventPublisher,
-    )
+    private val auctionService =
+        AuctionServiceImpl(
+            auctionRepository,
+            orderService,
+            eventPublisher,
+        )
 
     @Test
     @DisplayName("page가 음수이면 INVALID_REQUEST 예외가 발생한다")
@@ -126,7 +126,10 @@ class AuctionMyPageServiceUnitTest {
         assertThat(result.content.first().title).isEqualTo("내 경매")
     }
 
-    private fun mockAuction(sellerId: Long, title: String): Auction {
+    private fun mockAuction(
+        sellerId: Long,
+        title: String,
+    ): Auction {
         val now = LocalDateTime.of(2026, 1, 1, 12, 0)
         val seller = mock(User::class.java)
         val auction = mock(Auction::class.java)

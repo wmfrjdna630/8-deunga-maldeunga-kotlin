@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component
 class BidEventListener(
     private val bidPushPublisher: BidPushPublisher,
 ) {
-
     @EventListener
     fun handle(event: BidEvent) {
         runCatching {
@@ -20,6 +19,7 @@ class BidEventListener(
             log.error("[BidEventListener] 메시지 전송 실패", it)
         }
     }
+
     companion object {
         private val log = LoggerFactory.getLogger(BidEventListener::class.java)
     }

@@ -16,24 +16,22 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/oauth")
 class OAuthController(
-    private val oauthLinkCookieService: OAuthLinkCookieService
+    private val oauthLinkCookieService: OAuthLinkCookieService,
 ) {
     @PostMapping("/{provider}/link/start")
     fun startLink(
         @PathVariable provider: String,
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        response: HttpServletResponse
+        response: HttpServletResponse,
     ): ResponseEntity<ApiResponse<OAuthLinkStartResponse>> {
         val oauthProvider = OAuthProvider.from(provider)
         oauthLinkCookieService.set(response, oauthProvider, userDetails.userId)
         return ResponseEntity.ok(
             ApiResponse.success(
-                OAuthLinkStartResponse(authorizationUrl(oauthProvider))
-            )
+                OAuthLinkStartResponse(authorizationUrl(oauthProvider)),
+            ),
         )
     }
 
-    private fun authorizationUrl(provider: OAuthProvider): String {
-        return "/oauth2/authorization/" + provider.pathName()
-    }
+    private fun authorizationUrl(provider: OAuthProvider): String = "/oauth2/authorization/" + provider.pathName()
 }

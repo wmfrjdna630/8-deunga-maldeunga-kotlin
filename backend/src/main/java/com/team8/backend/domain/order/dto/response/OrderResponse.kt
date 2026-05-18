@@ -19,12 +19,12 @@ data class OrderResponse(
     val paidAt: LocalDateTime?,
     val paymentDeadline: LocalDateTime?,
     val deliveryDeadline: LocalDateTime?,
-    val version: Long
+    val version: Long,
 ) {
     companion object {
         @JvmStatic
-        fun from(order: Order): OrderResponse {
-            return OrderResponse(
+        fun from(order: Order): OrderResponse =
+            OrderResponse(
                 orderId = order.orderId,
                 auctionId = order.auction.id,
                 auctionTitle = order.auction.title,
@@ -39,8 +39,7 @@ data class OrderResponse(
                 paidAt = order.paidAt,
                 paymentDeadline = order.paymentDeadline,
                 deliveryDeadline = order.deliveryDeadline,
-                version = order.version
+                version = order.version,
             )
-        }
     }
 }

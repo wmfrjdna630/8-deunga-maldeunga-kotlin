@@ -2,9 +2,21 @@ package com.team8.backend.domain.order.entity
 
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.user.entity.User
-import jakarta.persistence.*
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToOne
+import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.time.LocalDateTime
-import java.util.*
+import java.util.EnumSet
 
 @Entity
 @Table(name = "orders")
@@ -12,23 +24,18 @@ class Order(
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "auction_id", nullable = false, unique = true)
     val auction: Auction,
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bidder_id", nullable = false)
     val bidder: User,
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seller_id", nullable = false)
     val seller: User,
-
     @Column(name = "final_price", nullable = false)
     val finalPrice: Long,
-
     @Column(name = "shipping_address")
     var shippingAddress: String?,
-
     @Column(name = "created_at", nullable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now()
+    val createdAt: LocalDateTime = LocalDateTime.now(),
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,8 +74,10 @@ class Order(
     var paymentId: String? = null
         private set
 
-
-    fun pay(paidAt: LocalDateTime, paymentId: String) {
+    fun pay(
+        paidAt: LocalDateTime,
+        paymentId: String,
+    ) {
         this.status = OrderStatus.PAID
         this.paidAt = paidAt
         this.paymentId = paymentId // 넘겨받은 고유 번호 저장
@@ -112,26 +121,22 @@ class Order(
         get() = this.status == OrderStatus.AWAITING_PAYMENT || this.status == OrderStatus.PAID
 
     // [구매자] 권한 체크
-    fun isBuyer(userId: Long?): Boolean =
-        this.bidder.userId == userId
-
+    fun isBuyer(userId: Long?): Boolean = this.bidder.userId == userId
 
     // [판매자] 권한 체크
-    fun isSeller(userId: Long?): Boolean =
-        this.seller.userId == userId
-
+    fun isSeller(userId: Long?): Boolean = this.seller.userId == userId
 
     // [참여자] 권한 체크
-    fun isParticipant(userId: Long?): Boolean =
-        isBuyer(userId) || isSeller(userId)
-
+    fun isParticipant(userId: Long?): Boolean = isBuyer(userId) || isSeller(userId)
 
     // [구매자] 결제가 완료된 상태인지
     val isAlreadyPaid: Boolean
-        get() = EnumSet.of(
-            OrderStatus.PAID,
-            OrderStatus.DELIVERING,
-            OrderStatus.DELIVERED,
-            OrderStatus.NOT_DELIVERED
-        ).contains(this.status)
+        get() =
+            EnumSet
+                .of(
+                    OrderStatus.PAID,
+                    OrderStatus.DELIVERING,
+                    OrderStatus.DELIVERED,
+                    OrderStatus.NOT_DELIVERED,
+                ).contains(this.status)
 }

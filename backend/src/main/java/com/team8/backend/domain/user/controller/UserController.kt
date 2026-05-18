@@ -19,17 +19,24 @@ import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.CookieValue
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/users")
 class UserController(
     private val userService: UserService,
-    private val cookieProvider: CookieProvider
+    private val cookieProvider: CookieProvider,
 ) {
-
     @PostMapping("/signup")
-    fun signup(@RequestBody @Valid request: SignupRequest): ResponseEntity<ApiResponse<Unit>> {
+    fun signup(
+        @RequestBody @Valid request: SignupRequest,
+    ): ResponseEntity<ApiResponse<Unit>> {
         userService.join(request.email, request.password, request.nickname, request.address)
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success())
     }
@@ -38,7 +45,7 @@ class UserController(
     fun login(
         @RequestBody @Valid request: LoginRequest,
         httpRequest: HttpServletRequest,
-        response: HttpServletResponse
+        response: HttpServletResponse,
     ): ApiResponse<LoginResponse> {
         val tokens = userService.login(request.email, request.password, tokenMetadata(httpRequest))
         cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken)
@@ -49,7 +56,7 @@ class UserController(
     fun refresh(
         @CookieValue(name = "refreshToken") refreshToken: String,
         request: HttpServletRequest,
-        response: HttpServletResponse
+        response: HttpServletResponse,
     ): ApiResponse<LoginResponse> {
         val tokens = userService.refresh(refreshToken, tokenMetadata(request))
         cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken)
@@ -60,7 +67,7 @@ class UserController(
     @PostMapping("/logout")
     fun logout(
         @CookieValue(name = "refreshToken", required = false) refreshToken: String?,
-        response: HttpServletResponse
+        response: HttpServletResponse,
     ): ApiResponse<Unit> {
         userService.logout(refreshToken)
         cookieProvider.clearRefreshTokenCookie(response)
@@ -69,20 +76,17 @@ class UserController(
 
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @GetMapping("/me")
-    fun getMe(@AuthenticationPrincipal userDetails: CustomUserDetails): ApiResponse<UserMeResponse> {
-        return ApiResponse.success(from(userService.getMe(userDetails)))
-    }
+    fun getMe(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+    ): ApiResponse<UserMeResponse> = ApiResponse.success(from(userService.getMe(userDetails)))
 
     @Operation(security = [SecurityRequirement(name = "bearerAuth")])
     @PutMapping("/me")
     fun updateMyInfo(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @RequestBody @Valid request: UserMeUpdateRequest
-    ): ApiResponse<UserMeResponse> {
-        return ApiResponse.success(userService.updateMyInfo(userDetails, request))
-    }
+        @RequestBody @Valid request: UserMeUpdateRequest,
+    ): ApiResponse<UserMeResponse> = ApiResponse.success(userService.updateMyInfo(userDetails, request))
 
-    private fun tokenMetadata(request: HttpServletRequest): RefreshTokenMetadata {
-        return RefreshTokenMetadata(request.getHeader("User-Agent"), request.remoteAddr)
-    }
+    private fun tokenMetadata(request: HttpServletRequest): RefreshTokenMetadata =
+        RefreshTokenMetadata(request.getHeader("User-Agent"), request.remoteAddr)
 }

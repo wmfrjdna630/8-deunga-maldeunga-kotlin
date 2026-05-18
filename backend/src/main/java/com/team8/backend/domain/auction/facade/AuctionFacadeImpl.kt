@@ -29,20 +29,25 @@ class AuctionFacadeImpl(
     private val userRepository: UserRepository,
     private val eventPublisher: ApplicationEventPublisher,
     private val auctionRepository: AuctionRepository,
-    private val orderService: OrderService
+    private val orderService: OrderService,
 ) : AuctionFacade {
-
     companion object {
         private val log = LoggerFactory.getLogger(AuctionFacadeImpl::class.java)
     }
 
     @Transactional
-    override fun createAuction(userId: Long, request: AuctionCreateRequest, image: ImageFile): AuctionResponse {
+    override fun createAuction(
+        userId: Long,
+        request: AuctionCreateRequest,
+        image: ImageFile,
+    ): AuctionResponse {
         val imageUrl = imageService.upload(image, "auction")
         eventPublisher.publishEvent(ImageUploadEvent(imageUrl))
 
-        val seller = userRepository.findById(userId)
-            .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
+        val seller =
+            userRepository
+                .findById(userId)
+                .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
 
         val auction = request.toEntity(seller, imageUrl)
         val savedAuction = auctionDomainService.save(auction)
@@ -51,7 +56,10 @@ class AuctionFacadeImpl(
     }
 
     @Transactional
-    override fun deleteAuction(userId: Long, auctionId: Long) {
+    override fun deleteAuction(
+        userId: Long,
+        auctionId: Long,
+    ) {
         val auction = auctionDomainService.getById(auctionId)
 
         if (auction.seller.userId != userId) {
@@ -66,7 +74,12 @@ class AuctionFacadeImpl(
     }
 
     @Transactional
-    override fun updateAuction(userId: Long, auctionId: Long, request: AuctionUpdateRequest?, image: ImageFile?) {
+    override fun updateAuction(
+        userId: Long,
+        auctionId: Long,
+        request: AuctionUpdateRequest?,
+        image: ImageFile?,
+    ) {
         val auction = auctionDomainService.getById(auctionId)
 
         if (auction.seller.userId != userId) {
@@ -78,20 +91,22 @@ class AuctionFacadeImpl(
 
         val oldImageUrl = auction.imageUrl
 
-        val imageUrl = image?.let {
-            val newImageUrl = imageService.upload(it, "auction")
-            eventPublisher.publishEvent(ImageUploadEvent(newImageUrl))
-            newImageUrl
-        } ?: oldImageUrl
+        val imageUrl =
+            image?.let {
+                val newImageUrl = imageService.upload(it, "auction")
+                eventPublisher.publishEvent(ImageUploadEvent(newImageUrl))
+                newImageUrl
+            } ?: oldImageUrl
 
-        val updatedRequest = AuctionUpdateRequest(
-            title = request?.title ?: auction.title,
-            description = request?.description ?: auction.description,
-            imageUrl = imageUrl,
-            startPrice = request?.startPrice ?: auction.startPrice,
-            bidUnit = request?.bidUnit ?: auction.bidUnit,
-            durationInDays = request?.durationInDays
-        )
+        val updatedRequest =
+            AuctionUpdateRequest(
+                title = request?.title ?: auction.title,
+                description = request?.description ?: auction.description,
+                imageUrl = imageUrl,
+                startPrice = request?.startPrice ?: auction.startPrice,
+                bidUnit = request?.bidUnit ?: auction.bidUnit,
+                durationInDays = request?.durationInDays,
+            )
 
         auction.update(updatedRequest)
 
@@ -102,8 +117,9 @@ class AuctionFacadeImpl(
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun closeAuction(auctionId: Long) {
-        val auction = auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
-            ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
+        val auction =
+            auctionRepository.findByAuctionIdAndDeletedAtIsNull(auctionId)
+                ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
 
         if (auction.status != AuctionStatus.ONGOING) {
             return
@@ -115,10 +131,12 @@ class AuctionFacadeImpl(
             orderService.createOrder(auction, auction.winner, auction.currentPrice)
         }
 
-        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
-            override fun afterCommit() {
-                eventPublisher.publishEvent(AuctionEvent(auction.id))
-            }
-        })
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    eventPublisher.publishEvent(AuctionEvent(auction.id))
+                }
+            },
+        )
     }
 }

@@ -1,0 +1,23 @@
+# 최상위 설정 파일임을 명시
+root = true
+
+# 모든 파일에 적용되는 기본 규칙
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# 코틀린 파일(.kt, .kts)에 적용되는 규칙
+[*.{kt,kts}]
+# 들여쓰기는 공백 4칸 (Tab 금지)
+indent_style = space
+indent_size = 4
+
+[{src/main/**/repository/*Repository.kt,src/test/**/*.kt}]
+# 함수 명명 규칙(findBy...) 비활성화
+ktlint_standard_function-naming = disabled
+
+# [임포트 규칙] 와일드카드 금지 및 정렬을 강제
+ij_kotlin_imports_layout = *,^
+

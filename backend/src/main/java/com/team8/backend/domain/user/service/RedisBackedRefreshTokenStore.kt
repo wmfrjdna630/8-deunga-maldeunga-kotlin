@@ -18,18 +18,17 @@ class RedisBackedRefreshTokenStore private constructor(
     private val dbRefreshTokenStore: DbRefreshTokenStore,
     private val redisTemplate: StringRedisTemplate,
     private val redisDisabledUntil: AtomicLong,
-    private val invalidatedJtis: MutableSet<String>
-): RefreshTokenStore {
-
+    private val invalidatedJtis: MutableSet<String>,
+) : RefreshTokenStore {
     @Autowired
     constructor(
         dbRefreshTokenStore: DbRefreshTokenStore,
-        redisTemplate: StringRedisTemplate
+        redisTemplate: StringRedisTemplate,
     ) : this(
         dbRefreshTokenStore,
         redisTemplate,
         AtomicLong(0),
-        ConcurrentHashMap.newKeySet()
+        ConcurrentHashMap.newKeySet(),
     )
 
     companion object {
@@ -43,7 +42,7 @@ class RedisBackedRefreshTokenStore private constructor(
         jti: String,
         tokenHash: String,
         expiresAt: Instant,
-        metadata: RefreshTokenMetadata
+        metadata: RefreshTokenMetadata,
     ) {
         dbRefreshTokenStore.save(userId, jti, tokenHash, expiresAt, metadata)
         invalidatedJtis.remove(jti)
@@ -63,21 +62,34 @@ class RedisBackedRefreshTokenStore private constructor(
         return record
     }
 
-    override fun markUsed(jti: String, usedAt: Instant) {
+    override fun markUsed(
+        jti: String,
+        usedAt: Instant,
+    ) {
         dbRefreshTokenStore.markUsed(jti, usedAt)
     }
 
-    override fun replace(oldJti: String, newJti: String, replacedAt: Instant) {
+    override fun replace(
+        oldJti: String,
+        newJti: String,
+        replacedAt: Instant,
+    ) {
         dbRefreshTokenStore.replace(oldJti, newJti, replacedAt)
         evict(oldJti)
     }
 
-    override fun revoke(jti: String, revokedAt: Instant) {
+    override fun revoke(
+        jti: String,
+        revokedAt: Instant,
+    ) {
         dbRefreshTokenStore.revoke(jti, revokedAt)
         evict(jti)
     }
 
-    override fun revokeTokenFamily(jti: String, revokedAt: Instant) {
+    override fun revokeTokenFamily(
+        jti: String,
+        revokedAt: Instant,
+    ) {
         dbRefreshTokenStore.revokeTokenFamily(jti, revokedAt)
 
         var currentJti: String? = jti
@@ -143,20 +155,17 @@ class RedisBackedRefreshTokenStore private constructor(
         redisDisabledUntil.set(System.currentTimeMillis() + DISABLE_MILLIS)
     }
 
-    private fun key(jti: String): String {
-        return KEY_PREFIX + jti
-    }
+    private fun key(jti: String): String = KEY_PREFIX + jti
 
-    private fun serialize(record: RefreshTokenRecord): String {
-        return listOf(
+    private fun serialize(record: RefreshTokenRecord): String =
+        listOf(
             record.userId.toString(),
             record.jti,
             record.tokenHash,
             record.expiresAt.toEpochMilli().toString(),
             instantToString(record.revokedAt),
-            nullableToString(record.replacedByJti)
+            nullableToString(record.replacedByJti),
         ).joinToString("|")
-    }
 
     private fun deserialize(value: String): RefreshTokenRecord {
         val parts: Array<String?> = value.split("\\|".toRegex()).toTypedArray()
@@ -166,24 +175,15 @@ class RedisBackedRefreshTokenStore private constructor(
             parts[2]!!,
             Instant.ofEpochMilli(parts[3]!!.toLong()),
             stringToInstant(parts[4]!!),
-            stringToNullable(parts[5])
+            stringToNullable(parts[5]),
         )
     }
 
-    private fun instantToString(instant: Instant?): String {
-        return instant?.toEpochMilli()?.toString() ?: NULL_VALUE
-    }
+    private fun instantToString(instant: Instant?): String = instant?.toEpochMilli()?.toString() ?: NULL_VALUE
 
-    private fun stringToInstant(value: String): Instant? {
-        return if (NULL_VALUE == value) null else Instant.ofEpochMilli(value.toLong())
-    }
+    private fun stringToInstant(value: String): Instant? = if (NULL_VALUE == value) null else Instant.ofEpochMilli(value.toLong())
 
-    private fun nullableToString(value: String?): String {
-        return value ?: NULL_VALUE
-    }
+    private fun nullableToString(value: String?): String = value ?: NULL_VALUE
 
-    private fun stringToNullable(value: String?): String? {
-        return if (NULL_VALUE == value) null else value
-    }
-
+    private fun stringToNullable(value: String?): String? = if (NULL_VALUE == value) null else value
 }

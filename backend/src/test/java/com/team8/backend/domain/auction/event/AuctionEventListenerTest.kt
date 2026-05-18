@@ -11,12 +11,16 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.*
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("AuctionEventListener (경매 종료 → AUCTION_CLOSED)")
 internal class AuctionEventListenerTest {
-
     @Mock
     private lateinit var broadcaster: RealtimeBroadcaster
 
@@ -48,7 +52,8 @@ internal class AuctionEventListenerTest {
     fun handleAuctionEvent_doesNotPropagateBroadcasterFailure() {
         // Given
         doThrow(RuntimeException("downstream failure"))
-            .whenever(broadcaster).broadcast(any(), any())
+            .whenever(broadcaster)
+            .broadcast(any(), any())
 
         // When & Then
         assertDoesNotThrow {

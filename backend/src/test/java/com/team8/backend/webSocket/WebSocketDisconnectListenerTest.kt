@@ -2,6 +2,7 @@ package com.team8.backend.webSocket
 
 import com.team8.backend.global.websocket.WebSocketConnectionInterceptor
 import com.team8.backend.global.websocket.WebSocketDisconnectListener
+import java.util.concurrent.atomic.AtomicInteger
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -15,7 +16,6 @@ import org.springframework.messaging.support.MessageBuilder
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.socket.CloseStatus
 import org.springframework.web.socket.messaging.SessionDisconnectEvent
-import java.util.concurrent.atomic.AtomicInteger
 
 @ExtendWith(MockitoExtension::class)
 internal class WebSocketDisconnectListenerTest {
@@ -61,7 +61,7 @@ internal class WebSocketDisconnectListenerTest {
 
         // 예외 없이 정상 종료
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-            Executable { disconnectListener.handleDisconnect(event) }
+            Executable { disconnectListener.handleDisconnect(event) },
         )
     }
 
@@ -73,13 +73,14 @@ internal class WebSocketDisconnectListenerTest {
         val event = buildDisconnectEvent(ip)
 
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-            Executable { disconnectListener.handleDisconnect(event) }
+            Executable { disconnectListener.handleDisconnect(event) },
         )
     }
 
     // ═══════════════════════════════════════════════
     // 헬퍼
     // ═══════════════════════════════════════════════
+
     /**
      * STOMP DISCONNECT 메시지를 감싼 SessionDisconnectEvent 생성.
      * ip가 null이면 sessionAttributes에 ip 키를 넣지 않음.
@@ -93,10 +94,11 @@ internal class WebSocketDisconnectListenerTest {
         accessor.sessionAttributes = sessionAttributes
         accessor.sessionId = "test-session-id"
 
-        val message = MessageBuilder
-            .withPayload(ByteArray(0))
-            .copyHeaders(accessor.toMap())
-            .build()
+        val message =
+            MessageBuilder
+                .withPayload(ByteArray(0))
+                .copyHeaders(accessor.toMap())
+                .build()
 
         return SessionDisconnectEvent(this, message, "test-session-id", CloseStatus.NORMAL)
     }

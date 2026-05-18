@@ -13,7 +13,6 @@ import org.junit.jupiter.params.provider.ValueSource
  */
 @DisplayName("RealtimeProperties (실시간 전송 모드 파싱)")
 internal class RealtimePropertiesTest {
-
     /**
      * null·공백·SSE 계열은 웹소켓 모드가 아님을 명시합니다(기본은 SSE 쪽과 정합).
      */

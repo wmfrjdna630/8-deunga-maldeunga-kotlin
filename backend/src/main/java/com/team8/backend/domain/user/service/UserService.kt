@@ -27,23 +27,32 @@ class UserService(
     private val authenticationManager: AuthenticationManager,
     private val jwtProvider: JwtProvider,
     private val refreshTokenStore: RefreshTokenStore,
-    private val refreshTokenHasher: RefreshTokenHasher
+    private val refreshTokenHasher: RefreshTokenHasher,
 ) {
-
     @Transactional
-    fun join(email: String, password: String, nickname: String, address: String?): User {
+    fun join(
+        email: String,
+        password: String,
+        nickname: String,
+        address: String?,
+    ): User {
         val u = userRepository.findByEmail(email)
         if (userRepository.findByEmail(email) != null) {
             throw CustomException(ErrorCode.DUPLICATE_EMAIL)
         }
-        val encodedPassword = passwordEncoder.encode(password)
-            ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+        val encodedPassword =
+            passwordEncoder.encode(password)
+                ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
         val user = User.create(email, encodedPassword, nickname, address)
         return userRepository.save(user)
     }
 
     @Transactional
-    fun login(email: String, password: String, metadata: RefreshTokenMetadata): TokenPair {
+    fun login(
+        email: String,
+        password: String,
+        metadata: RefreshTokenMetadata,
+    ): TokenPair {
         val authToken =
             UsernamePasswordAuthenticationToken(email, password)
         val authentication: Authentication
@@ -59,13 +68,17 @@ class UserService(
     }
 
     @Transactional
-    fun issueTokens(user: User, metadata: RefreshTokenMetadata): TokenPair {
+    fun issueTokens(
+        user: User,
+        metadata: RefreshTokenMetadata,
+    ): TokenPair {
         val userDetails = CustomUserDetails(user)
-        val authentication: Authentication = UsernamePasswordAuthenticationToken(
-            userDetails,
-            null,
-            userDetails.authorities
-        )
+        val authentication: Authentication =
+            UsernamePasswordAuthenticationToken(
+                userDetails,
+                null,
+                userDetails.authorities,
+            )
         val accessToken = jwtProvider.generateToken(authentication)
         val refreshToken = jwtProvider.generateRefreshToken(authentication)
         saveRefreshToken(authentication, refreshToken, metadata)
@@ -73,7 +86,10 @@ class UserService(
     }
 
     @Transactional
-    fun refresh(refreshToken: String, metadata: RefreshTokenMetadata): TokenPair {
+    fun refresh(
+        refreshToken: String,
+        metadata: RefreshTokenMetadata,
+    ): TokenPair {
         if (!jwtProvider.validateToken(refreshToken)) {
             throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
         }
@@ -112,33 +128,43 @@ class UserService(
     }
 
     @Transactional(readOnly = true)
-    fun getMe(userDetails: CustomUserDetails): User {
-        return userRepository.findById(userDetails.userId)
+    fun getMe(userDetails: CustomUserDetails): User =
+        userRepository
+            .findById(userDetails.userId)
             .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
-    }
 
     @Transactional
-    fun updateMyInfo(userDetails: CustomUserDetails, request: UserMeUpdateRequest): UserMeResponse {
-        val user = userRepository.findById(userDetails.userId)
-            .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+    fun updateMyInfo(
+        userDetails: CustomUserDetails,
+        request: UserMeUpdateRequest,
+    ): UserMeResponse {
+        val user =
+            userRepository
+                .findById(userDetails.userId)
+                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
 
         user.updateProfile(request.nickname, request.address)
 
         return from(user)
     }
 
-    // 주문 과정에서 기본 배송지로 저장 시 업데이트 
+    // 주문 과정에서 기본 배송지로 저장 시 업데이트
     @Transactional
-    fun updateDefaultAddress(userId: Long, newAddress: String) {
-        val user = userRepository.findById(userId)
-            .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+    fun updateDefaultAddress(
+        userId: Long,
+        newAddress: String,
+    ) {
+        val user =
+            userRepository
+                .findById(userId)
+                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
         user.updateProfile(user.nickname, newAddress)
     }
 
     private fun saveRefreshToken(
         authentication: Authentication,
         refreshToken: String,
-        metadata: RefreshTokenMetadata
+        metadata: RefreshTokenMetadata,
     ): String {
         val principal = authentication.principal as CustomUserDetails? ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
         val jti = jwtProvider.getTokenId(refreshToken)
@@ -147,7 +173,7 @@ class UserService(
             jti,
             refreshTokenHasher.hash(refreshToken),
             jwtProvider.getExpiration(refreshToken),
-            metadata
+            metadata,
         )
         return jti
     }

@@ -8,9 +8,8 @@ import java.time.Instant
 
 @Component
 class RefreshTokenCleanupScheduler(
-    private val refreshTokenSessionRepository: RefreshTokenSessionRepository
+    private val refreshTokenSessionRepository: RefreshTokenSessionRepository,
 ) {
-
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
     fun deleteExpiredRefreshTokenSessions() {

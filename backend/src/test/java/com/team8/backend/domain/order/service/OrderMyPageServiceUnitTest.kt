@@ -7,6 +7,7 @@ import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
@@ -23,11 +24,9 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 class OrderMyPageServiceUnitTest {
-
     private val orderRepository = mock(OrderRepository::class.java)
     private val orderService = OrderService(orderRepository)
 
@@ -131,7 +130,12 @@ class OrderMyPageServiceUnitTest {
         assertThat(result.totalElements).isEqualTo(1)
     }
 
-    private fun orderResponse(orderId: Long, bidderId: Long, sellerId: Long, status: OrderStatus): OrderResponse {
+    private fun orderResponse(
+        orderId: Long,
+        bidderId: Long,
+        sellerId: Long,
+        status: OrderStatus,
+    ): OrderResponse {
         val now = LocalDateTime.of(2026, 1, 1, 12, 0)
         return OrderResponse(
             orderId,

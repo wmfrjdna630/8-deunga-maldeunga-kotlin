@@ -8,6 +8,7 @@ import com.team8.backend.domain.bid.service.BidService
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.global.security.CustomUserDetails
 import com.team8.backend.global.security.JwtProvider
+import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -26,13 +27,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultHandlers.print
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.time.LocalDateTime
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 internal class BidControllerTest {
-
     @Autowired
     lateinit var mockMvc: MockMvc
 
@@ -42,45 +41,46 @@ internal class BidControllerTest {
     @MockitoBean
     lateinit var jwtProvider: JwtProvider
 
-    private val objectMapper = ObjectMapper()
-        .registerModule(JavaTimeModule())
+    private val objectMapper =
+        ObjectMapper()
+            .registerModule(JavaTimeModule())
 
     @Nested
     @DisplayName("POST /api/auctions/bids - 입찰 생성")
     inner class CreateBid {
-
         @Test
         @DisplayName("정상 입찰 → 200 OK")
         fun success() {
+            val request =
+                BidRequest(
+                    AUCTION_ID,
+                    2000L,
+                )
 
-            val request = BidRequest(
-                AUCTION_ID,
-                2000L
-            )
-
-            val response = BidResponse(
-                AUCTION_ID,
-                2000L,
-                USER_ID,
-                LocalDateTime.now(),
-                NICKNAME
-            )
+            val response =
+                BidResponse(
+                    AUCTION_ID,
+                    2000L,
+                    USER_ID,
+                    LocalDateTime.now(),
+                    NICKNAME,
+                )
 
             given(
                 bidService.createBid(
                     USER_ID,
-                    request
-                )
+                    request,
+                ),
             ).willReturn(response)
 
-            mockMvc.perform(
-                post("/api/auctions/bids")
-                    .with(csrf())
-                    .with(user(mockUserDetails()))
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-                .andDo(print())
+            mockMvc
+                .perform(
+                    post("/api/auctions/bids")
+                        .with(csrf())
+                        .with(user(mockUserDetails()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)),
+                ).andDo(print())
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.result.auctionId").value(AUCTION_ID))
                 .andExpect(jsonPath("$.result.bidPrice").value(2000))
@@ -90,48 +90,48 @@ internal class BidControllerTest {
     @Nested
     @DisplayName("GET 입찰 목록")
     inner class GetAuctionBids {
-
         @Test
         @DisplayName("성공적으로 목록을 조회한다")
         fun success() {
-
-            val bids = listOf(
-                BidResponse(
-                    AUCTION_ID,
-                    2000L,
-                    2L,
-                    LocalDateTime.now(),
-                    NICKNAME
-                ),
-                BidResponse(
-                    AUCTION_ID,
-                    1500L,
-                    3L,
-                    LocalDateTime.now(),
-                    NICKNAME
+            val bids =
+                listOf(
+                    BidResponse(
+                        AUCTION_ID,
+                        2000L,
+                        2L,
+                        LocalDateTime.now(),
+                        NICKNAME,
+                    ),
+                    BidResponse(
+                        AUCTION_ID,
+                        1500L,
+                        3L,
+                        LocalDateTime.now(),
+                        NICKNAME,
+                    ),
                 )
-            )
 
             given(
-                bidService.getAuctionBids(AUCTION_ID)
+                bidService.getAuctionBids(AUCTION_ID),
             ).willReturn(bids)
 
-            mockMvc.perform(
-                get("/api/auctions/{auctionId}/bids", AUCTION_ID)
-                    .with(user(mockUserDetails()))
-            )
-                .andDo(print())
+            mockMvc
+                .perform(
+                    get("/api/auctions/{auctionId}/bids", AUCTION_ID)
+                        .with(user(mockUserDetails())),
+                ).andDo(print())
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.result.length()").value(2))
         }
     }
 
-    private fun mockUserDetails() = CustomUserDetails(
-        USER_ID,
-        "user@test.com",
-        UserRole.ROLE_USER,
-        NICKNAME
-    )
+    private fun mockUserDetails() =
+        CustomUserDetails(
+            USER_ID,
+            "user@test.com",
+            UserRole.ROLE_USER,
+            NICKNAME,
+        )
 
     companion object {
         private const val USER_ID = 2L

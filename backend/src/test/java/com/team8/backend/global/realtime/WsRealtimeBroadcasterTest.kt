@@ -1,19 +1,19 @@
 package com.team8.backend.global.realtime
 
 import com.team8.backend.domain.bid.event.BidEvent
-import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.bidPlaced
 import com.team8.backend.global.realtime.broadcaster.WsRealtimeBroadcaster
 import com.team8.backend.global.realtime.event.RealtimeEvent
+import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.bidPlaced
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
-import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.messaging.simp.SimpMessagingTemplate
 
 /**
@@ -28,14 +28,14 @@ import org.springframework.messaging.simp.SimpMessagingTemplate
 @ExtendWith(MockitoExtension::class)
 @DisplayName("WsAuctionRealtimeBroadcaster")
 internal class WsRealtimeBroadcasterTest {
-
-    private val bid = BidEvent(
-        auctionId = 99L,
-        bidPrice = 5000L,
-        bidderId = 7L,
-        bidedAt = "2026-01-01T00:00:00",
-        nickname = "nick"
-    )
+    private val bid =
+        BidEvent(
+            auctionId = 99L,
+            bidPrice = 5000L,
+            bidderId = 7L,
+            bidedAt = "2026-01-01T00:00:00",
+            nickname = "nick",
+        )
 
     @Mock
     lateinit var messagingTemplate: SimpMessagingTemplate

@@ -10,16 +10,19 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.stereotype.Component
 import java.time.Duration
-import java.util.*
+import java.util.Arrays
 import kotlin.jvm.optionals.getOrNull
 
 @Component
 class OAuthLinkCookieService(
     private val jwtProvider: JwtProvider,
-    private val cookieProvider: CookieProvider
+    private val cookieProvider: CookieProvider,
 ) {
-
-    fun set(response: HttpServletResponse, provider: OAuthProvider, userId: Long) {
+    fun set(
+        response: HttpServletResponse,
+        provider: OAuthProvider,
+        userId: Long,
+    ) {
         val value = jwtProvider.generateOAuthLinkToken(provider.name, userId, LINK_TTL.toSeconds())
         cookieProvider.setHttpOnlyCookie(response, LINK_COOKIE, value, LINK_TTL)
     }
@@ -27,10 +30,12 @@ class OAuthLinkCookieService(
     fun get(request: HttpServletRequest): LinkRequest? {
         val cookies = request.cookies ?: return null
 
-        val cookie = Arrays.stream(cookies)
-            .filter { cookie: Cookie -> LINK_COOKIE == cookie.name }
-            .findFirst()
-            .getOrNull() ?: return null
+        val cookie =
+            Arrays
+                .stream(cookies)
+                .filter { cookie: Cookie -> LINK_COOKIE == cookie.name }
+                .findFirst()
+                .getOrNull() ?: return null
 
         return parse(cookie.value)
     }
@@ -58,7 +63,10 @@ class OAuthLinkCookieService(
         }
     }
 
-    data class LinkRequest(@JvmField val provider: OAuthProvider, @JvmField val userId: Long)
+    data class LinkRequest(
+        @JvmField val provider: OAuthProvider,
+        @JvmField val userId: Long,
+    )
 
     companion object {
         const val LINK_COOKIE: String = "oauthLink"

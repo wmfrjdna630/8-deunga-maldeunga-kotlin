@@ -8,6 +8,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -18,13 +19,11 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.Page
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class AuctionMyPageIntegrationTest {
-
     @Autowired
     private lateinit var auctionService: AuctionService
 
@@ -147,8 +146,12 @@ class AuctionMyPageIntegrationTest {
             .isEqualTo(ErrorCode.INVALID_REQUEST)
     }
 
-    private fun createAuction(seller: User, title: String, startedAt: LocalDateTime): Auction {
-        return Auction(
+    private fun createAuction(
+        seller: User,
+        title: String,
+        startedAt: LocalDateTime,
+    ): Auction =
+        Auction(
             null,
             seller,
             title,
@@ -164,5 +167,4 @@ class AuctionMyPageIntegrationTest {
             0L,
             null,
         )
-    }
 }

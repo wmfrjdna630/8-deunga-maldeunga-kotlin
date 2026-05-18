@@ -7,20 +7,21 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 
 @Service
 class AuctionSsePublisher(
-    private val registry: AuctionSseEmitterRegistry
+    private val registry: AuctionSseEmitterRegistry,
 ) {
-
     fun publish(
         auctionId: Long,
-        event: RealtimeEvent
+        event: RealtimeEvent,
     ) {
-        registry.get(auctionId)
+        registry
+            .get(auctionId)
             .forEach { emitter ->
                 runCatching {
                     emitter.send(
-                        SseEmitter.event()
+                        SseEmitter
+                            .event()
                             .name("auction")
-                            .data(event, MediaType.APPLICATION_JSON)
+                            .data(event, MediaType.APPLICATION_JSON),
                     )
                 }.onFailure {
                     registry.remove(auctionId, emitter)

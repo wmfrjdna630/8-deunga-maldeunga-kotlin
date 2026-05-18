@@ -9,7 +9,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication
 
 internal class JwtProviderTest {
-
     private lateinit var jwtProvider: JwtProvider
 
     @BeforeEach
@@ -101,7 +100,14 @@ internal class JwtProviderTest {
         Assertions.assertThat(userDetails!!.getUsername()).isEqualTo("test@example.com")
         Assertions.assertThat(userDetails.userId).isEqualTo(1L)
         Assertions.assertThat(userDetails.getAuthorities()).hasSize(1)
-        Assertions.assertThat(userDetails.getAuthorities().iterator().next().getAuthority()).isEqualTo("ROLE_USER")
+        Assertions
+            .assertThat(
+                userDetails
+                    .getAuthorities()
+                    .iterator()
+                    .next()
+                    .getAuthority(),
+            ).isEqualTo("ROLE_USER")
     }
 
     @Test

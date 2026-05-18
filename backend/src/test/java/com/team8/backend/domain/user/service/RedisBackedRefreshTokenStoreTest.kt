@@ -1,5 +1,7 @@
 package com.team8.backend.domain.user.service
 
+import java.time.Duration
+import java.time.Instant
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -15,8 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.data.redis.RedisConnectionFailureException
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.data.redis.core.ValueOperations
-import java.time.Duration
-import java.time.Instant
 
 @ExtendWith(MockitoExtension::class)
 internal class RedisBackedRefreshTokenStoreTest {
@@ -51,7 +51,8 @@ internal class RedisBackedRefreshTokenStoreTest {
         Assertions.assertThat(result.jti).isEqualTo("jti")
         Assertions.assertThat(result.tokenHash).isEqualTo("token-hash")
         Assertions.assertThat(result.expiresAt).isEqualTo(expiresAt)
-        Mockito.verify(dbRefreshTokenStore, Mockito.never())
+        Mockito
+            .verify(dbRefreshTokenStore, Mockito.never())
             .findByJti(ArgumentMatchers.anyString())
     }
 
@@ -62,7 +63,8 @@ internal class RedisBackedRefreshTokenStoreTest {
         val record = RefreshTokenRecord(1L, "jti", "token-hash", expiresAt, null, null)
         BDDMockito.given(redisTemplate.opsForValue()).willReturn(valueOperations)
         BDDMockito.given(valueOperations.get("refresh-token:sessions:jti")).willReturn(null)
-        BDDMockito.given(dbRefreshTokenStore.findByJti("jti"))
+        BDDMockito
+            .given(dbRefreshTokenStore.findByJti("jti"))
             .willReturn(record)
 
         val result = refreshTokenStore.findByJti("jti")
@@ -71,24 +73,27 @@ internal class RedisBackedRefreshTokenStoreTest {
         Mockito.verify(valueOperations).set(
             anyString() ?: "",
             anyString() ?: "",
-            any(Duration::class.java) ?: Duration.ZERO
+            any(Duration::class.java) ?: Duration.ZERO,
         )
     }
 
     @Test
     @DisplayName("Redis 조회 실패 시 DB로 fallback한다")
     fun findByJti_redisFailure_fallbackToDb() {
-        val record = RefreshTokenRecord(
-            1L,
-            "jti",
-            "token-hash",
-            Instant.now().plusSeconds(60),
-            null,
-            null
-        )
-        BDDMockito.given<ValueOperations<String?, String?>?>(redisTemplate.opsForValue())
+        val record =
+            RefreshTokenRecord(
+                1L,
+                "jti",
+                "token-hash",
+                Instant.now().plusSeconds(60),
+                null,
+                null,
+            )
+        BDDMockito
+            .given<ValueOperations<String?, String?>?>(redisTemplate.opsForValue())
             .willThrow(RedisConnectionFailureException("redis down"))
-        BDDMockito.given(dbRefreshTokenStore.findByJti("jti"))
+        BDDMockito
+            .given(dbRefreshTokenStore.findByJti("jti"))
             .willReturn(record)
 
         val result = refreshTokenStore.findByJti("jti")
@@ -105,8 +110,8 @@ internal class RedisBackedRefreshTokenStoreTest {
             ArgumentMatchers.anyString() ?: "",
             ArgumentMatchers.anyString() ?: "",
             ArgumentMatchers.any(
-                Instant::class.java
-            ) ?: Instant.EPOCH
+                Instant::class.java,
+            ) ?: Instant.EPOCH,
         )
         Mockito.verify(redisTemplate).delete("refresh-token:sessions:old-jti")
     }
@@ -114,15 +119,17 @@ internal class RedisBackedRefreshTokenStoreTest {
     @Test
     @DisplayName("Redis 삭제 실패 후 같은 jti 조회는 DB로 fallback한다")
     fun replace_redisFailure_invalidatesLocalJti() {
-        val record = RefreshTokenRecord(
-            1L,
-            "old-jti",
-            "token-hash",
-            Instant.now().plusSeconds(60),
-            null,
-            "new-jti"
-        )
-        Mockito.doThrow(RedisConnectionFailureException("redis down"))
+        val record =
+            RefreshTokenRecord(
+                1L,
+                "old-jti",
+                "token-hash",
+                Instant.now().plusSeconds(60),
+                null,
+                "new-jti",
+            )
+        Mockito
+            .doThrow(RedisConnectionFailureException("redis down"))
             .`when`(redisTemplate)
             .delete("refresh-token:sessions:old-jti")
         BDDMockito.given(dbRefreshTokenStore.findByJti("old-jti")).willReturn(record)

@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component
 
 @Component
 @ConfigurationProperties(prefix = "realtime") // application.yml의 realtime.* 설정값 매핑
-class RealtimeProperties( ) {
+class RealtimeProperties {
     /**
      * 실시간 통신 방식 설정값
      * 예:
@@ -23,8 +23,9 @@ class RealtimeProperties( ) {
 
     val isWebsocketMode: Boolean
 
-        get() = when (type?.trim()?.lowercase()) {
-            "websocket", "ws" -> true
-            else -> false
-        }
+        get() =
+            when (type?.trim()?.lowercase()) {
+                "websocket", "ws" -> true
+                else -> false
+            }
 }

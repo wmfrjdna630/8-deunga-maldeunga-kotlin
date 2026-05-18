@@ -13,17 +13,22 @@ import com.team8.backend.domain.user.service.RefreshTokenMetadata
 import com.team8.backend.domain.user.service.UserService
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.util.Optional
 import org.assertj.core.api.Assertions
 import org.assertj.core.api.ThrowableAssert
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.*
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers
+import org.mockito.BDDMockito
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.invocation.InvocationOnMock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.stubbing.Answer
 import org.springframework.security.crypto.password.PasswordEncoder
-import java.util.*
 
 @ExtendWith(MockitoExtension::class)
 internal class OAuthServiceTest {
@@ -50,14 +55,15 @@ internal class OAuthServiceTest {
         val userInfo = OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "google@example.com")
         val user = create("google@example.com", "pw", "구글유저", null)
         val account = link(OAuthProvider.GOOGLE, "google-id", userInfo.email, user)
-        BDDMockito.given(
-            oauthAccountRepository.findByProviderAndOauthId(
-                OAuthProvider.GOOGLE,
-                "google-id"
-            )
-        )
-            .willReturn(account)
-        BDDMockito.given<TokenPair>(userService.issueTokens(user, metadata))
+        BDDMockito
+            .given(
+                oauthAccountRepository.findByProviderAndOauthId(
+                    OAuthProvider.GOOGLE,
+                    "google-id",
+                ),
+            ).willReturn(account)
+        BDDMockito
+            .given<TokenPair>(userService.issueTokens(user, metadata))
             .willReturn(TokenPair("access", "refresh"))
 
         val result = oauthService.loginOrCreate(userInfo, metadata)
@@ -69,22 +75,24 @@ internal class OAuthServiceTest {
     @DisplayName("OAuth 이메일과 같은 기존 회원이 있으면 자동 연동하지 않고 충돌 처리한다")
     fun callback_emailConflict_throwsException() {
         val userInfo = OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "same@example.com")
-        BDDMockito.given(
-            oauthAccountRepository.findByProviderAndOauthId(
-                OAuthProvider.GOOGLE,
-                "google-id"
-            )
-        )
-            .willReturn(null)
+        BDDMockito
+            .given(
+                oauthAccountRepository.findByProviderAndOauthId(
+                    OAuthProvider.GOOGLE,
+                    "google-id",
+                ),
+            ).willReturn(null)
         BDDMockito.given(userRepository.existsByEmail("same@example.com")).willReturn(true)
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable {
-            oauthService.loginOrCreate(
-                userInfo,
-                metadata
-            )
-        })
-            .isInstanceOf(CustomException::class.java)
+        Assertions
+            .assertThatThrownBy(
+                ThrowableAssert.ThrowingCallable {
+                    oauthService.loginOrCreate(
+                        userInfo,
+                        metadata,
+                    )
+                },
+            ).isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.OAUTH_EMAIL_CONFLICT)
     }
@@ -93,25 +101,27 @@ internal class OAuthServiceTest {
     @DisplayName("새 OAuth 계정은 사용자와 OAuth 계정을 생성하고 로그인한다")
     fun callback_newOAuthAccount_createsUserAndLogsIn() {
         val userInfo = OAuthUserInfo(OAuthProvider.GOOGLE, "google-id", "new@example.com")
-        BDDMockito.given(
-            oauthAccountRepository.findByProviderAndOauthId(
-                OAuthProvider.GOOGLE,
-                "google-id"
-            )
-        )
-            .willReturn(null)
+        BDDMockito
+            .given(
+                oauthAccountRepository.findByProviderAndOauthId(
+                    OAuthProvider.GOOGLE,
+                    "google-id",
+                ),
+            ).willReturn(null)
         BDDMockito.given(userRepository.existsByEmail("new@example.com")).willReturn(false)
-        BDDMockito.given(passwordEncoder.encode(ArgumentMatchers.any<CharSequence?>()))
+        BDDMockito
+            .given(passwordEncoder.encode(ArgumentMatchers.any<CharSequence?>()))
             .willReturn("encoded-password")
-        BDDMockito.given(userRepository.save(ArgumentMatchers.any(User::class.java)))
+        BDDMockito
+            .given(userRepository.save(ArgumentMatchers.any(User::class.java)))
             .willAnswer(Answer { invocation: InvocationOnMock? -> invocation!!.getArgument<Any?>(0) })
-        BDDMockito.given<TokenPair>(
-            userService.issueTokens(
-                ArgumentMatchers.any(User::class.java) ?: User.create("test@example.com", "pw", "nick", null),
-                ArgumentMatchers.any(RefreshTokenMetadata::class.java) ?: RefreshTokenMetadata(null, null)
-            )
-        )
-            .willReturn(TokenPair("access", "refresh"))
+        BDDMockito
+            .given<TokenPair>(
+                userService.issueTokens(
+                    ArgumentMatchers.any(User::class.java) ?: User.create("test@example.com", "pw", "nick", null),
+                    ArgumentMatchers.any(RefreshTokenMetadata::class.java) ?: RefreshTokenMetadata(null, null),
+                ),
+            ).willReturn(TokenPair("access", "refresh"))
 
         val result = oauthService.loginOrCreate(userInfo, metadata)
 
@@ -120,7 +130,8 @@ internal class OAuthServiceTest {
         Mockito.verify(userRepository).save(userCaptor.capture())
         Assertions.assertThat(userCaptor.getValue()!!.nickname).startsWith("사용자_")
         Assertions.assertThat(userCaptor.getValue()!!.nickname).hasSize("사용자_".length + 8)
-        Mockito.verify(oauthAccountRepository)
+        Mockito
+            .verify(oauthAccountRepository)
             .save(ArgumentMatchers.any(OAuthAccount::class.java))
     }
 
@@ -129,14 +140,15 @@ internal class OAuthServiceTest {
     fun callback_linkMode_linksOAuthAccount() {
         val userInfo = OAuthUserInfo(OAuthProvider.NAVER, "naver-id", "naver@example.com")
         val user = create("local@example.com", "pw", "기존유저", null)
-        BDDMockito.given(
-            oauthAccountRepository.findByProviderAndOauthId(
-                OAuthProvider.NAVER,
-                "naver-id"
-            )
-        )
-            .willReturn(null)
-        BDDMockito.given(oauthAccountRepository.existsByUser_UserIdAndProvider(1L, OAuthProvider.NAVER))
+        BDDMockito
+            .given(
+                oauthAccountRepository.findByProviderAndOauthId(
+                    OAuthProvider.NAVER,
+                    "naver-id",
+                ),
+            ).willReturn(null)
+        BDDMockito
+            .given(oauthAccountRepository.existsByUser_UserIdAndProvider(1L, OAuthProvider.NAVER))
             .willReturn(false)
         BDDMockito.given<Optional<User>?>(userRepository.findById(1L)).willReturn(Optional.of<User>(user))
 
@@ -153,15 +165,16 @@ internal class OAuthServiceTest {
         val userInfo = OAuthUserInfo(OAuthProvider.NAVER, "naver-id", "naver@example.com")
         val otherUser = create("other@example.com", "pw", "다른유저", null)
         val account = link(OAuthProvider.NAVER, "naver-id", userInfo.email, otherUser)
-        BDDMockito.given(
-            oauthAccountRepository.findByProviderAndOauthId(
-                OAuthProvider.NAVER,
-                "naver-id"
-            )
-        )
-            .willReturn(account)
+        BDDMockito
+            .given(
+                oauthAccountRepository.findByProviderAndOauthId(
+                    OAuthProvider.NAVER,
+                    "naver-id",
+                ),
+            ).willReturn(account)
 
-        Assertions.assertThatThrownBy(ThrowableAssert.ThrowingCallable { oauthService.link(userInfo, 1L) })
+        Assertions
+            .assertThatThrownBy(ThrowableAssert.ThrowingCallable { oauthService.link(userInfo, 1L) })
             .isInstanceOf(CustomException::class.java)
             .extracting<ErrorCode> { e: Throwable? -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)

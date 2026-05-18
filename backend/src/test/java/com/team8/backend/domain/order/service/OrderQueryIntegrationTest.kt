@@ -10,6 +10,7 @@ import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -18,13 +19,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class OrderQueryIntegrationTest {
-
     @Autowired
     private lateinit var orderService: OrderService
 
@@ -71,33 +70,38 @@ class OrderQueryIntegrationTest {
         assertThat(completed.content[0].status).isEqualTo(OrderStatus.NOT_PAID)
     }
 
-    private fun createOrder(status: OrderStatus, hoursAgo: Int): Order {
-        val auction = auctionRepository.save(
-            Auction(
-                null,
-                seller,
-                "T",
-                null,
-                null,
-                100L,
-                100L,
-                null,
-                10,
-                AuctionStatus.WON,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                0L,
-                null,
-            ),
-        )
-        val order = Order(
-            auction = auction,
-            bidder = buyer,
-            seller = seller,
-            finalPrice = 1000L,
-            shippingAddress = "Add",
-            createdAt = LocalDateTime.now().minusHours(hoursAgo.toLong()),
-        )
+    private fun createOrder(
+        status: OrderStatus,
+        hoursAgo: Int,
+    ): Order {
+        val auction =
+            auctionRepository.save(
+                Auction(
+                    null,
+                    seller,
+                    "T",
+                    null,
+                    null,
+                    100L,
+                    100L,
+                    null,
+                    10,
+                    AuctionStatus.WON,
+                    LocalDateTime.now(),
+                    LocalDateTime.now(),
+                    0L,
+                    null,
+                ),
+            )
+        val order =
+            Order(
+                auction = auction,
+                bidder = buyer,
+                seller = seller,
+                finalPrice = 1000L,
+                shippingAddress = "Add",
+                createdAt = LocalDateTime.now().minusHours(hoursAgo.toLong()),
+            )
         if (status == OrderStatus.PAID) {
             order.pay(LocalDateTime.now(), "imp_query_test_uid")
         }

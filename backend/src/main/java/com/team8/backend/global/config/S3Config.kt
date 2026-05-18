@@ -12,18 +12,16 @@ import software.amazon.awssdk.services.s3.S3Client
 class S3Config(
     @Value("\${cloud.aws.credentials.access-key}") private val accessKey: String,
     @Value("\${cloud.aws.credentials.secret-key}") private val secretKey: String,
-    @Value("\${cloud.aws.region.static}") private val region: String
+    @Value("\${cloud.aws.region.static}") private val region: String,
 ) {
-
     @Bean
-    fun s3Client(): S3Client {
-        return S3Client.builder()
+    fun s3Client(): S3Client =
+        S3Client
+            .builder()
             .region(Region.of(region))
             .credentialsProvider(
                 StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(accessKey, secretKey)
-                )
-            )
-            .build()
-    }
+                    AwsBasicCredentials.create(accessKey, secretKey),
+                ),
+            ).build()
 }
