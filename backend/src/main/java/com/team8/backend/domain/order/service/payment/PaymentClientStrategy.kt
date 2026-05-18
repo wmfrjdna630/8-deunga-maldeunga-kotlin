@@ -5,7 +5,6 @@ import com.team8.backend.domain.order.dto.payment.PaymentProvider
 
 // 다중 결제 대행사(PG사) 연동을 위한 공통 전략 인터페이스
 interface PaymentClientStrategy {
-
     // 해당 전략 구현체가 요청된 PG사를 지원하는지 검증
     fun supports(provider: PaymentProvider): Boolean
 
