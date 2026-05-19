@@ -17,7 +17,9 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidationException(e: MethodArgumentNotValidException): ResponseEntity<ApiResponse<Map<String, String?>>> {
+    fun handleValidationException(
+        e: MethodArgumentNotValidException,
+    ): ResponseEntity<ApiResponse<Map<String, String?>>> {
         val errors = e.bindingResult.fieldErrors.associate { it.field to it.defaultMessage }
 
         val errorCode =
@@ -40,7 +42,9 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
-    fun handleMethodArgumentTypeMismatchException(e: MethodArgumentTypeMismatchException): ResponseEntity<ApiResponse<Void>> {
+    fun handleMethodArgumentTypeMismatchException(
+        e: MethodArgumentTypeMismatchException,
+    ): ResponseEntity<ApiResponse<Void>> {
         val errorCode = ErrorCode.INVALID_REQUEST
         return ResponseEntity.status(errorCode.httpStatus).body(ApiResponse.error(errorCode))
     }

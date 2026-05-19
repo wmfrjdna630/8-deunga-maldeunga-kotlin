@@ -72,7 +72,15 @@ internal class AuctionOrphanFileTest {
 
         val mockFile = MockMultipartFile("image", "test.jpg", "image/jpeg", "content".toByteArray())
         val imageFile = ImageFile(mockFile.inputStream, "test.jpg", "image/jpeg", mockFile.size)
-        val request = AuctionCreateRequest("상품", "설명", 1000L, 100, LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(7))
+        val request =
+            AuctionCreateRequest(
+                "상품",
+                "설명",
+                1000L,
+                100,
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now().plusDays(7),
+            )
 
         doThrow(RuntimeException("DB 저장 펑!")).whenever(auctionDomainService).save(any())
 

@@ -8,10 +8,10 @@ import com.team8.backend.global.util.CookieProvider
 import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.stereotype.Component
 import java.time.Duration
 import java.util.Arrays
 import kotlin.jvm.optionals.getOrNull
+import org.springframework.stereotype.Component
 
 @Component
 class OAuthLinkCookieService(

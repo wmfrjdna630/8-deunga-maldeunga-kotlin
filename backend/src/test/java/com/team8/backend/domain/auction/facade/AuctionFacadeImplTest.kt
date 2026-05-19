@@ -170,8 +170,15 @@ internal class AuctionFacadeImplTest {
             whenever(auction.currentPrice).thenReturn(50000L)
 
             mockStatic(TransactionSynchronizationManager::class.java).use { mockedStatic ->
-                mockedStatic.`when`<Boolean> { TransactionSynchronizationManager.isSynchronizationActive() }.thenReturn(true)
-                mockedStatic.`when`<Void> { TransactionSynchronizationManager.registerSynchronization(any()) }.thenAnswer { null }
+                mockedStatic.`when`<Boolean> { TransactionSynchronizationManager.isSynchronizationActive() }.thenReturn(
+                    true,
+                )
+                mockedStatic
+                    .`when`<Void> {
+                        TransactionSynchronizationManager.registerSynchronization(
+                            any(),
+                        )
+                    }.thenAnswer { null }
 
                 // When
                 auctionFacade.closeAuction(auctionId)

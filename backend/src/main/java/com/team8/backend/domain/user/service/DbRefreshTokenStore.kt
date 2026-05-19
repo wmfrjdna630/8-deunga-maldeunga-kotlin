@@ -5,9 +5,9 @@ import com.team8.backend.domain.user.repository.RefreshTokenSessionRepository
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
-import org.springframework.stereotype.Component
 import java.time.Instant
 import java.util.function.Supplier
+import org.springframework.stereotype.Component
 
 @Component
 class DbRefreshTokenStore(

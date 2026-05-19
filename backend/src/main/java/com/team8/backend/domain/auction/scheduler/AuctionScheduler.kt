@@ -4,14 +4,14 @@ import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.facade.AuctionFacade
 import com.team8.backend.domain.auction.repository.AuctionRepository
+import java.time.LocalDateTime
+import java.util.function.Consumer
 import org.slf4j.LoggerFactory
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Slice
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
-import java.time.LocalDateTime
-import java.util.function.Consumer
 
 @Component
 class AuctionScheduler(

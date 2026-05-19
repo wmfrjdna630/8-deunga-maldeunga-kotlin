@@ -62,7 +62,11 @@ internal class S3ImageServiceTest {
                     content.size.toLong(),
                 )
 
-            val mockUrl: URL = URI.create("https://s3.amazonaws.com/test-bucket/auction/2026/05/14/uuid_test.jpg").toURL()
+            val mockUrl: URL =
+                URI
+                    .create(
+                        "https://s3.amazonaws.com/test-bucket/auction/2026/05/14/uuid_test.jpg",
+                    ).toURL()
             whenever(s3Client.utilities()).thenReturn(s3Utilities)
             whenever(s3Utilities.getUrl(any<Consumer<GetUrlRequest.Builder>>())).thenReturn(mockUrl)
 

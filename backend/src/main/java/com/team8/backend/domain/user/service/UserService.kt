@@ -10,6 +10,8 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
 import com.team8.backend.global.security.JwtProvider
+import java.time.Instant
+import java.util.function.Supplier
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
@@ -17,8 +19,6 @@ import org.springframework.security.core.AuthenticationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Instant
-import java.util.function.Supplier
 
 @Service
 class UserService(
@@ -166,7 +166,8 @@ class UserService(
         refreshToken: String,
         metadata: RefreshTokenMetadata,
     ): String {
-        val principal = authentication.principal as CustomUserDetails? ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+        val principal =
+            authentication.principal as CustomUserDetails? ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
         val jti = jwtProvider.getTokenId(refreshToken)
         refreshTokenStore.save(
             principal.userId,

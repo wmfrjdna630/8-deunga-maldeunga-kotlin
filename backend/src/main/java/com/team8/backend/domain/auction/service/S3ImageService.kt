@@ -3,6 +3,10 @@ package com.team8.backend.domain.auction.service
 import com.team8.backend.domain.auction.dto.ImageFile
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.net.URI
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.UUID
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Primary
@@ -11,10 +15,6 @@ import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
-import java.net.URI
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.UUID
 
 // @Profile("prod")
 @Service

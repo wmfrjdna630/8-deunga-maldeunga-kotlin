@@ -8,10 +8,10 @@ import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.entity.QOrder
+import kotlin.jvm.JvmSuppressWildcards
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
-import kotlin.jvm.JvmSuppressWildcards
 
 class OrderRepositoryImpl(
     private val queryFactory: JPAQueryFactory,

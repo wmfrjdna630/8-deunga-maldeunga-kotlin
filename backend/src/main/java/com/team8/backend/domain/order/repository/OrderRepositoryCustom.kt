@@ -3,9 +3,9 @@ package com.team8.backend.domain.order.repository
 import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
+import kotlin.jvm.JvmSuppressWildcards
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
-import kotlin.jvm.JvmSuppressWildcards
 
 interface OrderRepositoryCustom {
     // role/status 조합을 메서드 이름으로 모두 만들지 않고,

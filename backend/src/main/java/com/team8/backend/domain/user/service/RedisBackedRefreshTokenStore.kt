@@ -1,15 +1,15 @@
 package com.team8.backend.domain.user.service
 
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Primary
 import org.springframework.data.redis.RedisConnectionFailureException
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Component
-import java.time.Duration
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 
 @Primary
 @Component
@@ -181,7 +181,14 @@ class RedisBackedRefreshTokenStore private constructor(
 
     private fun instantToString(instant: Instant?): String = instant?.toEpochMilli()?.toString() ?: NULL_VALUE
 
-    private fun stringToInstant(value: String): Instant? = if (NULL_VALUE == value) null else Instant.ofEpochMilli(value.toLong())
+    private fun stringToInstant(value: String): Instant? =
+        if (NULL_VALUE ==
+            value
+        ) {
+            null
+        } else {
+            Instant.ofEpochMilli(value.toLong())
+        }
 
     private fun nullableToString(value: String?): String = value ?: NULL_VALUE
 

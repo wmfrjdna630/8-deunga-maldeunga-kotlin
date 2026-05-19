@@ -1,8 +1,8 @@
 package com.team8.backend.global.sse
 
+import java.util.concurrent.ConcurrentHashMap
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
-import java.util.concurrent.ConcurrentHashMap
 
 @Component
 class AuctionSseEmitterRegistry {

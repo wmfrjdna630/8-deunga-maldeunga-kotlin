@@ -1,11 +1,11 @@
 package com.team8.backend.global.util
 
 import jakarta.servlet.http.HttpServletResponse
+import java.time.Duration
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
-import java.time.Duration
 
 @Component
 class CookieProvider {

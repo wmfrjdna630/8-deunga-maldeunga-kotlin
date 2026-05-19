@@ -3,13 +3,13 @@ package com.team8.backend.domain.auction.service
 import com.team8.backend.domain.auction.dto.ImageFile
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
 
 // @Profile("dev")
 @Service

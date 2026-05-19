@@ -14,10 +14,11 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[{src/main/**/repository/*Repository.kt,src/test/**/*.kt}]
-# 함수 명명 규칙(findBy...) 비활성화
-ktlint_standard_function-naming = disabled
+max_line_length = 120
 
 # [임포트 규칙] 와일드카드 금지 및 정렬을 강제
 ij_kotlin_imports_layout = *,^
 
+[{src/main/**/repository/*Repository.kt,src/test/**/*.kt}]
+# 함수 명명 규칙(findBy...) 비활성화
+ktlint_standard_function-naming = disabled

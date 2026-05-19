@@ -15,6 +15,7 @@ import com.team8.backend.global.security.CustomUserDetails
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import jakarta.validation.Valid
+import java.io.IOException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
@@ -33,7 +34,6 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
-import java.io.IOException
 
 @RestController
 @RequestMapping("/api/auctions")
@@ -62,7 +62,8 @@ class AuctionController(
     @GetMapping("/{auctionId}")
     fun getAuction(
         @PathVariable auctionId: Long,
-    ): ResponseEntity<ApiResponse<AuctionResponse>> = ResponseEntity.ok(ApiResponse.success(auctionService.getAuction(auctionId)))
+    ): ResponseEntity<ApiResponse<AuctionResponse>> =
+        ResponseEntity.ok(ApiResponse.success(auctionService.getAuction(auctionId)))
 
     /**
      * 내 경매 목록 조회 (판매자 전용)

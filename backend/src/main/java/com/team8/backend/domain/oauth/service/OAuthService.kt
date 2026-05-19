@@ -11,11 +11,11 @@ import com.team8.backend.domain.user.service.RefreshTokenMetadata
 import com.team8.backend.domain.user.service.UserService
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.util.UUID
+import java.util.function.Supplier
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
-import java.util.function.Supplier
 
 @Service
 class OAuthService(

@@ -1,11 +1,11 @@
 package com.team8.backend.domain.order.scheduler
 
 import com.team8.backend.domain.order.repository.OrderRepository
+import java.time.LocalDateTime
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @Component
 class OrderScheduler(

@@ -199,7 +199,8 @@ class BidQueryControllerTest {
             if (isWinning) USER_ID else 3L,
         )
 
-    private fun mockUserDetails(userId: Long): CustomUserDetails = CustomUserDetails(userId, "user@test.com", ROLE_USER, "nickname")
+    private fun mockUserDetails(userId: Long): CustomUserDetails =
+        CustomUserDetails(userId, "user@test.com", ROLE_USER, "nickname")
 
     companion object {
         private const val USER_ID = 2L

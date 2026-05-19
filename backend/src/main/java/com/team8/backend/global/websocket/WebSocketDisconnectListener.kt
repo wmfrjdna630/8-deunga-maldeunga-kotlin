@@ -1,10 +1,10 @@
 package com.team8.backend.global.websocket
 
+import kotlin.jvm.java
 import org.springframework.context.event.EventListener
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor
 import org.springframework.stereotype.Component
 import org.springframework.web.socket.messaging.SessionDisconnectEvent
-import kotlin.jvm.java
 
 @Component
 class WebSocketDisconnectListener(

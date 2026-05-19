@@ -136,15 +136,21 @@ internal class AuctionServiceImplTest {
             val seller = mock<User>().also { whenever(it.userId).thenReturn(userId) }
             val auction = createAuction(seller = seller)
 
-            whenever(auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(eq(userId), any()))
-                .thenReturn(PageImpl(listOf(auction)))
+            whenever(
+                auctionRepository.findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(
+                    eq(userId),
+                    any(),
+                ),
+            ).thenReturn(PageImpl(listOf(auction)))
 
             // When
             val responses: Page<AuctionResponse> = auctionService.getMyAuctions(userId, 0, 10)
 
             // Then
             assertThat(responses.content).hasSize(1)
-            verify(auctionRepository).findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(eq(userId), any())
+            verify(
+                auctionRepository,
+            ).findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc(eq(userId), any())
         }
     }
 

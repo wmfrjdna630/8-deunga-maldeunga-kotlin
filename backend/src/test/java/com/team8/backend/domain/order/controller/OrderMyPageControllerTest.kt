@@ -54,8 +54,14 @@ class OrderMyPageControllerTest {
         userRepository.deleteAll()
 
         currentUser = userRepository.save(User.create("order-controller-current@test.com", "pw", "current", "Seoul"))
-        val otherBuyer = userRepository.save(User.create("order-controller-other-buyer@test.com", "pw", "otherBuyer", "Seoul"))
-        val otherSeller = userRepository.save(User.create("order-controller-other-seller@test.com", "pw", "otherSeller", "Seoul"))
+        val otherBuyer =
+            userRepository.save(
+                User.create("order-controller-other-buyer@test.com", "pw", "otherBuyer", "Seoul"),
+            )
+        val otherSeller =
+            userRepository.save(
+                User.create("order-controller-other-seller@test.com", "pw", "otherSeller", "Seoul"),
+            )
         userDetails =
             CustomUserDetails(
                 currentUser.userId!!,

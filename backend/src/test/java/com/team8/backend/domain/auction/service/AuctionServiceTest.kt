@@ -126,7 +126,9 @@ internal class AuctionServiceTest {
     fun getAuctions_passesPageableToRepository() {
         // Given
         val pageable: Pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "currentPrice"))
-        whenever(auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>())).thenReturn(Page.empty(pageable))
+        whenever(
+            auctionRepository.findAll(any<Specification<Auction>>(), any<Pageable>()),
+        ).thenReturn(Page.empty(pageable))
 
         // When
         auctionService.getAuctions(pageable, "맥북", 100000L, 2000000L, listOf(AuctionStatus.WON))
