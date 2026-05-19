@@ -143,7 +143,11 @@ internal class UserControllerTest {
     @DisplayName("이메일 중복 시 회원가입 실패")
     @Throws(Exception::class)
     fun signup_duplicateEmail_fail() {
-        signup(EMAIL, PASSWORD, NICKNAME)
+        signup(
+            EMAIL,
+            PASSWORD,
+            NICKNAME,
+        )
 
         mockMvc
             .perform(
@@ -155,7 +159,7 @@ internal class UserControllerTest {
     }
 
     @Test
-    @DisplayName("로그인 성공 시 AccessToken 반환 및 RefreshToken 쿠키 설정")
+    @DisplayName("로그인 성공 시 AccessToken 반환 및 RefreshToken 쿠키 설정+ anan_token 삭제확인")
     @Throws(Exception::class)
     fun login_success() {
         signup(EMAIL, PASSWORD, NICKNAME)
@@ -164,6 +168,7 @@ internal class UserControllerTest {
             .perform(
                 MockMvcRequestBuilders
                     .post("/api/users/login")
+                    .cookie(Cookie("anon_token", "mock-anon-token"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(LoginRequest(EMAIL, PASSWORD))),
             ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -171,6 +176,8 @@ internal class UserControllerTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$.result.refreshToken").doesNotExist())
             .andExpect(MockMvcResultMatchers.cookie().exists("refreshToken"))
             .andExpect(MockMvcResultMatchers.cookie().httpOnly("refreshToken", true))
+            // 로그인 시 anon_token 삭제 확인
+            .andExpect(MockMvcResultMatchers.cookie().maxAge("anon_token", 0))
 
         Assertions.assertThat(refreshTokenSessionRepository.count()).isEqualTo(1)
     }

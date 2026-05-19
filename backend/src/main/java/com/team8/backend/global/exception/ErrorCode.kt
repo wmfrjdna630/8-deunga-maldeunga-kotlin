@@ -46,6 +46,14 @@ enum class ErrorCode(
     PAYMENT_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "400-26", "실제 결제 금액이 주문 금액과 일치하지 않습니다."),
     PORTONE_ERROR(HttpStatus.BAD_REQUEST, "400-27", "포트원 결제 검증 중 오류가 발생했습니다."),
 
+    // ANONYMOUS
+    ANONYMOUS_TOKEN_NOT_FOUND(HttpStatus.UNAUTHORIZED, "401-5", "익명 사용자 토큰이 존재하지 않습니다."),
+    INVALID_ANONYMOUS_TOKEN(HttpStatus.UNAUTHORIZED, "401-6", "유효하지 않은 익명 사용자 토큰입니다."),
+    ANONYMOUS_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "401-7", "만료된 익명 사용자 토큰입니다."),
+    ANONYMOUS_TOKEN_CREATION_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-1", "익명 사용자 토큰 생성 요청이 너무 많습니다."),
+    ANONYMOUS_REQUEST_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-2", "요청 횟수를 초과했습니다."),
+    ANONYMOUS_SSE_CONNECTION_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-3", "SSE 연결 가능 개수를 초과했습니다."),
+
     // BID
     BID_TOO_LOW(HttpStatus.BAD_REQUEST, "400-10", "입찰 금액이 너무 낮습니다."),
     INVALID_BID_UNIT(HttpStatus.BAD_REQUEST, "400-11", "최소 입찰 단위를 지켜주세요."),

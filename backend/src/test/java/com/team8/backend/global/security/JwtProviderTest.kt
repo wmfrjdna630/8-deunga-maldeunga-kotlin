@@ -95,18 +95,17 @@ internal class JwtProviderTest {
         val token = jwtProvider.generateToken(createAuthentication())
 
         val authentication = jwtProvider.getAuthentication(token)
-        val userDetails = authentication.getPrincipal() as CustomUserDetails?
+        val userDetails = authentication.principal as CustomUserDetails?
 
-        Assertions.assertThat(userDetails!!.getUsername()).isEqualTo("test@example.com")
+        Assertions.assertThat(userDetails!!.username).isEqualTo("test@example.com")
         Assertions.assertThat(userDetails.userId).isEqualTo(1L)
-        Assertions.assertThat(userDetails.getAuthorities()).hasSize(1)
+        Assertions.assertThat(userDetails.authorities).hasSize(1)
         Assertions
             .assertThat(
-                userDetails
-                    .getAuthorities()
+                userDetails.authorities
                     .iterator()
                     .next()
-                    .getAuthority(),
+                    .authority,
             ).isEqualTo("ROLE_USER")
     }
 

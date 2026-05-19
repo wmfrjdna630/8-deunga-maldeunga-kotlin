@@ -48,6 +48,7 @@ class UserController(
         response: HttpServletResponse,
     ): ApiResponse<LoginResponse> {
         val tokens = userService.login(request.email, request.password, tokenMetadata(httpRequest))
+        cookieProvider.clearHttpOnlyCookie(response, "anon_token")
         cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken)
         return ApiResponse.success(LoginResponse(tokens.accessToken))
     }
