@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { ApiResponse } from "@/types/api";
+import type { ApiResponse, PageResponse } from "@/types/api";
 import type { OrderResponse } from "@/types/order";
 
 export type OrderHistoryRole = "BUYER" | "SELLER";
@@ -13,12 +13,16 @@ export async function getOrder(orderId: number): Promise<OrderResponse> {
 export async function getMyOrders(
   role: OrderHistoryRole,
   filter: OrderHistoryFilter,
-): Promise<OrderResponse[]> {
+  page = 0,
+  size = 10,
+): Promise<PageResponse<OrderResponse>> {
   const params = new URLSearchParams({
     role,
     filter,
+    page: String(page),
+    size: String(size),
   });
-  const res = await apiFetch.get<ApiResponse<OrderResponse[]>>(
+  const res = await apiFetch.get<ApiResponse<PageResponse<OrderResponse>>>(
     `/api/orders/me?${params.toString()}`,
   );
   return res.result;

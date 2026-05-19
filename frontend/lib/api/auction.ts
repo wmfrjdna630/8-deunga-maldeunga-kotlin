@@ -1,6 +1,6 @@
 import { apiFetch } from "./client";
 import { tokenManager } from "../auth/tokenManager"; // 💡 토큰 매니저 임포트 추가
-import type { ApiResponse, Page } from "@/types/api";
+import type { ApiResponse, Page, PageResponse } from "@/types/api";
 import type { AuctionResponse } from "@/types/auction";
 import type { AuctionFormValues } from "../validations/auctionSchema";
 
@@ -43,9 +43,16 @@ export async function getAuction(auctionId: number): Promise<AuctionResponse> {
   return res.result;
 }
 
-export async function getMyAuctions(): Promise<AuctionResponse[]> {
-  const res = await apiFetch.get<ApiResponse<AuctionResponse[]>>(
-    "/api/auctions/me",
+export async function getMyAuctions(
+  page = 0,
+  size = 10,
+): Promise<PageResponse<AuctionResponse>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  const res = await apiFetch.get<ApiResponse<PageResponse<AuctionResponse>>>(
+    `/api/auctions/me?${params.toString()}`,
   );
   return res.result;
 }
