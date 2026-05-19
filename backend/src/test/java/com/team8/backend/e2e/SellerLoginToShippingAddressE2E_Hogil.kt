@@ -1,4 +1,4 @@
 package com.team8.backend.e2e
 
-class SellerLoginToShippingAddressE2E_Hogil {
-}
+@Suppress("ktlint:standard:class-naming")
+class SellerLoginToShippingAddressE2E_Hogil

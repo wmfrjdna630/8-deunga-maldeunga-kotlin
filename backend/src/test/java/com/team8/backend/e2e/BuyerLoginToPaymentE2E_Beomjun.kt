@@ -1,4 +1,4 @@
 package com.team8.backend.e2e
 
-class BuyerLoginToPaymentE2E_Beomjun {
-}
+@Suppress("ktlint:standard:class-naming")
+class BuyerLoginToPaymentE2E_Beomjun
