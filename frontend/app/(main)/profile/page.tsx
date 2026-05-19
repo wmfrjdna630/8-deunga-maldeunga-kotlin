@@ -31,12 +31,19 @@ import { useMyAuctions } from "@/lib/hooks/useAuctions";
 import { formatDate } from "@/lib/utils/formatDate";
 import { resolveImageUrl } from "@/lib/utils/resolveImageUrl";
 import { ApiError } from "@/types/api";
+import type { PageResponse } from "@/types/api";
 import type { AuctionResponse } from "@/types/auction";
 import type { MyBidResponse } from "@/types/bid";
 import type { OrderResponse } from "@/types/order";
 
 // ─── 주문 목록 서브 컴포넌트 ──────────────────────────────────────
 type HistoryTab = "purchase" | "sales";
+const MY_PAGE_SIZE = 10;
+type HistoryPage = Pick<
+  PageResponse<unknown>,
+  "page" | "totalPages" | "hasNext" | "hasPrevious"
+>;
+
 type HistoryItem =
   | { type: "order"; order: OrderResponse }
   | { type: "bid"; bid: MyBidResponse }
@@ -47,6 +54,8 @@ interface HistoryListProps {
   filter: OrderFilter;
   onFilterChange: (f: OrderFilter) => void;
   emptyMessages: Record<OrderFilter, string>;
+  pageData?: HistoryPage;
+  onPageChange: (page: number) => void;
   isLoading?: boolean;
   isError?: boolean;
 }
@@ -56,6 +65,8 @@ function HistoryList({
   filter,
   onFilterChange,
   emptyMessages,
+  pageData,
+  onPageChange,
   isLoading,
   isError,
 }: HistoryListProps) {
@@ -75,6 +86,43 @@ function HistoryList({
           ))}
         </div>
       )}
+      <PaginationControls pageData={pageData} onPageChange={onPageChange} />
+    </div>
+  );
+}
+
+function PaginationControls({
+  pageData,
+  onPageChange,
+}: {
+  pageData?: HistoryPage;
+  onPageChange: (page: number) => void;
+}) {
+  if (!pageData || pageData.totalPages <= 1) return null;
+
+  return (
+    <div className="flex items-center justify-center gap-3 pt-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={!pageData.hasPrevious}
+        onClick={() => onPageChange(pageData.page - 1)}
+      >
+        이전
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        {pageData.page + 1} / {pageData.totalPages}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={!pageData.hasNext}
+        onClick={() => onPageChange(pageData.page + 1)}
+      >
+        다음
+      </Button>
     </div>
   );
 }
@@ -194,34 +242,53 @@ export default function ProfilePage() {
   const [historyTab, setHistoryTab] = useState<HistoryTab>("purchase");
   const [purchaseFilter, setPurchaseFilter] = useState<OrderFilter>("bidding");
   const [salesFilter, setSalesFilter] = useState<OrderFilter>("bidding");
+  const myPageSize = MY_PAGE_SIZE;
+  const [purchaseBiddingPage, setPurchaseBiddingPage] = useState(0);
+  const [purchaseOngoingPage, setPurchaseOngoingPage] = useState(0);
+  const [purchaseDonePage, setPurchaseDonePage] = useState(0);
+  const [salesBiddingPage, setSalesBiddingPage] = useState(0);
+  const [salesOngoingPage, setSalesOngoingPage] = useState(0);
+  const [salesDonePage, setSalesDonePage] = useState(0);
 
   const { data: me, isLoading, isError } = useMe();
   const applyMembership = useApplyMembership();
   const purchaseBids = useMyBids(
     isLoggedIn && historyTab === "purchase" && purchaseFilter === "bidding",
+    purchaseBiddingPage,
+    myPageSize,
   );
   const purchaseOngoingOrders = useMyOrders(
     "BUYER",
     "ONGOING",
     isLoggedIn && historyTab === "purchase" && purchaseFilter === "ongoing",
+    purchaseOngoingPage,
+    myPageSize,
   );
   const purchaseDoneOrders = useMyOrders(
     "BUYER",
     "COMPLETED",
     isLoggedIn && historyTab === "purchase" && purchaseFilter === "done",
+    purchaseDonePage,
+    myPageSize,
   );
   const salesAuctions = useMyAuctions(
     isLoggedIn && historyTab === "sales" && salesFilter === "bidding",
+    salesBiddingPage,
+    myPageSize,
   );
   const salesOngoingOrders = useMyOrders(
     "SELLER",
     "ONGOING",
     isLoggedIn && historyTab === "sales" && salesFilter === "ongoing",
+    salesOngoingPage,
+    myPageSize,
   );
   const salesDoneOrders = useMyOrders(
     "SELLER",
     "COMPLETED",
     isLoggedIn && historyTab === "sales" && salesFilter === "done",
+    salesDonePage,
+    myPageSize,
   );
 
   useEffect(() => {
@@ -254,30 +321,76 @@ export default function ProfilePage() {
     }
   };
 
+  const resetPurchasePage = (filter: OrderFilter) => {
+    if (filter === "bidding") setPurchaseBiddingPage(0);
+    if (filter === "ongoing") setPurchaseOngoingPage(0);
+    if (filter === "done") setPurchaseDonePage(0);
+  };
+
+  const resetSalesPage = (filter: OrderFilter) => {
+    if (filter === "bidding") setSalesBiddingPage(0);
+    if (filter === "ongoing") setSalesOngoingPage(0);
+    if (filter === "done") setSalesDonePage(0);
+  };
+
+  const handleHistoryTabChange = (value: string) => {
+    const nextTab = value as HistoryTab;
+    setHistoryTab(nextTab);
+    if (nextTab === "purchase") {
+      resetPurchasePage(purchaseFilter);
+    } else {
+      resetSalesPage(salesFilter);
+    }
+  };
+
+  const handlePurchaseFilterChange = (filter: OrderFilter) => {
+    setPurchaseFilter(filter);
+    resetPurchasePage(filter);
+  };
+
+  const handleSalesFilterChange = (filter: OrderFilter) => {
+    setSalesFilter(filter);
+    resetSalesPage(filter);
+  };
+
   const purchaseItems: HistoryItem[] =
     purchaseFilter === "bidding"
-      ? (purchaseBids.data ?? []).map((bid) => ({ type: "bid", bid }))
+      ? (purchaseBids.data?.content ?? []).map((bid) => ({ type: "bid", bid }))
       : purchaseFilter === "ongoing"
-        ? (purchaseOngoingOrders.data ?? []).map((order) => ({ type: "order", order }))
-        : (purchaseDoneOrders.data ?? []).map((order) => ({ type: "order", order }));
+        ? (purchaseOngoingOrders.data?.content ?? []).map((order) => ({ type: "order", order }))
+        : (purchaseDoneOrders.data?.content ?? []).map((order) => ({ type: "order", order }));
   const salesItems: HistoryItem[] =
     salesFilter === "bidding"
-      ? (salesAuctions.data ?? []).map((auction) => ({ type: "auction", auction }))
+      ? (salesAuctions.data?.content ?? []).map((auction) => ({ type: "auction", auction }))
       : salesFilter === "ongoing"
-        ? (salesOngoingOrders.data ?? []).map((order) => ({ type: "order", order }))
-        : (salesDoneOrders.data ?? []).map((order) => ({ type: "order", order }));
+        ? (salesOngoingOrders.data?.content ?? []).map((order) => ({ type: "order", order }))
+        : (salesDoneOrders.data?.content ?? []).map((order) => ({ type: "order", order }));
   const purchaseHistoryState =
     purchaseFilter === "bidding"
       ? purchaseBids
       : purchaseFilter === "ongoing"
         ? purchaseOngoingOrders
         : purchaseDoneOrders;
+  const purchasePageData = purchaseHistoryState.data;
+  const handlePurchasePageChange =
+    purchaseFilter === "bidding"
+      ? setPurchaseBiddingPage
+      : purchaseFilter === "ongoing"
+        ? setPurchaseOngoingPage
+        : setPurchaseDonePage;
   const salesHistoryState =
     salesFilter === "bidding"
       ? salesAuctions
       : salesFilter === "ongoing"
         ? salesOngoingOrders
         : salesDoneOrders;
+  const salesPageData = salesHistoryState.data;
+  const handleSalesPageChange =
+    salesFilter === "bidding"
+      ? setSalesBiddingPage
+      : salesFilter === "ongoing"
+        ? setSalesOngoingPage
+        : setSalesDonePage;
   const isSeller = me?.permissions.includes("SELLER")
   const canApplyMembership = !isSeller && me?.role !== "ROLE_ADMIN";
 
@@ -339,7 +452,7 @@ export default function ProfilePage() {
       <Separator />
 
       {/* ── 구매/판매 내역 탭 ── */}
-      <Tabs value={historyTab} onValueChange={(v) => setHistoryTab(v as HistoryTab)}>
+      <Tabs value={historyTab} onValueChange={handleHistoryTabChange}>
         <TabsList className="w-full max-w-xs">
           <TabsTrigger value="purchase" className="flex-1">구매내역</TabsTrigger>
           <TabsTrigger value="sales" className="flex-1">판매내역</TabsTrigger>
@@ -350,7 +463,9 @@ export default function ProfilePage() {
           <HistoryList
             items={purchaseItems}
             filter={purchaseFilter}
-            onFilterChange={setPurchaseFilter}
+            onFilterChange={handlePurchaseFilterChange}
+            pageData={purchasePageData}
+            onPageChange={handlePurchasePageChange}
             isLoading={purchaseHistoryState.isLoading}
             isError={purchaseHistoryState.isError}
             emptyMessages={{
@@ -366,7 +481,9 @@ export default function ProfilePage() {
           <HistoryList
             items={salesItems}
             filter={salesFilter}
-            onFilterChange={setSalesFilter}
+            onFilterChange={handleSalesFilterChange}
+            pageData={salesPageData}
+            onPageChange={handleSalesPageChange}
             isLoading={salesHistoryState.isLoading}
             isError={salesHistoryState.isError}
             emptyMessages={{
