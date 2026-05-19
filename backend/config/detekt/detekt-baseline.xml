@@ -1,0 +1,116 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionNaming:AuctionRepository.kt:AuctionRepository$fun findAllBySeller_UserIdAndDeletedAtIsNullOrderByStartedAtDescAuctionIdDesc: Page&lt;Auction&gt;</ID>
+    <ID>FunctionNaming:AuctionRepository.kt:AuctionRepository$fun findByAuctionIdAndSeller_UserIdAndDeletedAtIsNull: Auction?</ID>
+    <ID>FunctionNaming:MembershipApplicationRepository.kt:MembershipApplicationRepository$fun existsByUser_UserIdAndStatus: Boolean</ID>
+    <ID>FunctionNaming:OAuthAccountRepository.kt:OAuthAccountRepository$fun existsByUser_UserIdAndProvider: Boolean</ID>
+    <ID>FunctionNaming:OrderRepository.kt:OrderRepository$@Query( value = """ SELECT o FROM Order o JOIN FETCH o.auction WHERE o.bidder.userId = :userId AND o.status IN :statuses ORDER BY o.createdAt DESC """, countQuery = """ SELECT COUNT(o) FROM Order o WHERE o.bidder.userId = :userId AND o.status IN :statuses """, ) fun findAllByBidder_UserIdAndStatusInOrderByCreatedAtDesc: Page&lt;Order&gt;</ID>
+    <ID>FunctionNaming:OrderRepository.kt:OrderRepository$@Query( value = """ SELECT o FROM Order o JOIN FETCH o.auction WHERE o.bidder.userId = :userId ORDER BY o.createdAt DESC """, countQuery = """ SELECT COUNT(o) FROM Order o WHERE o.bidder.userId = :userId """, ) fun findAllByBidder_UserIdOrderByCreatedAtDesc: Page&lt;Order&gt;</ID>
+    <ID>FunctionNaming:OrderRepository.kt:OrderRepository$@Query( value = """ SELECT o FROM Order o JOIN FETCH o.auction WHERE o.seller.userId = :userId AND o.status IN :statuses ORDER BY o.createdAt DESC """, countQuery = """ SELECT COUNT(o) FROM Order o WHERE o.seller.userId = :userId AND o.status IN :statuses """, ) fun findAllBySeller_UserIdAndStatusInOrderByCreatedAtDesc: Page&lt;Order&gt;</ID>
+    <ID>FunctionNaming:OrderRepository.kt:OrderRepository$@Query( value = """ SELECT o FROM Order o JOIN FETCH o.auction WHERE o.seller.userId = :userId ORDER BY o.createdAt DESC """, countQuery = """ SELECT COUNT(o) FROM Order o WHERE o.seller.userId = :userId """, ) fun findAllBySeller_UserIdOrderByCreatedAtDesc: Page&lt;Order&gt;</ID>
+    <ID>LongMethod:DataInitializer.kt:DataInitializer$@Transactional override fun run</ID>
+    <ID>LoopWithTooManyJumpStatements:AuctionScheduler.kt:AuctionScheduler$for</ID>
+    <ID>LoopWithTooManyJumpStatements:AuctionScheduler.kt:AuctionScheduler$while</ID>
+    <ID>MagicNumber:AnonymousRateLimitService.kt:AnonymousRateLimitService$20</ID>
+    <ID>MagicNumber:AnonymousService.kt:AnonymousService$14</ID>
+    <ID>MagicNumber:AnonymousService.kt:AnonymousService$24</ID>
+    <ID>MagicNumber:AnonymousService.kt:AnonymousService$60</ID>
+    <ID>MagicNumber:AnonymousTokenProvider.kt:AnonymousTokenProvider$1000L</ID>
+    <ID>MagicNumber:AnonymousTokenProvider.kt:AnonymousTokenProvider$14</ID>
+    <ID>MagicNumber:AnonymousTokenProvider.kt:AnonymousTokenProvider$24</ID>
+    <ID>MagicNumber:AnonymousTokenProvider.kt:AnonymousTokenProvider$60</ID>
+    <ID>MagicNumber:AuctionScheduler.kt:AuctionScheduler$100</ID>
+    <ID>MagicNumber:AuctionScheduler.kt:AuctionScheduler$100L</ID>
+    <ID>MagicNumber:AuctionScheduler.kt:AuctionScheduler$3</ID>
+    <ID>MagicNumber:AuctionValidator.kt:AuctionValidator$100</ID>
+    <ID>MagicNumber:BidService.kt:BidService$5</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$10</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$10000</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$1000000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$11</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$1100000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$12</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$1200000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$13</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$1300000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$15</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$150000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$20</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$200000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$2026</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$28</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$3</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$30</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$300000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$4</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$5</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$5000</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$50000</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$500000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$510000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$6</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$600000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$650000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$700000L</ID>
+    <ID>MagicNumber:DataInitializer.kt:DataInitializer$750000L</ID>
+    <ID>MagicNumber:JwtAuthenticationFilter.kt:JwtAuthenticationFilter$7</ID>
+    <ID>MagicNumber:JwtProvider.kt:JwtProvider$1000L</ID>
+    <ID>MagicNumber:K6DataInitializer.kt:K6DataInitializer$10</ID>
+    <ID>MagicNumber:K6DataInitializer.kt:K6DataInitializer$1000</ID>
+    <ID>MagicNumber:K6DataInitializer.kt:K6DataInitializer$10000L</ID>
+    <ID>MagicNumber:K6DataInitializer.kt:K6DataInitializer$20</ID>
+    <ID>MagicNumber:K6DataInitializer.kt:K6DataInitializer$48</ID>
+    <ID>MagicNumber:OAuthService.kt:OAuthService$8</ID>
+    <ID>MagicNumber:Order.kt:Order$48</ID>
+    <ID>MagicNumber:Order.kt:Order$72</ID>
+    <ID>MagicNumber:PaymentAddressStrategy.kt:PaymentAddressStrategy$4</ID>
+    <ID>MagicNumber:PaymentDeadlineStrategy.kt:PaymentDeadlineStrategy$3</ID>
+    <ID>MagicNumber:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$3</ID>
+    <ID>MagicNumber:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$4</ID>
+    <ID>MagicNumber:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$5</ID>
+    <ID>MagicNumber:ShippingAddressStrategy.kt:ShippingAddressStrategy$4</ID>
+    <ID>MagicNumber:ShippingDeadlineStrategy.kt:ShippingDeadlineStrategy$3</ID>
+    <ID>ReturnCount:CustomOAuth2UserService.kt:CustomOAuth2UserService$private fun status: OAuthLoginStatus</ID>
+    <ID>ReturnCount:JwtAuthenticationFilter.kt:JwtAuthenticationFilter$@Throws(ServletException::class, IOException::class) override fun doFilterInternal</ID>
+    <ID>ReturnCount:JwtProvider.kt:JwtProvider$fun validateToken: Boolean</ID>
+    <ID>ReturnCount:OAuth2AuthenticationSuccessHandler.kt:OAuth2AuthenticationSuccessHandler$@Throws(IOException::class, ServletException::class) override fun onAuthenticationSuccess</ID>
+    <ID>ReturnCount:OAuthLinkCookieService.kt:OAuthLinkCookieService$fun get: LinkRequest?</ID>
+    <ID>ReturnCount:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$private fun findCachedByJti: RefreshTokenRecord?</ID>
+    <ID>ReturnCount:WebSocketConnectionInterceptor.kt:WebSocketConnectionInterceptor$override fun beforeHandshake: Boolean</ID>
+    <ID>ReturnCount:WebSocketDisconnectListener.kt:WebSocketDisconnectListener$@EventListener fun handleDisconnect</ID>
+    <ID>SwallowedException:AnonymousTokenProvider.kt:AnonymousTokenProvider$e: Exception</ID>
+    <ID>SwallowedException:AuctionController.kt:AuctionController$e: IOException</ID>
+    <ID>SwallowedException:AuctionScheduler.kt:AuctionScheduler$e: OptimisticLockingFailureException</ID>
+    <ID>SwallowedException:BidService.kt:BidService$e: Exception</ID>
+    <ID>SwallowedException:JwtProvider.kt:JwtProvider$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:JwtProvider.kt:JwtProvider$e: JwtException</ID>
+    <ID>SwallowedException:LocalImageService.kt:LocalImageService$e: IOException</ID>
+    <ID>SwallowedException:OAuthLinkCookieService.kt:OAuthLinkCookieService$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$e: RedisConnectionFailureException</ID>
+    <ID>SwallowedException:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$e: RuntimeException</ID>
+    <ID>SwallowedException:S3ImageService.kt:S3ImageService$e: Exception</ID>
+    <ID>SwallowedException:S3ImageService.kt:S3ImageService$e: IllegalArgumentException</ID>
+    <ID>ThrowsCount:BidService.kt:BidService$@Transactional fun createBid: BidResponse</ID>
+    <ID>ThrowsCount:BidService.kt:BidService$@Transactional fun createBidAtomic: BidResponse</ID>
+    <ID>ThrowsCount:BidService.kt:BidService$private fun validateBid</ID>
+    <ID>ThrowsCount:OAuthLinkCookieService.kt:OAuthLinkCookieService$private fun parse: LinkRequest</ID>
+    <ID>ThrowsCount:PortOneService.kt:PortOneService$fun getPaymentInfo: Map&lt;String, Any?&gt;</ID>
+    <ID>ThrowsCount:S3ImageService.kt:S3ImageService$override fun delete</ID>
+    <ID>ThrowsCount:UserService.kt:UserService$@Transactional fun refresh: TokenPair</ID>
+    <ID>TooGenericExceptionCaught:AnonymousTokenProvider.kt:AnonymousTokenProvider$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AuctionScheduler.kt:AuctionScheduler$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BidService.kt:BidService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OrderController.kt:OrderController$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PortOneService.kt:PortOneService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:S3ImageService.kt:S3ImageService$e: Exception</ID>
+    <ID>TooGenericExceptionThrown:OrderController.kt:OrderController$throw RuntimeException("Webhook retry requested")</ID>
+    <ID>TooManyFunctions:RedisBackedRefreshTokenStore.kt:RedisBackedRefreshTokenStore : RefreshTokenStore</ID>
+    <ID>UnusedParameter:GlobalExceptionHandler.kt:GlobalExceptionHandler$e: AccessDeniedException</ID>
+    <ID>UnusedParameter:GlobalExceptionHandler.kt:GlobalExceptionHandler$e: MethodArgumentTypeMismatchException</ID>
+    <ID>UnusedParameter:GlobalExceptionHandler.kt:GlobalExceptionHandler$e: MissingRequestCookieException</ID>
+    <ID>UnusedParameter:MembershipApplicationService.kt:MembershipApplicationService$userDetails: CustomUserDetails</ID>
+  </CurrentIssues>
+</SmellBaseline>

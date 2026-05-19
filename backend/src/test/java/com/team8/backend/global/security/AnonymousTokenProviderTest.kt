@@ -100,7 +100,8 @@ class AnonymousTokenProviderTest {
         val token = provider.createAnonymousToken()
 
         // 마지막 문자 변조
-        val tamperedToken = token.dropLast(1) + "x"
+        val replacement = if (token.last() == 'x') "y" else "x"
+        val tamperedToken = token.dropLast(1) + replacement
 
         // 검증 실패 확인
         assertThat(provider.validate(tamperedToken)).isFalse()

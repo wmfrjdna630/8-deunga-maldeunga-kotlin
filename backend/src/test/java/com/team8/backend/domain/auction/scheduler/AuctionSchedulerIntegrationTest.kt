@@ -7,6 +7,7 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import jakarta.persistence.EntityManager
 import java.time.LocalDateTime
 import org.assertj.core.api.AssertionsForClassTypes
@@ -22,6 +23,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition
 @SpringBootTest
 @ActiveProfiles("test")
 internal class AuctionSchedulerIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var auctionScheduler: AuctionScheduler
 
@@ -45,9 +49,7 @@ internal class AuctionSchedulerIntegrationTest {
         em.clear()
 
         val status = tm.getTransaction(DefaultTransactionDefinition())
-        orderRepository.deleteAllInBatch()
-        auctionRepository.deleteAllInBatch()
-        userRepository.deleteAllInBatch()
+        databaseCleaner.clean()
         tm.commit(status)
     }
 

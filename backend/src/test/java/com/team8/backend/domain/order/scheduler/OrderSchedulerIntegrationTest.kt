@@ -8,6 +8,7 @@ import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import jakarta.persistence.EntityManager
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
@@ -23,6 +24,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition
 @SpringBootTest
 @ActiveProfiles("test")
 internal class OrderSchedulerIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var orderScheduler: OrderScheduler
 
@@ -46,11 +50,7 @@ internal class OrderSchedulerIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        val deleteStatus = tm.getTransaction(DefaultTransactionDefinition())
-        orderRepository.deleteAllInBatch()
-        auctionRepository.deleteAllInBatch()
-        userRepository.deleteAllInBatch()
-        tm.commit(deleteStatus)
+        databaseCleaner.clean()
 
         // 2. 기본 사용자 데이터 생성 및 물리 커밋
         val createStatus = tm.getTransaction(DefaultTransactionDefinition())

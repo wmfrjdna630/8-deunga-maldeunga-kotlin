@@ -13,6 +13,7 @@ import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -30,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class MembershipApplicationServiceIntegrationTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var membershipApplicationService: MembershipApplicationService
 
     @Autowired
@@ -45,8 +49,7 @@ class MembershipApplicationServiceIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        membershipApplicationRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         user = userRepository.save(User.create("membership-user@test.com", "pw", "user", "Seoul"))
         admin = userRepository.save(User.createAdmin("membership-admin@test.com", "pw", "admin", "Seoul"))

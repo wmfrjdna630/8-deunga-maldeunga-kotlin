@@ -11,6 +11,7 @@ import com.team8.backend.domain.user.dto.response.LoginResponse
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import kotlin.test.Test
 import org.junit.jupiter.api.BeforeEach
@@ -31,6 +32,7 @@ class SellerLoginToShippingAddressE2E(
     @Autowired private val auctionRepository: AuctionRepository,
     @Autowired private val orderRepository: OrderRepository,
     @Autowired private val passwordEncoder: PasswordEncoder,
+    @Autowired private val databaseCleaner: DatabaseCleaner,
 ) {
     private lateinit var user: User
     private lateinit var auction: Auction
@@ -38,9 +40,7 @@ class SellerLoginToShippingAddressE2E(
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         user =
             userRepository.save(

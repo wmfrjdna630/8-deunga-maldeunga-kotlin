@@ -11,6 +11,7 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -26,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional
 @ActiveProfiles("test")
 @Transactional
 class OrderServiceIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var orderService: OrderService
 
@@ -44,9 +48,7 @@ class OrderServiceIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller = userRepository.save(create("s1@t.com", "pw", "판매자", "주소"))
         bidder = userRepository.save(create("b1@t.com", "pw", "낙찰자", "주소"))

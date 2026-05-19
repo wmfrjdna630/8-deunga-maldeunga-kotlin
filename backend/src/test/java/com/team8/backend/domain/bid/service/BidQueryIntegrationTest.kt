@@ -11,6 +11,7 @@ import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -26,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional
 @ActiveProfiles("test")
 @Transactional
 class BidQueryIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired private lateinit var bidService: BidService
 
     @Autowired private lateinit var bidRepository: BidRepository
@@ -43,9 +47,7 @@ class BidQueryIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        bidRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val seller = userRepository.save(create("bid-query-seller@test.com", "pw", "seller", "Seoul"))
         buyer = userRepository.save(create("bid-query-buyer@test.com", "pw", "buyer", "Seoul"))

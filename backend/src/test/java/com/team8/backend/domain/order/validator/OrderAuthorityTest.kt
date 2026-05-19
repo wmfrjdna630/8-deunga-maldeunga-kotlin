@@ -1,6 +1,9 @@
-package com.team8.backend.domain.order.validator.authority
+package com.team8.backend.domain.order.validator
 
 import com.team8.backend.domain.order.entity.Order
+import com.team8.backend.domain.order.validator.authority.BuyerAuthorityValidator
+import com.team8.backend.domain.order.validator.authority.OrderParticipantAuthorityValidator
+import com.team8.backend.domain.order.validator.authority.SellerAuthorityValidator
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import org.assertj.core.api.Assertions.assertThatThrownBy

@@ -9,6 +9,7 @@ import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.order.service.PortOneService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -26,6 +27,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 @SpringBootTest
 @ActiveProfiles("test")
 class OrderConcurrencyIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var orderFacade: OrderFacade
 
@@ -46,9 +50,7 @@ class OrderConcurrencyIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val s = userRepository.save(User.create("s_c@t.com", "p", "S", "A"))
         val b = userRepository.save(User.create("b_c@t.com", "p", "B", "A"))

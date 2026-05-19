@@ -13,6 +13,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.entity.UserPermission
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -30,6 +31,9 @@ import org.springframework.test.context.ActiveProfiles
 @SpringBootTest
 @ActiveProfiles("test")
 internal class AuctionSchedulerConcurrencyTest2 {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var auctionService: AuctionService
 
@@ -65,10 +69,7 @@ internal class AuctionSchedulerConcurrencyTest2 {
 
     @AfterEach
     fun tearDown() {
-        bidRepository.deleteAll()
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
     }
 
     @Test

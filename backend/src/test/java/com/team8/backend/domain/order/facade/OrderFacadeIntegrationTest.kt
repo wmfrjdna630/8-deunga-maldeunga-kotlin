@@ -11,6 +11,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -26,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional
 @ActiveProfiles("test")
 @Transactional
 class OrderFacadeIntegrationTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var orderFacade: OrderFacade
 
@@ -43,9 +47,7 @@ class OrderFacadeIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val seller = userRepository.save(User.create("s_f@t.com", "p", "S", "A"))
         val buyer = userRepository.save(User.create("b_f@t.com", "p", "B", "A"))

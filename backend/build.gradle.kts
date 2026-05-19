@@ -1,3 +1,6 @@
+import dev.detekt.gradle.Detekt
+import org.jlleitschuh.gradle.ktlint.reporter.ReporterType
+
 plugins {
     java
     kotlin("jvm") version "2.3.0"
@@ -8,6 +11,7 @@ plugins {
     id("org.springframework.boot") version "4.0.5"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("dev.detekt") version ("2.0.0-alpha.2")
 }
 
 group = "com.team8"
@@ -85,12 +89,27 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-tasks.register("ktlintFormatAndCheck") {
-    dependsOn("ktlintFormat")
-    finalizedBy("ktlintCheck")
+detekt {
+    // 프로젝트 루트의 config/detekt/detekt.yml 파일을 인식하도록 설정
+    config.setFrom("$rootDir/config/detekt/detekt.yml")
+
+    baseline = file("$rootDir/config/detekt/detekt-baseline.xml")
+
+    source.setFrom("src/main/java")
 }
 
-// 빌드(build) 태스크가 시작되기 전에 무조건 포맷+검사를 먼저 실행하도록 설정
-tasks.named("build") {
-    dependsOn("ktlintFormatAndCheck")
+ktlint {
+    reporters {
+        reporter(ReporterType.CHECKSTYLE)
+    }
+}
+
+// v2 규격에 맞춘 리포트 활성화 설정 (tasks.withType 사용)
+tasks.withType<Detekt>().configureEach {
+    reports {
+        checkstyle.required.set(true)
+        html.required.set(false)
+        sarif.required.set(false)
+        markdown.required.set(false)
+    }
 }

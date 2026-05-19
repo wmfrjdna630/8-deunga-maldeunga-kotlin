@@ -10,6 +10,7 @@ import com.team8.backend.domain.bid.service.BidService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -28,6 +29,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition
 @SpringBootTest
 @ActiveProfiles("test")
 internal class AuctionSchedulerConcurrencyTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var auctionFacade: AuctionFacade
 
@@ -128,10 +132,6 @@ internal class AuctionSchedulerConcurrencyTest {
     }
 
     private fun clearDatabase() {
-        val status = tm.getTransaction(DefaultTransactionDefinition())
-        bidRepository.deleteAllInBatch()
-        auctionRepository.deleteAllInBatch()
-        userRepository.deleteAllInBatch()
-        tm.commit(status)
+        databaseCleaner.clean()
     }
 }

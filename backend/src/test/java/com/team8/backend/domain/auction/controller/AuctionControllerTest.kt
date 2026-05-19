@@ -6,6 +6,7 @@ import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.UserPermission
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.everyItem
@@ -33,6 +34,9 @@ import org.springframework.web.context.WebApplicationContext
 @ActiveProfiles("test")
 @Transactional
 internal class AuctionControllerTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     companion object {
         private val NOW = LocalDateTime.now()
     }
@@ -46,8 +50,7 @@ internal class AuctionControllerTest {
 
     @BeforeEach
     fun setUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         mockMvc =
             MockMvcBuilders

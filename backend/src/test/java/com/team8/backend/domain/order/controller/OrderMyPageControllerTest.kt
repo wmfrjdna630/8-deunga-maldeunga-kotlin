@@ -10,6 +10,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.security.CustomUserDetails
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.UUID
 import org.hamcrest.Matchers.`is`
@@ -33,6 +34,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class OrderMyPageControllerTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var mockMvc: MockMvc
 
     @Autowired
@@ -49,9 +53,7 @@ class OrderMyPageControllerTest {
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         currentUser = userRepository.save(User.create("order-controller-current@test.com", "pw", "current", "Seoul"))
         val otherBuyer =

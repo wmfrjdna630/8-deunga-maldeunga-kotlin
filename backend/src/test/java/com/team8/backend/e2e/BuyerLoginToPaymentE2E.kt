@@ -14,6 +14,7 @@ import com.team8.backend.domain.user.dto.response.LoginResponse
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -40,6 +41,7 @@ class BuyerLoginToPaymentE2E(
     @Autowired private val auctionRepository: AuctionRepository,
     @Autowired private val orderRepository: OrderRepository,
     @Autowired private val passwordEncoder: PasswordEncoder,
+    @Autowired private val databaseCleaner: DatabaseCleaner,
 ) {
     @MockitoBean
     private lateinit var portOneService: PortOneService
@@ -50,9 +52,7 @@ class BuyerLoginToPaymentE2E(
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val encodedPassword = passwordEncoder.encode(rawPassword)!!
         val seller = userRepository.save(User.create(sellerEmail, encodedPassword, "판매자", "서울"))

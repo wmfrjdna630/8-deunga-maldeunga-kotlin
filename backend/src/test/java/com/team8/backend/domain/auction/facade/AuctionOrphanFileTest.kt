@@ -10,6 +10,7 @@ import com.team8.backend.domain.auction.service.AuctionDomainService
 import com.team8.backend.domain.auction.service.ImageService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -34,6 +35,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 @SpringBootTest
 @ActiveProfiles("test")
 internal class AuctionOrphanFileTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired private lateinit var auctionFacade: AuctionFacade
 
     @Autowired private lateinit var auctionRepository: AuctionRepository
@@ -49,8 +53,7 @@ internal class AuctionOrphanFileTest {
 
     @BeforeEach
     fun cleanUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val path = Path.of(uploadDir)
         if (Files.exists(path)) {

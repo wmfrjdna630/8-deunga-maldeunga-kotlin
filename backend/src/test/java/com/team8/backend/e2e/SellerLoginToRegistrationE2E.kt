@@ -1,12 +1,12 @@
 package com.team8.backend.e2e
 
-import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.auction.service.ImageService
 import com.team8.backend.domain.user.dto.request.LoginRequest
 import com.team8.backend.domain.user.dto.response.LoginResponse
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import kotlin.test.Test
 import org.assertj.core.api.Assertions.assertThat
@@ -30,8 +30,8 @@ import org.springframework.test.web.servlet.client.RestTestClient
 class SellerLoginToRegistrationE2E(
     @Autowired private val restTestClient: RestTestClient,
     @Autowired private val userRepository: UserRepository,
-    @Autowired private val auctionRepository: AuctionRepository,
     @Autowired private val passwordEncoder: PasswordEncoder,
+    @Autowired private val databaseCleaner: DatabaseCleaner,
 ) {
     @MockitoBean
     private lateinit var imageService: ImageService
@@ -41,8 +41,7 @@ class SellerLoginToRegistrationE2E(
 
     @BeforeEach
     fun setUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller =
             userRepository.save(

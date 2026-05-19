@@ -8,6 +8,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -25,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class AuctionMyPageIntegrationTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var auctionService: AuctionService
 
     @Autowired
@@ -40,8 +44,7 @@ class AuctionMyPageIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller = userRepository.save(User.create("auction-my-seller@test.com", "pw", "seller", "Seoul"))
         val otherSeller = userRepository.save(User.create("auction-my-other@test.com", "pw", "other", "Seoul"))

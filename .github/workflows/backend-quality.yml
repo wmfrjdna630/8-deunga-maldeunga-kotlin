@@ -1,0 +1,79 @@
+name: Backend Quality
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+  push:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  quality:
+    name: Backend quality
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up reviewdog
+        uses: reviewdog/action-setup@v1
+
+      - name: Run ktlint
+        id: ktlint
+        continue-on-error: true
+        run: ./gradlew ktlintCheck
+
+      - name: Run detekt
+        id: detekt
+        continue-on-error: true
+        run: ./gradlew detekt
+
+      - name: Report ktlint with reviewdog
+        if: ${{ github.event_name == 'pull_request' && always() }}
+        working-directory: .
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          find backend/build/reports/ktlint -name '*.xml' -print0 | while IFS= read -r -d '' report; do
+            perl -pe 'BEGIN { $root = quotemeta "$ENV{GITHUB_WORKSPACE}/backend/" } s#(<file name=")$root#$1backend/#g; s#(<file name=")(?!/|backend/)#$1backend/#g' "$report" \
+              | reviewdog -f=checkstyle \
+                -name=ktlint \
+                -reporter=github-pr-review \
+                -filter-mode=diff_context
+          done
+
+      - name: Report detekt with reviewdog
+        if: ${{ github.event_name == 'pull_request' && always() }}
+        working-directory: .
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          perl -pe 'BEGIN { $root = quotemeta "$ENV{GITHUB_WORKSPACE}/backend/" } s#(<file name=")$root#$1backend/#g; s#(<file name=")(?!/|backend/)#$1backend/#g' backend/build/reports/detekt/detekt.xml \
+            | reviewdog -f=checkstyle \
+                -name=detekt \
+                -reporter=github-pr-review \
+                -filter-mode=diff_context
+
+      - name: Fail when static analysis fails
+        if: ${{ steps.ktlint.outcome == 'failure' || steps.detekt.outcome == 'failure' }}
+        run: exit 1

@@ -10,6 +10,7 @@ import com.team8.backend.domain.user.entity.UserPermission
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.security.CustomUserDetails
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -35,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class MembershipApplicationControllerTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var mockMvc: MockMvc
 
     @Autowired
@@ -52,8 +56,7 @@ class MembershipApplicationControllerTest {
 
     @BeforeEach
     fun setUp() {
-        membershipApplicationRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         user = userRepository.save(User.create("membership-api-user@test.com", "pw", "user", "Seoul"))
         admin = userRepository.save(User.createAdmin("membership-api-admin@test.com", "pw", "admin", "Seoul"))

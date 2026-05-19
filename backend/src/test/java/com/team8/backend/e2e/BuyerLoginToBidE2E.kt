@@ -3,12 +3,12 @@ package com.team8.backend.e2e
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
-import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.dto.request.LoginRequest
 import com.team8.backend.domain.user.dto.response.LoginResponse
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -34,9 +34,9 @@ import org.springframework.test.web.servlet.client.RestTestClient
 class BuyerLoginToBidE2E(
     @Autowired private val userRepository: UserRepository,
     @Autowired private val auctionRepository: AuctionRepository,
-    @Autowired private val orderRepository: OrderRepository,
     @Autowired private val passwordEncoder: PasswordEncoder,
     @Autowired private val restTestClient: RestTestClient,
+    @Autowired private val databaseCleaner: DatabaseCleaner,
 ) {
     private lateinit var user: User
     private lateinit var seller: User
@@ -45,9 +45,7 @@ class BuyerLoginToBidE2E(
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller =
             userRepository.save(

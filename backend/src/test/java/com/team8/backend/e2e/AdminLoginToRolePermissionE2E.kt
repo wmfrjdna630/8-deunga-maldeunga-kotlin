@@ -4,14 +4,13 @@ import com.team8.backend.domain.membership.dto.request.MembershipReviewRequest
 import com.team8.backend.domain.membership.dto.response.MembershipApplicationSummaryResponse
 import com.team8.backend.domain.membership.dto.response.MembershipApplyResponse
 import com.team8.backend.domain.membership.entity.MembershipStatus
-import com.team8.backend.domain.membership.repository.MembershipApplicationRepository
 import com.team8.backend.domain.user.dto.request.LoginRequest
 import com.team8.backend.domain.user.dto.response.LoginResponse
 import com.team8.backend.domain.user.dto.response.UserMeResponse
 import com.team8.backend.domain.user.entity.User
-import com.team8.backend.domain.user.repository.RefreshTokenSessionRepository
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.response.ApiResponse
+import com.team8.backend.support.DatabaseCleaner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -31,15 +30,12 @@ import org.springframework.test.web.servlet.client.RestTestClient
 class AdminLoginToRolePermissionE2E(
     @Autowired private val restTestClient: RestTestClient,
     @Autowired private val userRepository: UserRepository,
-    @Autowired private val membershipApplicationRepository: MembershipApplicationRepository,
-    @Autowired private val refreshTokenSessionRepository: RefreshTokenSessionRepository,
     @Autowired private val passwordEncoder: PasswordEncoder,
+    @Autowired private val databaseCleaner: DatabaseCleaner,
 ) {
     @BeforeEach
     fun setUp() {
-        refreshTokenSessionRepository.deleteAll()
-        membershipApplicationRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         val encodedPassword = passwordEncoder.encode(PASSWORD)!!
         userRepository.save(User.create(USER_EMAIL, encodedPassword, "user", "Seoul"))

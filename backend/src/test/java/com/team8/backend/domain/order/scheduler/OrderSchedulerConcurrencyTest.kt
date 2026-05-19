@@ -11,6 +11,7 @@ import com.team8.backend.domain.order.facade.OrderFacade
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -27,6 +28,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition
 @SpringBootTest
 @ActiveProfiles("test")
 class OrderSchedulerConcurrencyTest {
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     @Autowired
     private lateinit var orderScheduler: OrderScheduler
 
@@ -50,11 +54,7 @@ class OrderSchedulerConcurrencyTest {
 
     @BeforeEach
     fun setUp() {
-        val deleteStatus = tm.getTransaction(DefaultTransactionDefinition())
-        orderRepository.deleteAllInBatch()
-        auctionRepository.deleteAllInBatch()
-        userRepository.deleteAllInBatch()
-        tm.commit(deleteStatus)
+        databaseCleaner.clean()
 
         val createStatus = tm.getTransaction(DefaultTransactionDefinition())
         val seller = userRepository.save(User.create("s_con@t.com", "p", "S", "서울"))

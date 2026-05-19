@@ -13,6 +13,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
@@ -31,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class OrderMyPageQueryIntegrationTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var orderService: OrderService
 
     @Autowired
@@ -46,9 +50,7 @@ class OrderMyPageQueryIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        orderRepository.deleteAll()
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         currentUser = userRepository.save(User.create("order-current@test.com", "pw", "current", "Seoul"))
         val otherBuyer = userRepository.save(User.create("order-other-buyer@test.com", "pw", "otherBuyer", "Seoul"))

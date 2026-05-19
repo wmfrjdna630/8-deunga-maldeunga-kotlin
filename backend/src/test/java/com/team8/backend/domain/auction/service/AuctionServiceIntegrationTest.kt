@@ -6,6 +6,7 @@ import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -24,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 internal class AuctionServiceIntegrationTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var auctionService: AuctionService
 
     @Autowired
@@ -36,8 +40,7 @@ internal class AuctionServiceIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller = userRepository.save(User.create("query@test.com", "pw", "판매자", "서울"))
 

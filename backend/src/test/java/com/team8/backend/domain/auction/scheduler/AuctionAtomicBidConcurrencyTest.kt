@@ -8,6 +8,7 @@ import com.team8.backend.domain.bid.service.BidService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -36,15 +37,19 @@ class AuctionAtomicBidConcurrencyTest {
     @Autowired
     private lateinit var tm: PlatformTransactionManager
 
+    @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
     private var auctionId: Long = 0L
     private val bidderIds: MutableList<Long> = ArrayList()
 
     @BeforeEach
     fun setUp() {
         // 1. 초기화 및 물리 커밋 보장
+        databaseCleaner.clean()
+        bidderIds.clear()
+
         val status = tm.getTransaction(DefaultTransactionDefinition())
-        auctionRepository.deleteAllInBatch()
-        userRepository.deleteAllInBatch()
 
         // 2. 판매자 및 100명의 입찰자 생성
         val seller = userRepository.save<User>(create("seller@atomic.com", "pw", "판매자", "서울"))

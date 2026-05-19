@@ -7,6 +7,7 @@ import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.UserRole
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.security.CustomUserDetails
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.BeforeEach
@@ -29,6 +30,9 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class AuctionMyPageControllerTest {
     @Autowired
+    private lateinit var databaseCleaner: DatabaseCleaner
+
+    @Autowired
     private lateinit var mockMvc: MockMvc
 
     @Autowired
@@ -42,8 +46,7 @@ class AuctionMyPageControllerTest {
 
     @BeforeEach
     fun setUp() {
-        auctionRepository.deleteAll()
-        userRepository.deleteAll()
+        databaseCleaner.clean()
 
         seller = userRepository.save(User.create("auction-controller-seller@test.com", "pw", "seller", "Seoul"))
         val otherSeller = userRepository.save(User.create("auction-controller-other@test.com", "pw", "other", "Seoul"))

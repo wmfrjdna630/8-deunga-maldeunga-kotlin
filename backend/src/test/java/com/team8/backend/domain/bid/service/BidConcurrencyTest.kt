@@ -4,14 +4,13 @@ import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.bid.dto.BidRequest
-import com.team8.backend.domain.bid.repository.BidRepository
-import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
 import com.team8.backend.domain.user.entity.UserPermission
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import com.team8.backend.support.DatabaseCleaner
 import java.time.LocalDateTime
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
@@ -37,8 +36,7 @@ internal class BidConcurrencyTest
         private val bidService: BidService,
         private val auctionRepository: AuctionRepository,
         private val userRepository: UserRepository,
-        private val bidRepository: BidRepository,
-        private val orderRepository: OrderRepository,
+        private val databaseCleaner: DatabaseCleaner,
     ) {
         private lateinit var seller: User
         private lateinit var bidder1: User
@@ -49,6 +47,10 @@ internal class BidConcurrencyTest
 
         @BeforeEach
         fun setUp() {
+            if (!java.lang.Boolean.getBoolean("KEEP_TEST_DATA")) {
+                databaseCleaner.clean()
+            }
+
             executor = Executors.newFixedThreadPool(2)
 
             seller =
@@ -99,10 +101,7 @@ internal class BidConcurrencyTest
                 return
             }
 
-            bidRepository.deleteAll()
-            orderRepository.deleteAll()
-            auctionRepository.deleteAll()
-            userRepository.deleteAll()
+            databaseCleaner.clean()
         }
 
         @Test
