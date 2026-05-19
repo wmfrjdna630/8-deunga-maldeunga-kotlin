@@ -23,7 +23,6 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.client.RestTestClient
 
-@Suppress("ktlint:standard:class-naming")
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
@@ -32,7 +31,7 @@ import org.springframework.test.web.servlet.client.RestTestClient
 )
 @ActiveProfiles("test")
 @AutoConfigureRestTestClient
-class BuyerLoginToBidE2E_Eunhye(
+class BuyerLoginToBidE2E(
     @Autowired private val userRepository: UserRepository,
     @Autowired private val auctionRepository: AuctionRepository,
     @Autowired private val orderRepository: OrderRepository,

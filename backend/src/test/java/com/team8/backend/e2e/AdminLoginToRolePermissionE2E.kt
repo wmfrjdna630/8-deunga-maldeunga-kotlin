@@ -25,11 +25,10 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.client.RestTestClient
 
-@Suppress("ktlint:standard:class-naming")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @AutoConfigureRestTestClient
-class AdminLoginToRolePermissionE2E_Donghyeok(
+class AdminLoginToRolePermissionE2E(
     @Autowired private val restTestClient: RestTestClient,
     @Autowired private val userRepository: UserRepository,
     @Autowired private val membershipApplicationRepository: MembershipApplicationRepository,

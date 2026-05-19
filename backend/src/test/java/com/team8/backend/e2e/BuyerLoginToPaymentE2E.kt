@@ -31,11 +31,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.client.RestTestClient
 
 // 로그인 -> 내 거래 내역 조회 -> 주문 상세 조회 -> 배송지 입력 -> 결제 -> PAID 변경 확인
-@Suppress("ktlint:standard:class-naming")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 @ActiveProfiles("test")
-class BuyerLoginToPaymentE2E_Beomjun(
+class BuyerLoginToPaymentE2E(
     @Autowired private val restTestClient: RestTestClient,
     @Autowired private val userRepository: UserRepository,
     @Autowired private val auctionRepository: AuctionRepository,

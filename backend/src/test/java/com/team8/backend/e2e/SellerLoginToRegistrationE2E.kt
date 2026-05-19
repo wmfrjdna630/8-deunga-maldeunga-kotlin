@@ -24,11 +24,10 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.client.RestTestClient
 
-@Suppress("ktlint:standard:class-naming")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @AutoConfigureRestTestClient
-class SellerLoginToRegistrationE2E_Dohun(
+class SellerLoginToRegistrationE2E(
     @Autowired private val restTestClient: RestTestClient,
     @Autowired private val userRepository: UserRepository,
     @Autowired private val auctionRepository: AuctionRepository,
