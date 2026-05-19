@@ -126,7 +126,7 @@ class BuyerLoginToBidE2E_Eunhye(
         // 상품 입찰
         restTestClient
             .post()
-            .uri("/api/auctions/bids")
+            .uri("/api/auctions/bids/atomic")
             .header(HttpHeaders.AUTHORIZATION, "Bearer $accessToken")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
@@ -141,8 +141,5 @@ class BuyerLoginToBidE2E_Eunhye(
             // 에러나는 부분
             .jsonPath("$.result.bidPrice")
             .isEqualTo(1000L)
-
-//         값이 1100으로 업데이트가 되어야합니다
-//            .isEqualTo(1100L)
     }
 }
