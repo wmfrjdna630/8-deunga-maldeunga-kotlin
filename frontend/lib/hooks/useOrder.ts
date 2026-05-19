@@ -9,9 +9,29 @@ import {
   type OrderHistoryRole,
 } from "@/lib/api/order";
 import { MOCK_ORDERS } from "@/lib/mocks/data";
+import type { PageResponse } from "@/types/api";
 import { toast } from "sonner";
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
+
+function toPageResponse<T>(content: T[], page: number, size: number): PageResponse<T> {
+  const totalElements = content.length;
+  const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+  const pagedContent = content.slice(page * size, page * size + size);
+
+  return {
+    content: pagedContent,
+    page,
+    size,
+    numberOfElements: pagedContent.length,
+    totalElements,
+    totalPages,
+    first: page === 0,
+    last: totalPages === 0 || page >= totalPages - 1,
+    hasNext: page < totalPages - 1,
+    hasPrevious: page > 0,
+  };
+}
 
 export function useOrder(orderId: number) {
   return useQuery({
@@ -21,10 +41,18 @@ export function useOrder(orderId: number) {
   });
 }
 
-export function useMyOrders(role: OrderHistoryRole, filter: OrderHistoryFilter, enabled = true) {
+export function useMyOrders(
+  role: OrderHistoryRole,
+  filter: OrderHistoryFilter,
+  enabled = true,
+  page = 0,
+  size = 10,
+) {
   return useQuery({
-    queryKey: ["myOrders", role, filter],
-    queryFn: USE_MOCK ? () => Promise.resolve(MOCK_ORDERS) : () => getMyOrders(role, filter),
+    queryKey: ["myOrders", role, filter, page, size],
+    queryFn: USE_MOCK
+      ? () => Promise.resolve(toPageResponse(MOCK_ORDERS, page, size))
+      : () => getMyOrders(role, filter, page, size),
     enabled,
   });
 }

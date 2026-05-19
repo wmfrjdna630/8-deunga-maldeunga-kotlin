@@ -4,15 +4,20 @@ export interface ApiResponse<T> {
   result: T;
 }
 
-export interface Page<T> {
+export interface PageResponse<T> {
   content: T[];
+  page: number; // 0-indexed
+  size: number;
+  numberOfElements: number;
   totalElements: number;
   totalPages: number;
-  number: number; // 0-indexed
-  size: number;
   first: boolean;
   last: boolean;
+  hasNext: boolean;
+  hasPrevious: boolean;
 }
+
+export type Page<T> = PageResponse<T>;
 
 export class ApiError extends Error {
   constructor(

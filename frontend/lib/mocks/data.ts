@@ -2,6 +2,7 @@ import type { AuctionResponse } from "@/types/auction";
 import type { OrderResponse } from "@/types/order";
 import type { UserMeResponse } from "@/types/user";
 import type { MembershipApplicationResponse } from "@/types/membership";
+import type { MyBidResponse } from "@/types/bid";
 import type { Page } from "@/types/api";
 
 // ─── 현재 시각 기준 상대 날짜 헬퍼 ─────────────────────────────────
@@ -110,12 +111,15 @@ export const MOCK_AUCTIONS: AuctionResponse[] = [
 
 export const MOCK_AUCTIONS_PAGE: Page<AuctionResponse> = {
   content: MOCK_AUCTIONS,
+  page: 0,
+  size: 12,
+  numberOfElements: MOCK_AUCTIONS.length,
   totalElements: MOCK_AUCTIONS.length,
   totalPages: 1,
-  number: 0,
-  size: 12,
   first: true,
   last: true,
+  hasNext: false,
+  hasPrevious: false,
 };
 
 // ─── 주문 목 데이터 ──────────────────────────────────────────────────
@@ -172,6 +176,37 @@ export const MOCK_ORDERS: OrderResponse[] = [
     trackingNumber: null,
     createdAt: fromNow(-48 * 3600_000),
     deliveryDeadline: null,
+  },
+];
+
+export const MOCK_MY_BIDS: MyBidResponse[] = [
+  {
+    bidId: 1,
+    auctionId: MOCK_AUCTIONS[0].auctionId,
+    auctionTitle: MOCK_AUCTIONS[0].title,
+    auctionImageUrl: MOCK_AUCTIONS[0].imageUrl,
+    myBidPrice: 2_000_000,
+    currentPrice: MOCK_AUCTIONS[0].currentPrice,
+    auctionStatus: MOCK_AUCTIONS[0].status,
+    sellerId: MOCK_AUCTIONS[0].sellerId,
+    sellerNickname: "seller99",
+    bidAt: fromNow(-90 * 60_000),
+    auctionEndedAt: MOCK_AUCTIONS[0].endedAt,
+    lastBidderId: MOCK_AUCTIONS[0].lastBidderId,
+  },
+  {
+    bidId: 2,
+    auctionId: MOCK_AUCTIONS[2].auctionId,
+    auctionTitle: MOCK_AUCTIONS[2].title,
+    auctionImageUrl: MOCK_AUCTIONS[2].imageUrl,
+    myBidPrice: MOCK_AUCTIONS[2].currentPrice,
+    currentPrice: MOCK_AUCTIONS[2].currentPrice,
+    auctionStatus: MOCK_AUCTIONS[2].status,
+    sellerId: MOCK_AUCTIONS[2].sellerId,
+    sellerNickname: "seller42",
+    bidAt: fromNow(-26 * 3600_000),
+    auctionEndedAt: MOCK_AUCTIONS[2].endedAt,
+    lastBidderId: MOCK_AUCTIONS[2].lastBidderId,
   },
 ];
 

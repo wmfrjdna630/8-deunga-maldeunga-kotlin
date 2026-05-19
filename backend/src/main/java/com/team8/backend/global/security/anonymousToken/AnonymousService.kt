@@ -1,12 +1,9 @@
 package com.team8.backend.global.security.anonymousToken
 
 import com.team8.backend.global.security.anonymousToken.AnonymousTokenProvider
-import com.team8.backend.global.util.CookieProvider
 import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.http.HttpHeaders
-import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Service
 
 @Service

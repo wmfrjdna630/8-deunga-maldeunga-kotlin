@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { ApiResponse } from "@/types/api";
+import type { ApiResponse, PageResponse } from "@/types/api";
 import type { BidResponse, MyBidResponse, PlaceBidRequest } from "@/types/bid";
 
 export async function placeBid(data: PlaceBidRequest): Promise<BidResponse> {
@@ -10,8 +10,17 @@ export async function placeBid(data: PlaceBidRequest): Promise<BidResponse> {
   return res.result;
 }
 
-export async function getMyBids(): Promise<MyBidResponse[]> {
-  const res = await apiFetch.get<ApiResponse<MyBidResponse[]>>("/api/bids/me");
+export async function getMyBids(
+  page = 0,
+  size = 10,
+): Promise<PageResponse<MyBidResponse>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  const res = await apiFetch.get<ApiResponse<PageResponse<MyBidResponse>>>(
+    `/api/bids/me?${params.toString()}`,
+  );
   return res.result;
 }
 

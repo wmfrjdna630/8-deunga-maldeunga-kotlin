@@ -3,7 +3,6 @@ package com.team8.backend.global.sse
 import com.team8.backend.domain.auction.event.AuctionEvent
 import com.team8.backend.domain.order.service.PortOneService
 import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -15,7 +14,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder
 import software.amazon.awssdk.services.s3.S3Client
