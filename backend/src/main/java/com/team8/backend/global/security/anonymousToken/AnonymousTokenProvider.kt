@@ -1,14 +1,13 @@
 package com.team8.backend.global.security.anonymousToken
 
 import io.jsonwebtoken.Jwts
-import io.jsonwebtoken.SignatureAlgorithm
 import io.jsonwebtoken.security.Keys
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Component
 import java.nio.charset.StandardCharsets
 import java.util.Date
 import java.util.UUID
 import javax.crypto.SecretKey
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Component
 
 @Component
 class AnonymousTokenProvider(

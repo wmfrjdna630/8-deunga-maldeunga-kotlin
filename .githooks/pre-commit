@@ -1,0 +1,21 @@
+#!/bin/sh
+
+echo "🔍 [Git Commit] backend 코드 스타일 및 코드 스멜 검사 중..."
+
+# 1. 이번 커밋에 포함된 파일 중 backend 내부의 코틀린 파일만 추출
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=d | grep -E '^backend/.*\.(kt|kts)$')
+
+if [ -z "$STAGED_FILES" ]; then
+    echo "✅ 변경된 backend 코틀린 파일이 없어 그대로 커밋합니다."
+    exit 0
+fi
+
+# 2. ⭐️ 서브쉘을 활용하여 안전하게 검사 수행 (cd .. 이 필요 없어짐)
+echo "📐 ktlintCheck 실행 중..."
+if ! (cd backend && ./gradlew ktlintCheck); then
+    echo "\n❌ 코딩 컨벤션(Style)에 맞지 않는 코드가 있습니다. 코드를 정렬하고 다시 커밋하세요!"
+    exit 1
+fi
+
+echo "\n✅ 모든 품질 검사 통과! 커밋을 진행합니다."
+exit 0

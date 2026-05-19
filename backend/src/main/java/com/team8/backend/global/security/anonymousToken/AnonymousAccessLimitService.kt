@@ -2,9 +2,9 @@ package com.team8.backend.global.security.anonymousToken
 
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.Duration
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Service
-import java.time.Duration
 
 @Service
 class AnonymousAccessLimitService(
