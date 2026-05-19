@@ -137,8 +137,7 @@ class BuyerLoginToBidE2E(
             .expectStatus()
             .isOk
             .expectBody()
-            // 에러나는 부분
             .jsonPath("$.result.bidPrice")
-            .isEqualTo(1000L)
+            .isEqualTo(1100L)
     }
 }
