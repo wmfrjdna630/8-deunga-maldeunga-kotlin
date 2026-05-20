@@ -7,6 +7,7 @@ import com.team8.backend.global.response.ApiResponse
 import com.team8.backend.global.security.CustomUserDetails
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
@@ -26,7 +27,7 @@ class BidController(
     @Operation(summary = "입찰 (기존)", security = [SecurityRequirement(name = "bearerAuth")])
     @PostMapping("/bids")
     fun createBid(
-        @RequestBody request: BidRequest,
+        @RequestBody request: @Valid BidRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails,
     ): ResponseEntity<ApiResponse<BidResponse>> {
         val bidResponse = bidService.createBid(userDetails.userId, request)
@@ -36,6 +37,7 @@ class BidController(
     @Operation(summary = "입찰 (원자 UPDATE)", security = [SecurityRequirement(name = "bearerAuth")])
     @PostMapping("/bids/atomic")
     fun createBidAtomic(
+//        @Valid @RequestBody request: BidRequest,
         @RequestBody request: BidRequest,
         @AuthenticationPrincipal userDetails: CustomUserDetails,
     ): ResponseEntity<ApiResponse<BidResponse>> {

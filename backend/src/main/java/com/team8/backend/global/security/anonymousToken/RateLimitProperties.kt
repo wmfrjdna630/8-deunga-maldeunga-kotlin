@@ -4,8 +4,10 @@ import org.springframework.stereotype.Component
 
 @Component
 class RateLimitProperties(
-    @Value("\${sse.max-request-per-minute}")
+    @param:Value("\${sse.max-request-per-minute:100}")
     val maxRequestPerMinute: Int,
-    @Value("\${sse.max-sse-connection}")
+    @param:Value("\${sse.max-sse-connection:3}")
     val maxSseConnection: Int,
+    @param:Value("\${sse.max-anontoken-per-hour:20}")
+    val maxTokenCreation: Int,
 )

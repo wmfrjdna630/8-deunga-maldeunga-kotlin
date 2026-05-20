@@ -52,7 +52,7 @@ enum class ErrorCode(
     ANONYMOUS_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "401-7", "만료된 익명 사용자 토큰입니다."),
     ANONYMOUS_TOKEN_CREATION_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-1", "익명 사용자 토큰 생성 요청이 너무 많습니다."),
     ANONYMOUS_REQUEST_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-2", "요청 횟수를 초과했습니다."),
-    ANONYMOUS_SSE_CONNECTION_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-3", "SSE 연결 가능 개수를 초과했습니다."),
+    SSE_CONNECTION_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "429-3", "SSE 연결 가능 개수를 초과했습니다."),
 
     // BID
     BID_TOO_LOW(HttpStatus.BAD_REQUEST, "400-10", "입찰 금액이 너무 낮습니다."),

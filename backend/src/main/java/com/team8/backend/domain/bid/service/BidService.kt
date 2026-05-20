@@ -77,28 +77,31 @@ class BidService(
                 .findByAuctionIdAndDeletedAtIsNull(request.auctionId)
                 ?: throw CustomException(ErrorCode.AUCTION_NOT_FOUND)
 
-        // 생성마다 User 조회하지 않고 lazy proxy 사용
-        val bidder = userRepository.getReferenceById(userId) // nullable이 아니어야함
-
+        val bidder =
+            userRepository
+                .findById(userId)
+                .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
         validateBid(auction, request, bidder)
 
+        extendAuctionIfNeeded(auction)
+
         val bid =
-            try {
-                extendAuctionIfNeeded(auction)
-                Bid(bidder, auction, request.bidPrice, LocalDateTime.now()).also(bidRepository::save)
-            } catch (e: CustomException) {
-                throw e
-            } catch (e: Exception) {
-                throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
-            }
+            Bid(
+                bidder,
+                auction,
+                request.bidPrice,
+                LocalDateTime.now(),
+            ).also(bidRepository::save)
+
+        auction.placeBid(bidder, request.bidPrice)
 
         log.info("[BidService] 이벤트발행시작")
 
         eventPublisher.publishEvent(
             BidEvent(
                 auction.id,
-                bid.bidPrice,
-                bid.bidder.userId!!,
+                auction.currentPrice,
+                auction.lastBidder?.userId,
                 bid.bidedAt.toString(),
                 bidder.nickname,
             ),

@@ -37,7 +37,7 @@ class AnonymousService(
 
         val clientAnonId = extractClientIdentifier(request)
 
-        // anonId 기반 생성 제한 검증
+        // anonId 기반 생성 제한 검증 . 검증 완료시 create 키 증가
         rateLimitService.validateCreation(clientAnonId)
 
         val newToken =

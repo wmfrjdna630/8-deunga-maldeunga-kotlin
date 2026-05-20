@@ -1,6 +1,5 @@
 package com.team8.backend.global.realtime
 
-import com.team8.backend.domain.auction.entity.QAuction.auction
 import com.team8.backend.domain.auction.event.AuctionEvent
 import com.team8.backend.domain.bid.event.BidEvent
 import com.team8.backend.global.realtime.event.RealtimeEvent.Companion.auctionClosed

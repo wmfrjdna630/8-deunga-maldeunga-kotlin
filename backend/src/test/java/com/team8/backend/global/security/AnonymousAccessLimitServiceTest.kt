@@ -18,6 +18,7 @@ class AnonymousAccessLimitServiceTest {
         RateLimitProperties(
             maxRequestPerMinute = 100,
             maxSseConnection = 3,
+            maxTokenCreation = 20,
         )
 
     private val service =
@@ -77,7 +78,7 @@ class AnonymousAccessLimitServiceTest {
         assertThatThrownBy {
             service.increaseSseConnection("test-id")
         }.isInstanceOf(RuntimeException::class.java)
-            .hasMessage(ErrorCode.ANONYMOUS_SSE_CONNECTION_LIMIT_EXCEEDED.message)
+            .hasMessage(ErrorCode.SSE_CONNECTION_LIMIT_EXCEEDED.message)
     }
 
     @Test

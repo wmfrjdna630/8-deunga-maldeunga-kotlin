@@ -32,4 +32,8 @@ class AuctionSseEmitterRegistry {
             emitters.remove(auctionId)
         }
     }
+
+    fun clear() {
+        emitters.clear()
+    }
 }

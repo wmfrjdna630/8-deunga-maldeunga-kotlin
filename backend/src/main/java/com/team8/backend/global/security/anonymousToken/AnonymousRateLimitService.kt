@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service
 @Service
 class AnonymousRateLimitService(
     private val redisTemplate: StringRedisTemplate,
+    private val rateLimitProperties: RateLimitProperties,
 ) {
     // 익명 식별자당 익명 세션 생성 제한 검증
     fun validateCreation(anonymousId: String) {
@@ -24,8 +25,8 @@ class AnonymousRateLimitService(
             redisTemplate.expire(key, Duration.ofHours(1))
         }
 
-        // 1시간 동안 20개 초과 생성 시 차단
-        if (count > 20) {
+        // 1시간 동안 n개 초과 생성 시 차단
+        if (count > rateLimitProperties.maxSseConnection) {
             throw CustomException(ErrorCode.ANONYMOUS_REQUEST_LIMIT_EXCEEDED)
         }
     }

@@ -9,8 +9,12 @@ import com.team8.backend.domain.bid.repository.BidRepository
 import com.team8.backend.domain.order.service.PortOneService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
+import com.team8.backend.global.exception.CustomException
+import com.team8.backend.global.exception.ErrorCode
 import java.time.LocalDateTime
+import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -104,8 +108,8 @@ internal class BidServiceTest {
             ).willReturn(auction)
 
             given(
-                userRepository.getReferenceById(USER_ID),
-            ).willReturn(bidder)
+                userRepository.findById(USER_ID),
+            ).willReturn(Optional.of(bidder))
 
             given(
                 bidRepository.save(any()),
@@ -129,6 +133,31 @@ internal class BidServiceTest {
                 bidCaptor.value.bidPrice,
             ).isEqualTo(2000L)
         }
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자 → 예외 발생")
+    fun fail_user_not_found() {
+        val req =
+            BidRequest(
+                AUCTION_ID,
+                2000L,
+            )
+
+        given(
+            auctionRepository.findByAuctionIdAndDeletedAtIsNull(
+                AUCTION_ID,
+            ),
+        ).willReturn(auction)
+
+        given(
+            userRepository.findById(USER_ID),
+        ).willReturn(Optional.empty())
+
+        assertThatThrownBy {
+            bidService.createBid(USER_ID, req)
+        }.isInstanceOf(CustomException::class.java)
+            .hasMessage(ErrorCode.USER_NOT_FOUND.message)
     }
 
     private fun mockUser(

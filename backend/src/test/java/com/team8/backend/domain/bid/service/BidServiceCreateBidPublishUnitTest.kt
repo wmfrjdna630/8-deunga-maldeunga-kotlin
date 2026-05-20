@@ -10,13 +10,12 @@ import com.team8.backend.domain.bid.repository.BidRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import java.time.LocalDateTime
+import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.any
 import org.mockito.BDDMockito.given
 import org.mockito.InjectMocks
 import org.mockito.Mock
@@ -24,6 +23,8 @@ import org.mockito.Mockito
 import org.mockito.Mockito.verify
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.quality.Strictness
 import org.springframework.context.ApplicationEventPublisher
 
@@ -81,11 +82,11 @@ internal class BidServiceCreateBidPublishUnitTest {
         ).willReturn(auction)
 
         given(
-            userRepository.getReferenceById(USER_ID),
-        ).willReturn(bidder)
+            userRepository.findById(USER_ID),
+        ).willReturn(Optional.of(bidder))
 
         given(
-            bidRepository.save(any(Bid::class.java)),
+            bidRepository.save(any()),
         ).willAnswer { invocation ->
             invocation.arguments[0] as Bid
         }
@@ -96,11 +97,11 @@ internal class BidServiceCreateBidPublishUnitTest {
         // then
         assertThat(result).isNotNull()
 
-        val captor = ArgumentCaptor.forClass(BidEvent::class.java)
+        val captor = argumentCaptor<BidEvent>()
 
         verify(eventPublisher).publishEvent(captor.capture())
 
-        val published = captor.value
+        val published = captor.firstValue
 
         assertThat(published.auctionId).isEqualTo(AUCTION_ID)
         assertThat(published.bidPrice).isEqualTo(2000L)
@@ -120,7 +121,7 @@ internal class BidServiceCreateBidPublishUnitTest {
             userId: Long,
             nickname: String,
         ): User {
-            val user = Mockito.mock(User::class.java)
+            val user = Mockito.mock<User>()
 
             given(user.userId).willReturn(userId)
             given(user.nickname).willReturn(nickname)
@@ -137,16 +138,26 @@ internal class BidServiceCreateBidPublishUnitTest {
             bidUnit: Long,
             endedAt: LocalDateTime,
         ): Auction {
-            val auction = Mockito.mock(Auction::class.java)
+            val auction = Mockito.mock<Auction>()
 
             given(auction.id).willReturn(auctionId)
             given(auction.seller).willReturn(seller)
-            given(auction.currentPrice).willReturn(currentPrice)
             given(auction.bidUnit).willReturn(bidUnit.toInt())
             given(auction.endedAt).willReturn(endedAt)
             given(auction.status).willReturn(AuctionStatus.ONGOING)
             given(auction.lastBidder).willReturn(lastBidder)
 
+            val currentPriceHolder = longArrayOf(currentPrice)
+
+            given(auction.currentPrice)
+                .willAnswer { currentPriceHolder[0] }
+
+            Mockito
+                .doAnswer { invocation ->
+                    currentPriceHolder[0] = invocation.getArgument(1)
+                    null
+                }.`when`(auction)
+                .placeBid(any(), any())
             return auction
         }
     }

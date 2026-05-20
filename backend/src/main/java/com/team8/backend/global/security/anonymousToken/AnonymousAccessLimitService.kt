@@ -45,7 +45,7 @@ class AnonymousAccessLimitService(
         if (count > rateLimitProperties.maxSseConnection) {
             decreaseSseConnection(anonymousId)
 
-            throw CustomException(ErrorCode.ANONYMOUS_SSE_CONNECTION_LIMIT_EXCEEDED)
+            throw CustomException(ErrorCode.SSE_CONNECTION_LIMIT_EXCEEDED)
         }
     }
 
