@@ -60,7 +60,7 @@ function OAuthCallbackContent() {
           role: me.role,
         });
         toast.success(SUCCESS_MESSAGES[status] ?? "처리되었습니다.");
-        router.replace(status === "link_success" ? "/profile" : "/");
+        router.replace("/");
       } catch {
         toast.error("로그인 상태를 복원하지 못했습니다.");
         router.replace("/login");

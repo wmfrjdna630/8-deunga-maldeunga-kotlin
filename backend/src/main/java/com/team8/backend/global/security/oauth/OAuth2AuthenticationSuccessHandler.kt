@@ -43,13 +43,13 @@ class OAuth2AuthenticationSuccessHandler(
             val provider: OAuthProvider = oauthUser.oauthUserInfo.provider
             var linkRequest = oauthLinkCookieService.get(request)
 
-            if (linkRequest != null && linkRequest.provider == provider) {
+            if (linkRequest != null && linkRequest.provider != provider) {
                 linkRequest = null
             }
 
             oauthLinkCookieService.clear(response)
             if (linkRequest != null) {
-                oauthServiceProvider.getObject()!!.link(oauthUser.oauthUserInfo, linkRequest.userId)
+                oauthServiceProvider.getObject().link(oauthUser.oauthUserInfo, linkRequest.userId)
                 response.sendRedirect(frontendRedirect("success", "link_success"))
                 return
             }
@@ -67,7 +67,7 @@ class OAuth2AuthenticationSuccessHandler(
             }
 
             val tokens =
-                oauthServiceProvider.getObject()!!.loginOrCreate(oauthUser.oauthUserInfo, tokenMetadata(request))
+                oauthServiceProvider.getObject().loginOrCreate(oauthUser.oauthUserInfo, tokenMetadata(request))
             cookieProvider.setRefreshTokenCookie(response, tokens.refreshToken)
             response.sendRedirect(frontendRedirect("success", "login_success"))
         } catch (e: CustomException) {
