@@ -1,0 +1,52 @@
+name: Backend detekt
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, synchronize, reopened]
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  detekt:
+    name: detekt
+    runs-on: ubuntu-latest
+    if: ${{ github.event.pull_request.draft == false }}
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up reviewdog
+        uses: reviewdog/action-setup@v1
+
+      - name: Run detekt
+        run: ./gradlew detekt
+        continue-on-error: true
+
+      - name: Report detekt with reviewdog
+        if: ${{ always() }}
+        working-directory: .
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          perl -pe 's#(<file name=")[^"]*/backend/(src/)#$1backend/$2#g; s#(<file name=")(src/)#$1backend/$2#g' backend/build/reports/detekt/detekt.xml \
+            | reviewdog -f=checkstyle \
+                -name=detekt \
+                -reporter=github-pr-review \
+                -filter-mode=diff_context

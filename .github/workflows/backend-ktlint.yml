@@ -1,8 +1,8 @@
-name: Backend Quality
+name: Backend ktlint
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
     branches:
       - dev
       - main
@@ -13,8 +13,8 @@ permissions:
   checks: write
 
 jobs:
-  quality:
-    name: Backend quality
+  ktlint:
+    name: ktlint
     runs-on: ubuntu-latest
 
     defaults:
@@ -40,14 +40,8 @@ jobs:
         continue-on-error: true
         run: ./gradlew ktlintCheck
 
-      - name: Run detekt
-        id: detekt
-        if: ${{ github.event.pull_request.draft == false }}
-        continue-on-error: true
-        run: ./gradlew detekt
-
       - name: Report ktlint with reviewdog
-        if: ${{ github.event_name == 'pull_request' && always() }}
+        if: ${{ always() }}
         working-directory: .
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,18 +55,6 @@ jobs:
               -name=ktlint \
               -reporter=github-pr-check \
               -filter-mode=diff_context
-
-      - name: Report detekt with reviewdog
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && always() }}
-        working-directory: .
-        env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          perl -pe 's#(<file name=")[^"]*/backend/(src/)#$1backend/$2#g; s#(<file name=")(src/)#$1backend/$2#g' backend/build/reports/detekt/detekt.xml \
-            | reviewdog -f=checkstyle \
-                -name=detekt \
-                -reporter=github-pr-review \
-                -filter-mode=diff_context
 
       - name: Fail when ktlint fails
         if: ${{ steps.ktlint.outcome == 'failure' }}
