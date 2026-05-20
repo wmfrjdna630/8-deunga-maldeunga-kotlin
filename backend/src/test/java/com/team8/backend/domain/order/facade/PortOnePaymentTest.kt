@@ -5,6 +5,7 @@ import com.team8.backend.domain.order.dto.payment.PaymentProvider
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.queue.OrderDelayQueueManager
+import com.team8.backend.domain.order.repository.OrderRepository // 1. 임포트 추가
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.order.service.payment.PaymentClientStrategy
 import com.team8.backend.domain.order.service.payment.PaymentStrategyFactory
@@ -42,6 +43,9 @@ internal class PortOnePaymentTest {
     @Mock
     private lateinit var orderDelayQueueManager: OrderDelayQueueManager
 
+    @Mock // 2. Mock 객체 선언 추가
+    private lateinit var orderRepository: OrderRepository
+
     private lateinit var orderFacade: OrderFacade
 
     @BeforeEach
@@ -57,6 +61,7 @@ internal class PortOnePaymentTest {
                 mock(),
                 mock(), // 7번째: AuthorityValidator
                 orderDelayQueueManager,
+                orderRepository, // 이제 정상적으로 참조됩니다.
             )
     }
 

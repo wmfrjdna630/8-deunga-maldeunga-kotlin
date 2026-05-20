@@ -121,22 +121,22 @@ class Order(
         get() = this.status == OrderStatus.AWAITING_PAYMENT || this.status == OrderStatus.PAID
 
     // [구매자] 권한 체크
-    fun isBuyer(userId: Long?): Boolean = this.bidder.userId == userId
+    fun isBuyer(userId: Long): Boolean = this.bidder.userId == userId
 
     // [판매자] 권한 체크
-    fun isSeller(userId: Long?): Boolean = this.seller.userId == userId
+    fun isSeller(userId: Long): Boolean = this.seller.userId == userId
 
     // [참여자] 권한 체크
-    fun isParticipant(userId: Long?): Boolean = isBuyer(userId) || isSeller(userId)
+    fun isParticipant(userId: Long): Boolean = isBuyer(userId) || isSeller(userId)
 
     // [구매자] 결제가 완료된 상태인지
     val isAlreadyPaid: Boolean
         get() =
-            EnumSet
-                .of(
+            status in
+                EnumSet.of(
                     OrderStatus.PAID,
                     OrderStatus.DELIVERING,
                     OrderStatus.DELIVERED,
                     OrderStatus.NOT_DELIVERED,
-                ).contains(this.status)
+                )
 }

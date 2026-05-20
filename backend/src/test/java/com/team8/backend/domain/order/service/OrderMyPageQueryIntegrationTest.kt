@@ -8,6 +8,7 @@ import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderFilter
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.facade.OrderFacade
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
@@ -36,6 +37,9 @@ class OrderMyPageQueryIntegrationTest {
 
     @Autowired
     private lateinit var orderService: OrderService
+
+    @Autowired
+    private lateinit var orderFacade: OrderFacade
 
     @Autowired
     private lateinit var orderRepository: OrderRepository
@@ -74,7 +78,7 @@ class OrderMyPageQueryIntegrationTest {
     fun getMyOrders_BuyerRole() {
         // given 데이터에는 구매자/판매자/무관 주문이 섞여 있으므로 BUYER 조건만 분리되는지 검증합니다.
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 OrderHistoryRole.BUYER,
                 null,
@@ -92,7 +96,7 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("role SELLER returns only orders where current user is seller")
     fun getMyOrders_SellerRole() {
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 OrderHistoryRole.SELLER,
                 null,
@@ -111,7 +115,7 @@ class OrderMyPageQueryIntegrationTest {
     fun getMyOrders_NullRole() {
         // role이 없으면 구매/판매 양쪽 참여 이력을 합쳐 조회하고, 무관한 주문은 제외해야 합니다.
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 null,
                 null,
@@ -129,7 +133,7 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("ONGOING filter returns only ongoing statuses")
     fun getMyOrders_OngoingFilter() {
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 null,
                 OrderFilter.ONGOING,
@@ -147,7 +151,7 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("COMPLETED filter returns only completed statuses")
     fun getMyOrders_CompletedFilter() {
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 null,
                 OrderFilter.COMPLETED,
@@ -165,7 +169,7 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("null filter does not apply status condition")
     fun getMyOrders_NullFilter() {
         val result: Page<OrderResponse> =
-            orderService.getMyOrders(
+            orderFacade.getMyOrders(
                 currentUser.userId!!,
                 null,
                 null,
@@ -180,8 +184,8 @@ class OrderMyPageQueryIntegrationTest {
     @DisplayName("page and size split results")
     fun getMyOrders_Paging() {
         // 같은 조건에서 page만 바꿨을 때 content는 나뉘고 totalElements/totalPages는 전체 기준을 유지해야 합니다.
-        val firstPage = orderService.getMyOrders(currentUser.userId!!, null, null, 0, 2)
-        val secondPage = orderService.getMyOrders(currentUser.userId!!, null, null, 1, 2)
+        val firstPage = orderFacade.getMyOrders(currentUser.userId!!, null, null, 0, 2)
+        val secondPage = orderFacade.getMyOrders(currentUser.userId!!, null, null, 1, 2)
 
         assertThat(firstPage.content).hasSize(2)
         assertThat(firstPage.totalElements).isEqualTo(6)
@@ -193,7 +197,7 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("size over 100 is capped to 100")
     fun getMyOrders_SizeOverMax_IsCappedTo100() {
-        val result = orderService.getMyOrders(currentUser.userId!!, null, null, 0, 101)
+        val result = orderFacade.getMyOrders(currentUser.userId!!, null, null, 0, 101)
 
         assertThat(result.size).isEqualTo(100)
         assertThat(result.totalElements).isEqualTo(6)
@@ -202,7 +206,7 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("negative page throws INVALID_REQUEST")
     fun getMyOrders_NegativePage_ThrowsInvalidRequest() {
-        assertThatThrownBy { orderService.getMyOrders(currentUser.userId!!, null, null, -1, 10) }
+        assertThatThrownBy { orderFacade.getMyOrders(currentUser.userId!!, null, null, -1, 10) }
             .isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
@@ -211,7 +215,7 @@ class OrderMyPageQueryIntegrationTest {
     @Test
     @DisplayName("size less than 1 throws INVALID_REQUEST")
     fun getMyOrders_InvalidSize_ThrowsInvalidRequest() {
-        assertThatThrownBy { orderService.getMyOrders(currentUser.userId!!, null, null, 0, 0) }
+        assertThatThrownBy { orderFacade.getMyOrders(currentUser.userId!!, null, null, 0, 0) }
             .isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
@@ -265,17 +269,26 @@ class OrderMyPageQueryIntegrationTest {
         when (status) {
             OrderStatus.AWAITING_PAYMENT -> {
             }
-            OrderStatus.PAID -> order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString())
+
+            OrderStatus.PAID -> {
+                order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString())
+            }
+
             OrderStatus.DELIVERING -> {
                 order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString())
                 order.startDelivery("TRACK-" + createdAt.minute)
             }
+
             OrderStatus.DELIVERED -> {
                 order.pay(createdAt.plusMinutes(1), UUID.randomUUID().toString())
                 order.startDelivery("TRACK-" + createdAt.minute)
                 order.completeDelivery()
             }
-            OrderStatus.NOT_PAID -> order.markNotPaid()
+
+            OrderStatus.NOT_PAID -> {
+                order.markNotPaid()
+            }
+
             OrderStatus.NOT_DELIVERED -> {
                 order.pay(LocalDateTime.now().minusHours(73), UUID.randomUUID().toString())
                 order.markNotDelivered()

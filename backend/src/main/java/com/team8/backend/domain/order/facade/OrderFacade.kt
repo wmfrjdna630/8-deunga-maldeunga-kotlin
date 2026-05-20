@@ -5,8 +5,11 @@ import com.team8.backend.domain.order.dto.request.OrderAddressRequest
 import com.team8.backend.domain.order.dto.request.OrderTrackingRequest
 import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.Order
+import com.team8.backend.domain.order.entity.OrderFilter
+import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
 import com.team8.backend.domain.order.queue.OrderDelayQueueManager
+import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.order.service.payment.PaymentStrategyFactory
 import com.team8.backend.domain.order.validator.OrderAddressValidator
@@ -18,7 +21,11 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import java.util.EnumSet
+import kotlin.math.min
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 
@@ -32,11 +39,8 @@ class OrderFacade(
     private val shippingValidator: OrderShippingValidator,
     private val orderParticipantAuthorityValidator: OrderParticipantAuthorityValidator,
     private val orderDelayQueueManager: OrderDelayQueueManager,
+    private val orderRepository: OrderRepository,
 ) {
-    companion object {
-        private val log = LoggerFactory.getLogger(OrderFacade::class.java)
-    }
-
     // [참여자] 주문 상세 조회
     fun getOrder(
         orderId: Long,
@@ -169,5 +173,50 @@ class OrderFacade(
         orderDelayQueueManager.reserveShippingTimeout(order.orderId, delaySeconds + 1)
 
         log.info("[Payment-Success] 검증 및 상태 업데이트 완료 - Order: ${order.orderId}, 발송 기한 알람: ${delaySeconds + 1}초 뒤")
+    }
+
+    // [참여자] 내 거래 내역 조회
+    @Transactional(readOnly = true)
+    fun getMyOrders(
+        userId: Long,
+        role: OrderHistoryRole?,
+        filter: OrderFilter?,
+        page: Int,
+        size: Int,
+    ): Page<OrderResponse> {
+        validatePageRequest(page, size)
+
+        val pageRequest = PageRequest.of(page, min(size, MAX_PAGE_SIZE))
+        val statuses = getStatuses(filter)
+
+        return orderRepository.findMyOrdersByCondition(userId, role, statuses, pageRequest)
+    }
+
+    private fun validatePageRequest(
+        page: Int,
+        size: Int,
+    ) {
+        if (page < 0 || size < 1) {
+            throw CustomException(ErrorCode.INVALID_REQUEST)
+        }
+    }
+
+    private fun getStatuses(filter: OrderFilter?): Set<OrderStatus>? =
+        when (filter) {
+            null -> null
+            OrderFilter.ONGOING -> ONGOING_STATUSES.toSet()
+            OrderFilter.COMPLETED -> COMPLETED_STATUSES.toSet()
+        }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(OrderFacade::class.java)
+
+        private val ONGOING_STATUSES: Set<OrderStatus> =
+            EnumSet.of(OrderStatus.AWAITING_PAYMENT, OrderStatus.PAID, OrderStatus.DELIVERING)
+
+        private val COMPLETED_STATUSES: Set<OrderStatus> =
+            EnumSet.of(OrderStatus.DELIVERED, OrderStatus.NOT_PAID, OrderStatus.NOT_DELIVERED)
+
+        private const val MAX_PAGE_SIZE = 100
     }
 }

@@ -63,7 +63,7 @@ interface OrderRepository :
     )
     fun findAllByBidder_UserIdAndStatusInOrderByCreatedAtDesc(
         @Param("userId") userId: Long,
-        @Param("statuses") statuses: MutableCollection<OrderStatus>,
+        @Param("statuses") statuses: Collection<OrderStatus>,
         pageable: Pageable,
     ): Page<Order>
 
@@ -100,7 +100,7 @@ interface OrderRepository :
     )
     fun findAllBySeller_UserIdAndStatusInOrderByCreatedAtDesc(
         @Param("userId") userId: Long,
-        @Param("statuses") statuses: MutableCollection<OrderStatus>,
+        @Param("statuses") statuses: Collection<OrderStatus>,
         pageable: Pageable,
     ): Page<Order>
 
@@ -137,7 +137,7 @@ interface OrderRepository :
     )
     fun findAllByUserIdAndStatusIn(
         @Param("userId") userId: Long,
-        @Param("statuses") statuses: MutableCollection<OrderStatus>,
+        @Param("statuses") statuses: Collection<OrderStatus>,
         pageable: Pageable,
     ): Page<Order>
 

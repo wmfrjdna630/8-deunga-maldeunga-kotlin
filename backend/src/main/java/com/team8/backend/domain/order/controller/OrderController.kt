@@ -170,8 +170,7 @@ class OrderController(
         @RequestParam(defaultValue = "10") size: Int,
     ): ApiResponse<PageResponse<OrderResponse>> {
         val myOrders: Page<OrderResponse> =
-            orderService.getMyOrders(userDetails.userId, role, filter, page, size)
-
+            orderFacade.getMyOrders(userDetails.userId, role, filter, page, size)
         return ApiResponse.success(PageResponse.from(myOrders))
     }
 }

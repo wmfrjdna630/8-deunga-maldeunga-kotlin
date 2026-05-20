@@ -7,6 +7,7 @@ import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.OrderFilter
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.facade.OrderFacade
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.entity.User.Companion.create
@@ -32,6 +33,9 @@ class OrderServiceIntegrationTest {
 
     @Autowired
     private lateinit var orderService: OrderService
+
+    @Autowired
+    private lateinit var orderFacade: OrderFacade
 
     @Autowired
     private lateinit var orderRepository: OrderRepository
@@ -110,11 +114,11 @@ class OrderServiceIntegrationTest {
         orderService.createOrder(auction, bidder, 10000L)
 
         val ongoingOrders: Page<OrderResponse> =
-            orderService.getMyOrders(bidder.userId!!, OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10)
-        assertThat(ongoingOrders).hasSize(1)
+            orderFacade.getMyOrders(bidder.userId!!, OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10)
+        assertThat(ongoingOrders.content).hasSize(1)
 
         val completedOrders: Page<OrderResponse> =
-            orderService.getMyOrders(bidder.userId!!, OrderHistoryRole.BUYER, OrderFilter.COMPLETED, 0, 10)
-        assertThat(completedOrders).isEmpty()
+            orderFacade.getMyOrders(bidder.userId!!, OrderHistoryRole.BUYER, OrderFilter.COMPLETED, 0, 10)
+        assertThat(completedOrders.content).isEmpty()
     }
 }

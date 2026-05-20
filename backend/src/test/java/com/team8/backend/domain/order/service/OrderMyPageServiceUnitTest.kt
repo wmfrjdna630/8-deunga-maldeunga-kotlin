@@ -4,12 +4,14 @@ import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.OrderFilter
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.facade.OrderFacade // 추가
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.BeforeEach // 추가
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -17,6 +19,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyCollection
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -27,15 +30,34 @@ import org.springframework.data.domain.Pageable
 
 @ExtendWith(MockitoExtension::class)
 class OrderMyPageServiceUnitTest {
-    private val orderRepository = mock(OrderRepository::class.java)
-    private val orderService = OrderService(orderRepository)
+    @Mock
+    private lateinit var orderRepository: OrderRepository
+
+    private lateinit var orderFacade: OrderFacade
+
+    @BeforeEach
+    fun setUp() {
+        orderFacade =
+            OrderFacade(
+                mock(),
+                mock(),
+                mock(),
+                mock(),
+                mock(),
+                mock(),
+                mock(),
+                mock(),
+                orderRepository,
+            )
+    }
 
     @Test
     @DisplayName("page가 음수이면 INVALID_REQUEST 예외가 발생한다")
     fun `page가 음수이면 예외가 발생한다`() {
         val userId = 1L
 
-        assertThatThrownBy { orderService.getMyOrders(userId, null, null, -1, 10) }
+        // [수정] orderFacade 호출로 변경
+        assertThatThrownBy { orderFacade.getMyOrders(userId, null, null, -1, 10) }
             .isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
@@ -46,7 +68,8 @@ class OrderMyPageServiceUnitTest {
     fun `size가 0이면 예외가 발생한다`() {
         val userId = 1L
 
-        assertThatThrownBy { orderService.getMyOrders(userId, null, null, 0, 0) }
+        // [수정] orderFacade 호출로 변경
+        assertThatThrownBy { orderFacade.getMyOrders(userId, null, null, 0, 0) }
             .isInstanceOf(CustomException::class.java)
             .extracting { e -> (e as CustomException).errorCode }
             .isEqualTo(ErrorCode.INVALID_REQUEST)
@@ -66,9 +89,9 @@ class OrderMyPageServiceUnitTest {
             ),
         ).thenReturn(emptyPage)
 
-        orderService.getMyOrders(userId, OrderHistoryRole.BUYER, null, 0, 101)
+        // [수정] orderService.orderFacade -> orderFacade.getMyOrders로 변경
+        orderFacade.getMyOrders(userId, OrderHistoryRole.BUYER, null, 0, 101)
 
-        // Service가 클라이언트 요청 size를 최대 100으로 제한한 뒤 Repository 조건에 넘기는지 확인합니다.
         val pageableCaptor = ArgumentCaptor.forClass(Pageable::class.java)
         verify(orderRepository).findMyOrdersByCondition(
             eq(userId),
@@ -93,9 +116,9 @@ class OrderMyPageServiceUnitTest {
             ),
         ).thenReturn(PageImpl(listOf()))
 
-        orderService.getMyOrders(userId, null, OrderFilter.ONGOING, 0, 10)
+        // [수정] orderService.orderFacade -> orderFacade.getMyOrders로 변경
+        orderFacade.getMyOrders(userId, null, OrderFilter.ONGOING, 0, 10)
 
-        // ONGOING 필터가 Repository의 status in 조건으로 전달될 상태 집합으로 변환되는지 검증합니다.
         @Suppress("UNCHECKED_CAST")
         val statusesCaptor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<OrderStatus>>
         verify(orderRepository).findMyOrdersByCondition(
@@ -123,9 +146,9 @@ class OrderMyPageServiceUnitTest {
             ),
         ).thenReturn(page)
 
-        val result: Page<OrderResponse> = orderService.getMyOrders(userId, OrderHistoryRole.BUYER, null, 0, 10)
+        // [수정] orderService.orderFacade -> orderFacade.getMyOrders로 변경
+        val result: Page<OrderResponse> = orderFacade.getMyOrders(userId, OrderHistoryRole.BUYER, null, 0, 10)
 
-        // Repository가 이미 OrderResponse Page를 만들기 때문에 Service는 응답 DTO 구조를 바꾸지 않고 그대로 반환합니다.
         assertThat(result.content).containsExactly(response)
         assertThat(result.totalElements).isEqualTo(1)
     }
@@ -156,7 +179,6 @@ class OrderMyPageServiceUnitTest {
         )
     }
 
-    // Mockito matcher/captor는 null을 반환할 수 있어 Kotlin non-null 파라미터용 dummy 값을 돌려줍니다.
     private fun anyPageable(): Pageable {
         any(Pageable::class.java)
         return Pageable.unpaged()

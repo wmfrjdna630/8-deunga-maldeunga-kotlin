@@ -7,6 +7,7 @@ import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderFilter
 import com.team8.backend.domain.order.entity.OrderHistoryRole
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.facade.OrderFacade
 import com.team8.backend.domain.order.repository.OrderRepository
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
@@ -30,6 +31,9 @@ class OrderQueryIntegrationTest {
 
     @Autowired
     private lateinit var orderService: OrderService
+
+    @Autowired
+    private lateinit var orderFacade: OrderFacade
 
     @Autowired
     private lateinit var orderRepository: OrderRepository
@@ -62,12 +66,12 @@ class OrderQueryIntegrationTest {
     fun getMyOrders_Filter_Success() {
         // 기존 거래 이력 조회 테스트도 Page 반환 이후 동일한 filter 정책을 유지하는지 확인합니다.
         // 구매자 진행 중 내역
-        val ongoing = orderService.getMyOrders(buyer.userId!!, OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10)
-        assertThat(ongoing).hasSize(2)
+        val ongoing = orderFacade.getMyOrders(buyer.userId!!, OrderHistoryRole.BUYER, OrderFilter.ONGOING, 0, 10)
+        assertThat(ongoing.content).hasSize(2)
 
         // 판매자 완료 내역
-        val completed = orderService.getMyOrders(seller.userId!!, OrderHistoryRole.SELLER, OrderFilter.COMPLETED, 0, 10)
-        assertThat(completed).hasSize(1)
+        val completed = orderFacade.getMyOrders(seller.userId!!, OrderHistoryRole.SELLER, OrderFilter.COMPLETED, 0, 10)
+        assertThat(completed.content).hasSize(1)
         assertThat(completed.content[0].status).isEqualTo(OrderStatus.NOT_PAID)
     }
 
