@@ -12,11 +12,3 @@ spring:
 #   level:
 #     root: WARN
 #     com.team8: INFO
-
-realtime:
-  # 성능 비교: sse | websocket (대소문자 무시). 레거시 SSE / WS 도 허용.
-  type: sse
-sse:
-  max-request-per-minute: 1000000
-  max-sse-connection: 1000000
-  max-anontoken-per-hour: 1000000

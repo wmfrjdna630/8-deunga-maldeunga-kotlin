@@ -1,7 +1,6 @@
 package com.team8.backend.global.websocket.config
 
 import com.team8.backend.global.websocket.WebSocketConnectionInterceptor
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Configuration
 import org.springframework.messaging.simp.config.MessageBrokerRegistry
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker
@@ -10,14 +9,11 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 
 @Configuration
 @EnableWebSocketMessageBroker
-@ConditionalOnProperty(
-    prefix = "realtime",
-    name = ["type"],
-    havingValue = "websocket",
-)
 class WebSocketConfig(
     private val connectionInterceptor: WebSocketConnectionInterceptor,
 ) : WebSocketMessageBrokerConfigurer {
+    // 웹소켓 활성화 + STOMP 메시지브로커 디폴트사용
+
     override fun registerStompEndpoints(registry: StompEndpointRegistry) {
         // 웹소켓 연결을 위한엔드포인트 등록
         registry
