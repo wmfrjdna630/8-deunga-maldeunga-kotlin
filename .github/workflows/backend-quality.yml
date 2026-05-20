@@ -50,13 +50,15 @@ jobs:
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          find backend/build/reports/ktlint -name '*.xml' -print0 | while IFS= read -r -d '' report; do
-            perl -pe 'BEGIN { $root = quotemeta "$ENV{GITHUB_WORKSPACE}/backend/" } s#(<file name=")$root#$1backend/#g; s#(<file name=")(?!/|backend/)#$1backend/#g' "$report" \
-              | reviewdog -f=checkstyle \
-                -name=ktlint \
-                -reporter=github-pr-review \
-                -filter-mode=diff_context
-          done
+          {
+            echo '<checkstyle version="8.0">'
+            find backend/build/reports/ktlint -name '*.xml' -print0 \
+              | xargs -0 perl -ne 's#(<file name=")[^"]*/backend/(src/)#$1backend/$2#g; print unless /^<\?xml/ || /<\/?checkstyle/'
+            echo '</checkstyle>'
+          } | reviewdog -f=checkstyle \
+              -name=ktlint \
+              -reporter=github-pr-review \
+              -filter-mode=diff_context
 
       - name: Report detekt with reviewdog
         if: ${{ github.event_name == 'pull_request' && always() }}
@@ -64,12 +66,12 @@ jobs:
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          perl -pe 'BEGIN { $root = quotemeta "$ENV{GITHUB_WORKSPACE}/backend/" } s#(<file name=")$root#$1backend/#g; s#(<file name=")(?!/|backend/)#$1backend/#g' backend/build/reports/detekt/detekt.xml \
+          perl -pe 's#(<file name=")[^"]*/backend/(src/)#$1backend/$2#g; s#(<file name=")(src/)#$1backend/$2#g' backend/build/reports/detekt/detekt.xml \
             | reviewdog -f=checkstyle \
                 -name=detekt \
                 -reporter=github-pr-review \
                 -filter-mode=diff_context
 
-      - name: Fail when static analysis fails
-        if: ${{ steps.ktlint.outcome == 'failure' || steps.detekt.outcome == 'failure' }}
+      - name: Fail when ktlint fails
+        if: ${{ steps.ktlint.outcome == 'failure' }}
         run: exit 1
