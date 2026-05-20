@@ -2,6 +2,7 @@ name: Backend Quality
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - dev
       - main
@@ -41,6 +42,7 @@ jobs:
 
       - name: Run detekt
         id: detekt
+        if: ${{ github.event.pull_request.draft == false }}
         continue-on-error: true
         run: ./gradlew detekt
 
@@ -57,11 +59,11 @@ jobs:
             echo '</checkstyle>'
           } | reviewdog -f=checkstyle \
               -name=ktlint \
-              -reporter=github-pr-review \
+              -reporter=github-pr-check \
               -filter-mode=diff_context
 
       - name: Report detekt with reviewdog
-        if: ${{ github.event_name == 'pull_request' && always() }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && always() }}
         working-directory: .
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
