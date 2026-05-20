@@ -6,14 +6,10 @@ import jakarta.validation.constraints.NotBlank
 data class SignupRequest(
     @field:Email
     @field:NotBlank
-    @JvmField
     val email: String,
     @field:NotBlank
-    @JvmField
     val password: String,
     @field:NotBlank
-    @JvmField
     val nickname: String,
-    @JvmField
     val address: String?,
 )

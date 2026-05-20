@@ -22,7 +22,7 @@ class OAuthUserInfoExtractor {
         }
     }
 
-    private fun google(attributes: MutableMap<String, Any>): OAuthUserInfo {
+    private fun google(attributes: Map<String, Any>): OAuthUserInfo {
         val oauthId = string(attributes["sub"]) ?: throw CustomException(ErrorCode.OAUTH_PROFILE_FETCH_FAILED)
         return OAuthUserInfo(
             OAuthProvider.GOOGLE,
@@ -31,7 +31,7 @@ class OAuthUserInfoExtractor {
         )
     }
 
-    private fun naver(attributes: MutableMap<String, Any>): OAuthUserInfo {
+    private fun naver(attributes: Map<String, Any>): OAuthUserInfo {
         val responseObject = attributes["response"]
         if (responseObject !is MutableMap<*, *>) {
             throw CustomException(ErrorCode.OAUTH_PROFILE_FETCH_FAILED)

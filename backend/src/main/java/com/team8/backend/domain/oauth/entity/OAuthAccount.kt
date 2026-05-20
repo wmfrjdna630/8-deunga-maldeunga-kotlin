@@ -64,7 +64,6 @@ class OAuthAccount(
         protected set
 
     companion object {
-        @JvmStatic
         fun link(
             provider: OAuthProvider,
             oauthId: String,

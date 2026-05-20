@@ -59,7 +59,7 @@ internal class UserServiceTest {
     @Test
     @DisplayName("회원가입 성공")
     fun join_success() {
-        BDDMockito.given<User>(userRepository.findByEmail(ArgumentMatchers.anyString())).willReturn(null)
+        BDDMockito.given(userRepository.existsByEmail(ArgumentMatchers.anyString())).willReturn(false)
         BDDMockito.given(passwordEncoder.encode(ArgumentMatchers.anyString())).willReturn("encodedPassword")
         BDDMockito
             .given(userRepository.save(ArgumentMatchers.any(User::class.java)))
@@ -73,7 +73,7 @@ internal class UserServiceTest {
     @Test
     @DisplayName("회원가입 시 비밀번호를 암호화해서 저장한다")
     fun join_encodesPasswordBeforeSave() {
-        BDDMockito.given(userRepository.findByEmail(ArgumentMatchers.anyString())).willReturn(null)
+        BDDMockito.given(userRepository.existsByEmail(ArgumentMatchers.anyString())).willReturn(false)
         BDDMockito.given(passwordEncoder.encode("password")).willReturn("encodedPassword")
         BDDMockito
             .given(userRepository.save(ArgumentMatchers.any(User::class.java)))
@@ -91,8 +91,8 @@ internal class UserServiceTest {
     @DisplayName("이메일 중복 시 예외 발생")
     fun join_duplicateEmail_throwsException() {
         BDDMockito
-            .given(userRepository.findByEmail("test@example.com"))
-            .willReturn(create("test@example.com", "pw", "nick", null))
+            .given(userRepository.existsByEmail("test@example.com"))
+            .willReturn(true)
 
         Assertions
             .assertThatThrownBy(

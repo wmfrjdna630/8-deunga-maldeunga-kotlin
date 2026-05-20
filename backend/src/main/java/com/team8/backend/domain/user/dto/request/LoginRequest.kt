@@ -6,9 +6,7 @@ import jakarta.validation.constraints.NotBlank
 data class LoginRequest(
     @field:Email
     @field:NotBlank
-    @JvmField
     val email: String,
     @field:NotBlank
-    @JvmField
     val password: String,
 )

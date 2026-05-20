@@ -47,7 +47,6 @@ class OAuthService(
         userId: Long,
     ) {
         val provider = userInfo.provider
-        oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId)
 
         if (oauthAccountRepository.findByProviderAndOauthId(provider, userInfo.oauthId) != null) {
             throw CustomException(ErrorCode.OAUTH_ACCOUNT_ALREADY_LINKED)

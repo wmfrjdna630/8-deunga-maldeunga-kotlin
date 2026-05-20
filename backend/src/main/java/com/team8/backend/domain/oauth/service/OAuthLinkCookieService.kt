@@ -5,12 +5,9 @@ import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.JwtProvider
 import com.team8.backend.global.util.CookieProvider
-import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import java.time.Duration
-import java.util.Arrays
-import kotlin.jvm.optionals.getOrNull
 import org.springframework.stereotype.Component
 
 @Component
@@ -30,12 +27,7 @@ class OAuthLinkCookieService(
     fun get(request: HttpServletRequest): LinkRequest? {
         val cookies = request.cookies ?: return null
 
-        val cookie =
-            Arrays
-                .stream(cookies)
-                .filter { cookie: Cookie -> LINK_COOKIE == cookie.name }
-                .findFirst()
-                .getOrNull() ?: return null
+        val cookie = cookies.firstOrNull { it.name == LINK_COOKIE } ?: return null
 
         return parse(cookie.value)
     }
@@ -58,14 +50,14 @@ class OAuthLinkCookieService(
             val provider = OAuthProvider.valueOf(jwtProvider.getClaim(token, "provider"))
             val userId = jwtProvider.getSubjectAsLong(token)
             return LinkRequest(provider, userId)
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             throw CustomException(ErrorCode.INVALID_OAUTH_STATE)
         }
     }
 
     data class LinkRequest(
-        @JvmField val provider: OAuthProvider,
-        @JvmField val userId: Long,
+        val provider: OAuthProvider,
+        val userId: Long,
     )
 
     companion object {

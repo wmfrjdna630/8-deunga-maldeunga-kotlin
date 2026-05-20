@@ -11,7 +11,7 @@ import com.team8.backend.global.exception.ErrorCode
 import com.team8.backend.global.security.CustomUserDetails
 import com.team8.backend.global.security.JwtProvider
 import java.time.Instant
-import java.util.function.Supplier
+import org.slf4j.LoggerFactory
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
@@ -29,6 +29,10 @@ class UserService(
     private val refreshTokenStore: RefreshTokenStore,
     private val refreshTokenHasher: RefreshTokenHasher,
 ) {
+    companion object {
+        private val log = LoggerFactory.getLogger(this::class.java)
+    }
+
     @Transactional
     fun join(
         email: String,
@@ -36,15 +40,27 @@ class UserService(
         nickname: String,
         address: String?,
     ): User {
-        val u = userRepository.findByEmail(email)
-        if (userRepository.findByEmail(email) != null) {
+        if (userRepository.existsByEmail(email)) {
+            log.warn("회원가입 실패 - 중복 이메일: email={}", email)
             throw CustomException(ErrorCode.DUPLICATE_EMAIL)
         }
         val encodedPassword =
             passwordEncoder.encode(password)
-                ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+                ?: run {
+                    log.error("회원가입 실패 - 비밀번호 인코딩 결과 null: email={}", email)
+                    throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+                }
         val user = User.create(email, encodedPassword, nickname, address)
-        return userRepository.save(user)
+
+        return userRepository
+            .save(user)
+            .also {
+                log.info(
+                    "회원가입 완료: userId={}, email={}",
+                    it.userId,
+                    it.email,
+                )
+            }
     }
 
     @Transactional
@@ -55,15 +71,31 @@ class UserService(
     ): TokenPair {
         val authToken =
             UsernamePasswordAuthenticationToken(email, password)
-        val authentication: Authentication
-        try {
-            authentication = authenticationManager.authenticate(authToken)
-        } catch (_: AuthenticationException) {
-            throw CustomException(ErrorCode.INVALID_CREDENTIAL)
-        }
+
+        val authentication =
+            try {
+                authenticationManager.authenticate(authToken)
+            } catch (_: AuthenticationException) {
+                log.warn(
+                    "로그인 실패 - 인증 실패: email={}, ip={}",
+                    email,
+                    metadata.ipAddress,
+                )
+                throw CustomException(ErrorCode.INVALID_CREDENTIAL)
+            }
+
         val accessToken = jwtProvider.generateToken(authentication)
         val refreshToken = jwtProvider.generateRefreshToken(authentication)
+
         saveRefreshToken(authentication, refreshToken, metadata)
+
+        log.info(
+            "로그인 성공: userId={}, email={}, ip={}",
+            authentication.name,
+            email,
+            metadata.ipAddress,
+        )
+
         return TokenPair(accessToken, refreshToken)
     }
 
@@ -73,7 +105,7 @@ class UserService(
         metadata: RefreshTokenMetadata,
     ): TokenPair {
         val userDetails = CustomUserDetails(user)
-        val authentication: Authentication =
+        val authentication =
             UsernamePasswordAuthenticationToken(
                 userDetails,
                 null,
@@ -91,6 +123,11 @@ class UserService(
         metadata: RefreshTokenMetadata,
     ): TokenPair {
         if (!jwtProvider.validateToken(refreshToken)) {
+            log.warn(
+                "토큰 재발급 실패 - refresh token 검증 실패: ip={}",
+                metadata.ipAddress,
+            )
+
             throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
         }
 
@@ -98,13 +135,35 @@ class UserService(
         val currentTokenHash = refreshTokenHasher.hash(refreshToken)
         val now = Instant.now()
         val currentSession =
-            refreshTokenStore.findByJti(currentJti) ?: throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
+            refreshTokenStore.findByJti(currentJti)
+                ?: run {
+                    log.warn(
+                        "토큰 재발급 실패 - 세션 없음: jti={}, ip={}",
+                        currentJti,
+                        metadata.ipAddress,
+                    )
+
+                    throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
+                }
 
         if (!currentSession.isActive(currentTokenHash, now)) {
             if (currentSession.isReusedOrRevoked) {
+                log.error(
+                    "Refresh Token 재사용 감지: jti={}, userId={}, ip={}",
+                    currentJti,
+                    currentSession.userId,
+                    metadata.ipAddress,
+                )
                 refreshTokenStore.revokeTokenFamily(currentJti, now)
                 throw CustomException(ErrorCode.REUSED_REFRESH_TOKEN)
             }
+            log.warn(
+                "토큰 재발급 실패 - 비활성 토큰: jti={}, userId={}, ip={}",
+                currentJti,
+                currentSession.userId,
+                metadata.ipAddress,
+            )
+
             throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
         }
 
@@ -116,6 +175,13 @@ class UserService(
         refreshTokenStore.replace(currentJti, newJti, now)
         refreshTokenStore.markUsed(currentJti, now)
 
+        log.info(
+            "토큰 재발급 성공: user={}, oldJti={}, newJti={}, ip={}",
+            authentication.name,
+            currentJti,
+            newJti,
+            metadata.ipAddress,
+        )
         return TokenPair(newAccessToken, newRefreshToken)
     }
 
@@ -131,7 +197,7 @@ class UserService(
     fun getMe(userDetails: CustomUserDetails): User =
         userRepository
             .findById(userDetails.userId)
-            .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+            .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
 
     @Transactional
     fun updateMyInfo(
@@ -141,9 +207,20 @@ class UserService(
         val user =
             userRepository
                 .findById(userDetails.userId)
-                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+                .orElseThrow {
+                    log.warn(
+                        "내 정보 수정 실패 - 사용자 없음: userId={}",
+                        userDetails.userId,
+                    )
+                    CustomException(ErrorCode.USER_NOT_FOUND)
+                }
 
         user.updateProfile(request.nickname, request.address)
+
+        log.info(
+            "내 정보 수정 완료: userId={}",
+            user.userId,
+        )
 
         return from(user)
     }
@@ -157,8 +234,20 @@ class UserService(
         val user =
             userRepository
                 .findById(userId)
-                .orElseThrow(Supplier { CustomException(ErrorCode.USER_NOT_FOUND) })
+                .orElseThrow {
+                    log.warn(
+                        "기본배송지 수정 실패 - 사용자 없음: userId={}",
+                        userId,
+                    )
+                    CustomException(ErrorCode.USER_NOT_FOUND)
+                }
+
         user.updateProfile(user.nickname, newAddress)
+
+        log.info(
+            "기본 배송지 수정 완료: userId={}",
+            user.userId,
+        )
     }
 
     private fun saveRefreshToken(
@@ -167,7 +256,15 @@ class UserService(
         metadata: RefreshTokenMetadata,
     ): String {
         val principal =
-            authentication.principal as CustomUserDetails? ?: throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+            authentication.principal as CustomUserDetails?
+                ?: run {
+                    log.error(
+                        "Refresh Token 저장 실패 - principal 타입 불일치: principalType={}",
+                        authentication.principal?.javaClass?.name,
+                    )
+                    throw CustomException(ErrorCode.INTERNAL_SERVER_ERROR)
+                }
+
         val jti = jwtProvider.getTokenId(refreshToken)
         refreshTokenStore.save(
             principal.userId,

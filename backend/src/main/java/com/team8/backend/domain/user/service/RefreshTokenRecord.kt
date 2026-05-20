@@ -4,12 +4,12 @@ import com.team8.backend.domain.user.entity.RefreshTokenSession
 import java.time.Instant
 
 data class RefreshTokenRecord(
-    @JvmField val userId: Long,
-    @JvmField val jti: String,
-    @JvmField val tokenHash: String,
-    @JvmField val expiresAt: Instant,
-    @JvmField val revokedAt: Instant?,
-    @JvmField val replacedByJti: String?,
+    val userId: Long,
+    val jti: String,
+    val tokenHash: String,
+    val expiresAt: Instant,
+    val revokedAt: Instant?,
+    val replacedByJti: String?,
 ) {
     fun isActive(
         tokenHash: String,
