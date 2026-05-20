@@ -24,7 +24,6 @@ data class RefreshTokenRecord(
         get() = revokedAt != null || replacedByJti != null
 
     companion object {
-        @JvmStatic
         fun from(session: RefreshTokenSession): RefreshTokenRecord =
             RefreshTokenRecord(
                 session.user.userId!!,
