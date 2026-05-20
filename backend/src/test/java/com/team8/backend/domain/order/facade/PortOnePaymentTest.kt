@@ -4,6 +4,7 @@ import com.team8.backend.domain.order.dto.payment.CommonPaymentInfo
 import com.team8.backend.domain.order.dto.payment.PaymentProvider
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.queue.OrderDelayQueueManager
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.order.service.payment.PaymentClientStrategy
 import com.team8.backend.domain.order.service.payment.PaymentStrategyFactory
@@ -38,6 +39,9 @@ internal class PortOnePaymentTest {
     @Mock
     private lateinit var paymentValidator: OrderPaymentValidator
 
+    @Mock
+    private lateinit var orderDelayQueueManager: OrderDelayQueueManager
+
     private lateinit var orderFacade: OrderFacade
 
     @BeforeEach
@@ -52,6 +56,7 @@ internal class PortOnePaymentTest {
                 paymentStrategyFactory,
                 mock(),
                 mock(), // 7번째: AuthorityValidator
+                orderDelayQueueManager,
             )
     }
 

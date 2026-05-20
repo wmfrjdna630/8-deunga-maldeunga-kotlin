@@ -5,9 +5,11 @@ import com.team8.backend.domain.auction.dto.request.AuctionCreateRequest
 import com.team8.backend.domain.auction.entity.Auction
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.event.ImageUploadEvent
+import com.team8.backend.domain.auction.queue.AuctionDelayQueueManager
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.auction.service.AuctionDomainService
 import com.team8.backend.domain.auction.service.ImageService
+import com.team8.backend.domain.order.queue.OrderDelayQueueManager
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
@@ -34,18 +36,31 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @ExtendWith(MockitoExtension::class)
+@org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 internal class AuctionFacadeImplTest {
-    @Mock private lateinit var auctionDomainService: AuctionDomainService
+    @Mock
+    private lateinit var auctionDomainService: AuctionDomainService
 
-    @Mock private lateinit var imageService: ImageService
+    @Mock
+    private lateinit var imageService: ImageService
 
-    @Mock private lateinit var userRepository: UserRepository
+    @Mock
+    private lateinit var userRepository: UserRepository
 
-    @Mock private lateinit var eventPublisher: ApplicationEventPublisher
+    @Mock
+    private lateinit var eventPublisher: ApplicationEventPublisher
 
-    @Mock private lateinit var auctionRepository: AuctionRepository
+    @Mock
+    private lateinit var auctionRepository: AuctionRepository
 
-    @Mock private lateinit var orderService: OrderService
+    @Mock
+    private lateinit var orderService: OrderService
+
+    @Mock
+    private lateinit var auctionDelayQueueManager: AuctionDelayQueueManager
+
+    @Mock
+    private lateinit var orderDelayQueueManager: OrderDelayQueueManager
 
     @InjectMocks
     private lateinit var auctionFacade: AuctionFacadeImpl
@@ -67,14 +82,30 @@ internal class AuctionFacadeImplTest {
             whenever(userRepository.findById(userId)).thenReturn(Optional.of(seller))
             whenever(request.toEntity(seller, "http://s3.url")).thenReturn(auction)
             whenever(auctionDomainService.save(auction)).thenReturn(auction)
+            whenever(auction.endedAt).thenReturn(
+                java.time.LocalDateTime
+                    .now()
+                    .plusDays(1),
+            )
+            whenever(auction.id).thenReturn(100L)
 
-            // When
-            auctionFacade.createAuction(userId, request, image)
+            mockStatic(TransactionSynchronizationManager::class.java).use { mockedStatic ->
+                mockedStatic
+                    .`when`<Boolean> { TransactionSynchronizationManager.isSynchronizationActive() }
+                    .thenReturn(true)
+                mockedStatic
+                    .`when`<Void> { TransactionSynchronizationManager.registerSynchronization(any()) }
+                    .thenAnswer { null }
 
-            // Then
-            verify(imageService).upload(image, "auction")
-            verify(eventPublisher).publishEvent(any<ImageUploadEvent>())
-            verify(auctionDomainService).save(auction)
+                // When
+                auctionFacade.createAuction(userId, request, image)
+
+                // Then
+                verify(imageService).upload(image, "auction")
+                verify(eventPublisher).publishEvent(any<ImageUploadEvent>())
+                verify(auctionDomainService).save(auction)
+                mockedStatic.verify({ TransactionSynchronizationManager.registerSynchronization(any()) }, times(1))
+            }
         }
     }
 
@@ -168,6 +199,16 @@ internal class AuctionFacadeImplTest {
             whenever(auction.status).thenReturn(AuctionStatus.ONGOING, AuctionStatus.WON)
             whenever(auction.winner).thenReturn(winner)
             whenever(auction.currentPrice).thenReturn(50000L)
+            whenever(auction.id).thenReturn(auctionId)
+
+            val order = mock<com.team8.backend.domain.order.entity.Order>()
+            whenever(orderService.createOrder(eq(auction), eq(winner), eq(50000L))).thenReturn(order)
+            whenever(order.orderId).thenReturn(777L)
+            whenever(order.paymentDeadline).thenReturn(
+                java.time.LocalDateTime
+                    .now()
+                    .plusHours(1),
+            )
 
             mockStatic(TransactionSynchronizationManager::class.java).use { mockedStatic ->
                 mockedStatic.`when`<Boolean> { TransactionSynchronizationManager.isSynchronizationActive() }.thenReturn(

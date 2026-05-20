@@ -9,7 +9,6 @@ import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.auction.service.ImageService
 import com.team8.backend.domain.order.repository.OrderRepository
-import com.team8.backend.domain.order.scheduler.OrderScheduler
 import com.team8.backend.domain.user.entity.User
 import com.team8.backend.domain.user.repository.UserRepository
 import jakarta.persistence.EntityManager
@@ -43,8 +42,6 @@ class AuctionFacadeTest {
     @Autowired private lateinit var entityManager: EntityManager
 
     @MockitoBean private lateinit var imageService: ImageService
-
-    @MockitoBean private lateinit var orderScheduler: OrderScheduler
 
     private lateinit var seller: User
     private lateinit var mockImage: ImageFile

@@ -11,6 +11,7 @@ import org.mockito.BDDMockito.then
 import org.mockito.BDDMockito.willThrow
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import software.amazon.awssdk.services.s3.S3Client
 
@@ -22,6 +23,7 @@ import software.amazon.awssdk.services.s3.S3Client
  * "publish를 호출한다"는 계약은 유지되어야 합니다.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 internal class BidEventListenerTest {
     @MockitoBean
     private lateinit var portOneService: PortOneService
@@ -54,9 +56,14 @@ internal class BidEventListenerTest {
     fun handle_sendsToBidPushPublisher() {
         bidEventListener.handle(sampleEvent)
 
-        then(bidPushPublisher)
-            .should()
-            .publish(sampleEvent)
+        org.awaitility.Awaitility
+            .await()
+            .atMost(java.time.Duration.ofSeconds(2))
+            .untilAsserted {
+                then(bidPushPublisher)
+                    .should(org.mockito.Mockito.atLeastOnce())
+                    .publish(sampleEvent)
+            }
     }
 
     @Test
@@ -83,13 +90,13 @@ internal class BidEventListenerTest {
         bidEventListener.handle(event1)
         bidEventListener.handle(event2)
 
-        then(bidPushPublisher)
-            .should()
-            .publish(event1)
-
-        then(bidPushPublisher)
-            .should()
-            .publish(event2)
+        org.awaitility.Awaitility
+            .await()
+            .atMost(java.time.Duration.ofSeconds(2))
+            .untilAsserted {
+                then(bidPushPublisher).should(org.mockito.Mockito.atLeastOnce()).publish(event1)
+                then(bidPushPublisher).should(org.mockito.Mockito.atLeastOnce()).publish(event2)
+            }
     }
 
     @Test

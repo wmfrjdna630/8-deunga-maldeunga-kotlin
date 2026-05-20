@@ -42,6 +42,7 @@ internal class BidEventRealtimePipelineIntegrationTest {
     }
 
     @Configuration
+    @org.springframework.scheduling.annotation.EnableAsync
     internal class MinimalBidRealtimeConfig {
         @Bean
         fun auctionRealtimeBroadcaster(): RealtimeBroadcaster = RECORDER
@@ -67,7 +68,16 @@ internal class BidEventRealtimePipelineIntegrationTest {
             // 리스너 빈이 등록된 상태에서만 스프링 이벤트가 @EventListener로 전달됩니다.
             ctx.publishEvent(bidEvent)
         }
-        Assertions.assertThat(RECORDER.calls).hasSize(1)
+
+        org.awaitility.Awaitility
+            .await()
+            .atMost(java.time.Duration.ofSeconds(3))
+            .untilAsserted {
+                org.assertj.core.api.Assertions
+                    .assertThat(RECORDER.calls)
+                    .hasSize(1)
+            }
+
         Assertions
             .assertThat(RECORDER.calls[0]?.key)
             .isEqualTo(11L)

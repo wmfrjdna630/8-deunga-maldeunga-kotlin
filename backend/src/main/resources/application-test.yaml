@@ -1,6 +1,13 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:db_dev;MODE=MySQL
+    url: jdbc:h2:mem:testdb-${random.uuid};MODE=MySQL;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      ddl-auto: create
+    properties:
+      hibernate:
+        format_sql: true
+        show_sql: false
 
 springdoc:
   api-docs:
@@ -12,6 +19,13 @@ logging:
     org.hibernate.orm.jdbc.bind: trace
     org.hibernate.orm.jdbc.extract: trace
     org.springframework.transaction.interceptor: trace
+
+app:
+  worker:
+    auction:
+      enabled: false
+    order:
+      enabled: false
 
 file:
   upload-dir: test-uploads # 테스트용 폴더 분리

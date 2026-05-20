@@ -7,19 +7,30 @@ import com.team8.backend.domain.auction.repository.AuctionRepository
 import java.time.LocalDateTime
 import java.util.function.Consumer
 import org.slf4j.LoggerFactory
+import org.springframework.boot.context.event.ApplicationReadyEvent // 추가: 구동 완료 이벤트
+import org.springframework.context.annotation.Profile
+import org.springframework.context.event.EventListener
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Slice
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
+// 테스트 프로필(test)에서는 x
+@Profile("!test")
 @Component
 class AuctionScheduler(
     private val auctionRepository: AuctionRepository,
     private val auctionFacade: AuctionFacade,
 ) {
-    // 작업 중첩 방지 (이전 작업이 완전히 종료된 시점부터 1초 뒤에 실행)
-    @Scheduled(fixedDelay = 1000)
+    // 서버 기동 완료 시 즉시 만료된 경매 처리 (다운타임 중 누락 데이터 구출)
+    @EventListener(ApplicationReadyEvent::class)
+    fun onStartUp() {
+        log.info("서버 기동 완료: 만료된 경매 마감 처리 시작")
+        this.processExpiredAuctions()
+    }
+
+    @Scheduled(fixedDelay = 300000, initialDelay = 300000)
     fun processExpiredAuctions() {
         val now = LocalDateTime.now()
         val pageSize = 100 // 청크 단위
@@ -53,7 +64,7 @@ class AuctionScheduler(
 
         // 처리된 건수가 있을 때만 로그 출력
         if (totalProcessed > 0) {
-            log.info("경매 마감 스케줄러 작동: 총 ${totalProcessed}건 마감 처리 완료")
+            log.info("경매 마감 스케줄러 작동: 총 ${totalProcessed}건 복구 마감 처리 완료")
         }
     }
 

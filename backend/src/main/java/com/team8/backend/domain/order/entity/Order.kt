@@ -81,7 +81,7 @@ class Order(
         this.status = OrderStatus.PAID
         this.paidAt = paidAt
         this.paymentId = paymentId // 넘겨받은 고유 번호 저장
-        this.deliveryDeadline = paidAt.plusHours(72)
+        this.deliveryDeadline = paidAt.plusHours(72) // 실제 서비스 기한 (72시간)
     }
 
     fun startDelivery(trackingNumber: String) {

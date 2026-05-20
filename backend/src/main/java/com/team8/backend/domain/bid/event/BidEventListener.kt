@@ -2,14 +2,17 @@ package com.team8.backend.domain.bid.event
 
 import com.team8.backend.domain.bid.event.publisher.BidPushPublisher
 import org.slf4j.LoggerFactory
-import org.springframework.context.event.EventListener
+import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
+import org.springframework.transaction.event.TransactionPhase
+import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
 class BidEventListener(
     private val bidPushPublisher: BidPushPublisher,
 ) {
-    @EventListener
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     fun handle(event: BidEvent) {
         runCatching {
             log.info("[BidEventListener] 이벤트 수신 : {}", event.bidedAt)

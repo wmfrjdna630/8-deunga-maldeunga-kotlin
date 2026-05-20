@@ -1,0 +1,29 @@
+#  목적: Redis 지연 큐 vs 폴링 스케줄러 대용량 성능 테스트 전용 설정
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: false
+
+cloud:
+  aws:
+    credentials:
+      access-key: "k6-mock-access-key"
+      secret-key: "k6-mock-secret-key"
+    s3:
+      bucket: "k6-mock-bucket"
+    region:
+      static: ap-northeast-2
+
+portone:
+  api-key: "k6-mock-portone-key"
+  api-secret: "k6-mock-portone-secret"
+
+logging:
+  level:
+    root: info
+    com.team8.backend: info

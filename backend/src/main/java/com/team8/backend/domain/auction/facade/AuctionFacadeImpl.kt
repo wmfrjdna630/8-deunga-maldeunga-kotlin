@@ -7,13 +7,17 @@ import com.team8.backend.domain.auction.dto.response.AuctionResponse
 import com.team8.backend.domain.auction.entity.AuctionStatus
 import com.team8.backend.domain.auction.event.AuctionEvent
 import com.team8.backend.domain.auction.event.ImageUploadEvent
+import com.team8.backend.domain.auction.queue.AuctionDelayQueueManager
 import com.team8.backend.domain.auction.repository.AuctionRepository
 import com.team8.backend.domain.auction.service.AuctionDomainService
 import com.team8.backend.domain.auction.service.ImageService
+import com.team8.backend.domain.order.queue.OrderDelayQueueManager
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.user.repository.UserRepository
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -30,6 +34,8 @@ class AuctionFacadeImpl(
     private val eventPublisher: ApplicationEventPublisher,
     private val auctionRepository: AuctionRepository,
     private val orderService: OrderService,
+    private val auctionDelayQueueManager: AuctionDelayQueueManager,
+    private val orderDelayQueueManager: OrderDelayQueueManager,
 ) : AuctionFacade {
     companion object {
         private val log = LoggerFactory.getLogger(AuctionFacadeImpl::class.java)
@@ -52,6 +58,21 @@ class AuctionFacadeImpl(
         val auction = request.toEntity(seller, imageUrl)
         val savedAuction = auctionDomainService.save(auction)
 
+        // 경매 마감 시간까지의 남은 초 계산하여 Redis 예약
+        val now = LocalDateTime.now()
+        val delaySeconds = ChronoUnit.SECONDS.between(now, savedAuction.endedAt)
+
+        if (delaySeconds >= 0) {
+            TransactionSynchronizationManager.registerSynchronization(
+                object : TransactionSynchronization {
+                    override fun afterCommit() {
+                        auctionDelayQueueManager.reserveAuctionClose(savedAuction.id, delaySeconds + 1)
+                        log.info("경매 {}번 마감 예약 ({}초 뒤)", savedAuction.id, delaySeconds + 1)
+                    }
+                },
+            )
+        }
+
         return AuctionResponse.from(savedAuction)
     }
 
@@ -71,6 +92,10 @@ class AuctionFacadeImpl(
 
         auction.imageUrl?.let { imageService.delete(it) }
         auctionDomainService.delete(auction)
+
+        // Redis 마감 예약 취소
+        auctionDelayQueueManager.cancelAuctionClose(auctionId)
+        log.info("경매 {}번 삭제: 마감 예약 취소 완료", auctionId)
     }
 
     @Transactional
@@ -128,15 +153,30 @@ class AuctionFacadeImpl(
         auction.close()
 
         if (auction.status == AuctionStatus.WON) {
-            orderService.createOrder(auction, auction.winner, auction.currentPrice)
-        }
+            val order = orderService.createOrder(auction, auction.winner, auction.currentPrice)
 
-        TransactionSynchronizationManager.registerSynchronization(
-            object : TransactionSynchronization {
-                override fun afterCommit() {
-                    eventPublisher.publishEvent(AuctionEvent(auction.id))
-                }
-            },
-        )
+            // 결제 마감 기한을 기준으로 초 단위 계산
+            val delaySeconds = ChronoUnit.SECONDS.between(LocalDateTime.now(), order.paymentDeadline)
+
+            // 변경: DB 커밋 성공 시에만 Redis 결제 제한 시간 예약 및 이벤트 발행 수행 (정합성 보장)
+            TransactionSynchronizationManager.registerSynchronization(
+                object : TransactionSynchronization {
+                    override fun afterCommit() {
+                        orderDelayQueueManager.reservePaymentTimeout(order.orderId, delaySeconds + 1)
+                        log.info("주문 {}번 결제 기한 예약 ({}초 뒤)", order.orderId, delaySeconds + 1)
+
+                        eventPublisher.publishEvent(AuctionEvent(auction.id))
+                    }
+                },
+            )
+        } else {
+            TransactionSynchronizationManager.registerSynchronization(
+                object : TransactionSynchronization {
+                    override fun afterCommit() {
+                        eventPublisher.publishEvent(AuctionEvent(auction.id))
+                    }
+                },
+            )
+        }
     }
 }

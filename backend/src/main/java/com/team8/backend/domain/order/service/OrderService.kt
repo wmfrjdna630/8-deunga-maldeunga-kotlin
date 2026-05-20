@@ -30,7 +30,7 @@ class OrderService(
         auction: Auction,
         bidder: User,
         finalPrice: Long,
-    ) {
+    ): Order {
         val order =
             Order(
                 auction = auction,
@@ -39,7 +39,7 @@ class OrderService(
                 finalPrice = finalPrice,
                 shippingAddress = bidder.address,
             )
-        orderRepository.save(order)
+        return orderRepository.save(order)
     }
 
     // 공통 조회 로직
@@ -67,6 +67,27 @@ class OrderService(
         order: Order,
         trackingNumber: String,
     ) = order.startDelivery(trackingNumber)
+
+    // 레디스 결제 기한 마감
+    @Transactional
+    fun handlePaymentTimeout(orderId: Long) {
+        val order =
+            orderRepository.findByIdOrNull(orderId)
+                ?: return
+
+        order.markNotPaid()
+    }
+
+    // 레디스 발송 기한 마감
+    @Transactional
+    fun handleShippingTimeout(orderId: Long) {
+        val order =
+            orderRepository.findByIdOrNull(orderId)
+                ?: return
+        order.markNotDelivered()
+    }
+
+    // TODO 이 밑에 코드 나중에 다시 봐야 됨
 
     // [참여자] 내 거래 내역 조회
     fun getMyOrders(

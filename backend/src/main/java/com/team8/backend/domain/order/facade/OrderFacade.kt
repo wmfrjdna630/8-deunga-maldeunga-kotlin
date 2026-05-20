@@ -6,6 +6,7 @@ import com.team8.backend.domain.order.dto.request.OrderTrackingRequest
 import com.team8.backend.domain.order.dto.response.OrderResponse
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
+import com.team8.backend.domain.order.queue.OrderDelayQueueManager
 import com.team8.backend.domain.order.service.OrderService
 import com.team8.backend.domain.order.service.payment.PaymentStrategyFactory
 import com.team8.backend.domain.order.validator.OrderAddressValidator
@@ -15,6 +16,8 @@ import com.team8.backend.domain.order.validator.authority.OrderParticipantAuthor
 import com.team8.backend.domain.user.service.UserService
 import com.team8.backend.global.exception.CustomException
 import com.team8.backend.global.exception.ErrorCode
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +31,7 @@ class OrderFacade(
     private val paymentStrategyFactory: PaymentStrategyFactory,
     private val shippingValidator: OrderShippingValidator,
     private val orderParticipantAuthorityValidator: OrderParticipantAuthorityValidator,
+    private val orderDelayQueueManager: OrderDelayQueueManager,
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(OrderFacade::class.java)
@@ -101,6 +105,8 @@ class OrderFacade(
 
         // [판매자] 송장 번호 등록 및 배송 상태 업데이트
         orderService.processShipping(order, request.trackingNumber)
+
+        orderDelayQueueManager.cancelShippingTimeout(order.orderId)
     }
 
     // [시스템] 모바일 리다이렉트 및 웹훅 처리 (AWAITING_PAYMENT -> PAID)
@@ -153,6 +159,15 @@ class OrderFacade(
 
         // [구매자] 결제 처리 및 상태 업데이트 (AWAITING_PAYMENT -> PAID)
         orderService.processPayment(order, paymentId)
-        log.info("[Payment-Success] 검증 및 상태 업데이트 완료 - Order: ${order.orderId}")
+        orderDelayQueueManager.cancelPaymentTimeout(order.orderId)
+
+        // 발송 기한 마감을 기준으로 남은 초 계산
+        val deadline = order.deliveryDeadline ?: LocalDateTime.now().plusHours(72)
+        val delaySeconds = ChronoUnit.SECONDS.between(LocalDateTime.now(), deadline)
+
+        // Redis 예약 (검증 로직 통과를 위해 1초 여유)
+        orderDelayQueueManager.reserveShippingTimeout(order.orderId, delaySeconds + 1)
+
+        log.info("[Payment-Success] 검증 및 상태 업데이트 완료 - Order: ${order.orderId}, 발송 기한 알람: ${delaySeconds + 1}초 뒤")
     }
 }

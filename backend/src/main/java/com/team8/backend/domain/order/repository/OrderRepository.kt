@@ -2,6 +2,7 @@ package com.team8.backend.domain.order.repository
 
 import com.team8.backend.domain.order.entity.Order
 import com.team8.backend.domain.order.entity.OrderStatus
+import jakarta.transaction.Transactional
 import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -31,13 +32,13 @@ interface OrderRepository :
     // 사용자 거래 내역 조회 (구매/판매 통합)
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE o.bidder.userId = :userId 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE o.bidder.userId = :userId
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
+            SELECT COUNT(o) FROM Order o
             WHERE o.bidder.userId = :userId
         """,
     )
@@ -48,15 +49,15 @@ interface OrderRepository :
 
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE o.bidder.userId = :userId 
-            AND o.status IN :statuses 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE o.bidder.userId = :userId
+            AND o.status IN :statuses
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
-            WHERE o.bidder.userId = :userId 
+            SELECT COUNT(o) FROM Order o
+            WHERE o.bidder.userId = :userId
             AND o.status IN :statuses
         """,
     )
@@ -68,13 +69,13 @@ interface OrderRepository :
 
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE o.seller.userId = :userId 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE o.seller.userId = :userId
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
+            SELECT COUNT(o) FROM Order o
             WHERE o.seller.userId = :userId
         """,
     )
@@ -85,15 +86,15 @@ interface OrderRepository :
 
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE o.seller.userId = :userId 
-            AND o.status IN :statuses 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE o.seller.userId = :userId
+            AND o.status IN :statuses
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
-            WHERE o.seller.userId = :userId 
+            SELECT COUNT(o) FROM Order o
+            WHERE o.seller.userId = :userId
             AND o.status IN :statuses
         """,
     )
@@ -105,13 +106,13 @@ interface OrderRepository :
 
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE o.bidder.userId = :userId OR o.seller.userId = :userId 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE o.bidder.userId = :userId OR o.seller.userId = :userId
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
+            SELECT COUNT(o) FROM Order o
             WHERE o.bidder.userId = :userId OR o.seller.userId = :userId
         """,
     )
@@ -122,15 +123,15 @@ interface OrderRepository :
 
     @Query(
         value = """
-            SELECT o FROM Order o 
-            JOIN FETCH o.auction 
-            WHERE (o.bidder.userId = :userId OR o.seller.userId = :userId) 
-            AND o.status IN :statuses 
+            SELECT o FROM Order o
+            JOIN FETCH o.auction
+            WHERE (o.bidder.userId = :userId OR o.seller.userId = :userId)
+            AND o.status IN :statuses
             ORDER BY o.createdAt DESC
         """,
         countQuery = """
-            SELECT COUNT(o) FROM Order o 
-            WHERE (o.bidder.userId = :userId OR o.seller.userId = :userId) 
+            SELECT COUNT(o) FROM Order o
+            WHERE (o.bidder.userId = :userId OR o.seller.userId = :userId)
             AND o.status IN :statuses
         """,
     )
@@ -141,11 +142,12 @@ interface OrderRepository :
     ): Page<Order>
 
     // [벌크] 미결제 -> 결제 실패 상태로 한 번에 업데이트
+    @Transactional
     @Modifying(clearAutomatically = true)
     @Query(
         """
-        UPDATE Order o SET o.status = com.team8.backend.domain.order.entity.OrderStatus.NOT_PAID 
-        WHERE o.status = com.team8.backend.domain.order.entity.OrderStatus.AWAITING_PAYMENT 
+        UPDATE Order o SET o.status = com.team8.backend.domain.order.entity.OrderStatus.NOT_PAID
+        WHERE o.status = com.team8.backend.domain.order.entity.OrderStatus.AWAITING_PAYMENT
         AND o.paymentDeadline < :now
         """,
     )
@@ -154,11 +156,12 @@ interface OrderRepository :
     ): Int
 
     // [벌크] 결제 완료 -> 미출고 상태로 한 번에 업데이트
+    @Transactional
     @Modifying(clearAutomatically = true)
     @Query(
         """
-        UPDATE Order o SET o.status = com.team8.backend.domain.order.entity.OrderStatus.NOT_DELIVERED 
-        WHERE o.status = com.team8.backend.domain.order.entity.OrderStatus.PAID 
+        UPDATE Order o SET o.status = com.team8.backend.domain.order.entity.OrderStatus.NOT_DELIVERED
+        WHERE o.status = com.team8.backend.domain.order.entity.OrderStatus.PAID
         AND o.deliveryDeadline < :now
         """,
     )
